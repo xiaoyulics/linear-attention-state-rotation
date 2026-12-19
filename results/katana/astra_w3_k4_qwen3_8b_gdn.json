@@ -1,0 +1,181 @@
+{
+  "model_id": "Qwen/Qwen3-8B-Base",
+  "kind": "gdn",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "teacher_0_to_1": {
+    "wikitext2_test_ppl": 8.766,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 83.85,
+        "paired_both_acc": {
+          "mean": 70.83,
+          "ci95_low": 61.46,
+          "ci95_high": 79.19,
+          "half_width": 8.87
+        },
+        "signed_logit_margin": 1.1517
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 52.08,
+        "paired_both_acc": {
+          "mean": 28.12,
+          "ci95_low": 18.75,
+          "ci95_high": 37.5,
+          "half_width": 9.38
+        },
+        "signed_logit_margin": 0.7279
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 27.6,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": 0.0098
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 55.0,
+        "ci95_low": 45.0,
+        "ci95_high": 66.25,
+        "half_width": 10.62
+      },
+      "loose_last_number": {
+        "mean": 58.75,
+        "ci95_low": 47.5,
+        "ci95_high": 70.0,
+        "half_width": 11.25
+      },
+      "teacher_correct_retention_pct": null,
+      "stop_reasons": {
+        "answer": 43,
+        "new_question": 0,
+        "eos": 0,
+        "max_tokens": 37
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 85.0,
+        "ci95_low": 77.5,
+        "ci95_high": 91.25,
+        "half_width": 6.88
+      },
+      "loose_last_number": {
+        "mean": 85.0,
+        "ci95_low": 77.5,
+        "ci95_high": 91.25,
+        "half_width": 6.88
+      },
+      "teacher_correct_retention_pct": null,
+      "stop_reasons": {
+        "answer": 78,
+        "new_question": 0,
+        "eos": 0,
+        "max_tokens": 2
+      }
+    }
+  },
+  "stage1_3_to_1": {
+    "checkpoint": "<cluster_scratch>",
+    "wikitext2_test_ppl": 39.379,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 27.08,
+        "paired_both_acc": {
+          "mean": 1.04,
+          "ci95_low": 0.0,
+          "ci95_high": 3.12,
+          "half_width": 1.56
+        },
+        "signed_logit_margin": 0.0098
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 25.0,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0111
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 28.12,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0117
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 1.25,
+        "ci95_low": 0.0,
+        "ci95_high": 3.75,
+        "half_width": 1.88
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 7,
+        "eos": 20,
+        "max_tokens": 53
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 3.75,
+        "ci95_low": 0.0,
+        "ci95_high": 8.75,
+        "half_width": 4.38
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 44,
+        "eos": 0,
+        "max_tokens": 36
+      }
+    }
+  },
+  "stage2_3_to_1_wiki_only_calib": {},
+  "stage2_3_to_1_multishot_L768_calib": {},
+  "status": "running"
+}

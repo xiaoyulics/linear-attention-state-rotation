@@ -1,0 +1,22 @@
+\section{Information-Theoretic Boundaries and Deployment Guidance}
+\label{sec:boundaries}
+
+\paragraph{How much can be remembered?}
+One CDA layer stores $H d_k(d_v+1)$ numbers plus $B_{\mathrm{aux}}$ bits of auxiliary history, including any short convolution. Let $\mathcal S_t$ be the joint state of $L_{\mathrm{lin}}$ such layers at a fixed time, with $b_{\mathrm{tot}}$ bits per entry and no other channel carrying the prefix. For a uniform message $U$ among $M_{\mathrm{msg}}$ possibilities, any decoder using this state alone obeys
+
+\begin{equation}
+  \operatorname{\mathbb{P}}\,\bigl(\widehat{U}(\mathcal{S}_t) = U\bigr) \le \min\,\Bigl(1,\, \frac{2^{B_{\mathrm{state}}}}{M_{\mathrm{msg}}}\Bigr),
+  \qquad B_{\mathrm{state}} = L_{\mathrm{lin}}\,\bigl[H d_k(d_v + 1) b_{\mathrm{tot}} + B_{\mathrm{aux}}\bigr]\text{ bits}.
+  \label{eq:pigeonhole}
+\end{equation}
+Indeed, for each state $s$, summing $\Pr(s\mid U=u)\Pr(\widehat U=u\mid s)$ over $u$ gives at most one. Sum over at most $2^{B_{\mathrm{state}}}$ states and divide by $M_{\mathrm{msg}}$. Rotation changes where information is accessible. It does not add state bits. The residual $\rho/(1+\rho)$ in Proposition~\ref{prop:profiler} measures a different effect, interference under a specified linear fit.
+
+\paragraph{When are the addresses available?}
+A single CDA step selects its plane from adjacent keys. If a source direction lies outside their span, the component perpendicular to that span undergoes scalar decay alone. A convolution or an earlier layer can make a nearby key encode an older source. Without that routing, extra intervening tokens can break the assumed correspondence between a link and an update (Open Problem~\ref{prob:clause-bridging}). Full-attention layers restore direct access to earlier tokens at a cache cost that grows with sequence length.
+
+\par\penalty-300\paragraph{Deployment checks.}
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
+\item \textbf{Start with a behavioral test.} If names change while payloads are withheld, compare paired accuracy with GDN and a two-key control. Include intervening tokens and unrelated chains. Measure the effect of disabling rotation on the frozen model. Report oracle masks separately from interventions that are available at inference.
+\item \textbf{Check gate initialization, numerical range, and memory separately.} Initialize $w_m$ near zero with zero bias ($b_{m,0}=0$) under learning-rate warmup (or restrain initial gate gain / scale $w_m^\top x_t$ by $d_{\mathrm{model}}^{-1/2}$ in unwarmed post-hoc Stage-1 transfer) so stationary tokens begin near $R_t\approx I$ while retaining $|m_t|\le 2.5>\sqrt{1+\tau^2}$ quarter-turn capacity. For BF16 inputs, use explicit FP32 residuals and $\tau=2^{-3.5}$. Log $|m_t|s_t$, gradient norms, and any nonfinite values. Benchmark Schur at $C=64$ with all six input gradients, and enable macro-chunk boundary checkpointing (every $8$ chunks $=512$ tokens) for $32\text{K}$--$128\text{K}$ operator steps ($19.47\text{ GiB}$ operator-level peak HBM at $32\text{B}$ layer width on $\mathrm{H100}$). Fixed-point state rounding does not validate native FP8 inversion.
+\item \textbf{Budget anchors before converting.} At batch one and equal BF16 storage, the projected cache in bytes for $A$ full-attention layers out of $L$ is $4NH_{\rm kv}d_h A+2H d_h(d_h+1)(L-A)$. This excludes weights, auxiliary buffers and workspace. At $64$K the projected savings span factors of $3.9$ to $23.6$ (Tables~\ref{tab:colab_8b_32b} and~\ref{tab:preset-ledger}). These estimates do not test behavior at $64$K. Compare with the original teacher at the same precision, including paired text tracking and long prompts, before reducing the number of anchors.
+\end{enumerate}

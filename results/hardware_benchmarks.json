@@ -1,0 +1,43 @@
+{
+  "prefill_device": "mps",
+  "decode_device": "mps",
+  "three_pass_fp64_exactness_err": 3.552713678800501e-15,
+  "prefill_fwd_bwd_tok_s": {
+    "N=2048_B8": {
+      "gdn_c64": 16519.9,
+      "fcm_c64": 11902.0,
+      "fcm_c32": 11585.7,
+      "sdpa_full": 28403.9
+    },
+    "N=4096_B4": {
+      "gdn_c64": 9997.1,
+      "fcm_c64": 10213.6,
+      "fcm_c32": 8642.1,
+      "sdpa_full": 15225.7
+    },
+    "N=8192_B2": {
+      "gdn_c64": 6141.6,
+      "fcm_c64": 8024.3,
+      "fcm_c32": 5279.4,
+      "sdpa_full": 527.3
+    },
+    "N=32768_B1": {
+      "gdn_c64": 1747.7,
+      "fcm_c64": 2731.3,
+      "fcm_c32": 1619.3,
+      "sdpa_full": -1.0,
+      "sdpa_full_err": "Invalid buffer size: 32.00 GiB"
+    }
+  },
+  "prefill_ratio_vs_gdn_N4096": 1.0217,
+  "prefill_ratio_vs_gdn_N8192": 1.3065,
+  "prefill_ratio_vs_gdn_N32768": 1.5628,
+  "decode_B64": {
+    "kernel_backend": "apple_metal_fused_bf16_shader",
+    "gdn_decode_tok_s": 164035.5,
+    "fcm_decode_tok_s": 164349.4,
+    "decode_throughput_ratio": 1.0019,
+    "gdn_bf16_rel_err": 0.001673,
+    "fcm_bf16_rel_err": 0.001675
+  }
+}

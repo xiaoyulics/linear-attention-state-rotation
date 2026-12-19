@@ -1,0 +1,716 @@
+{
+  "2111.00396": {
+    "arxiv_id": "2111.00396",
+    "title": "Efficiently Modeling Long Sequences with Structured State Spaces",
+    "authors": [
+      "Gu, Albert",
+      "Goel, Karan",
+      "R\u00e9, Christopher"
+    ],
+    "date": "2021/10/31",
+    "year": "2021"
+  },
+  "2303.06349": {
+    "arxiv_id": "2303.06349",
+    "title": "Resurrecting Recurrent Neural Networks for Long Sequences",
+    "authors": [
+      "Orvieto, Antonio",
+      "Smith, Samuel L",
+      "Gu, Albert",
+      "Fernando, Anushan",
+      "Gulcehre, Caglar",
+      "Pascanu, Razvan",
+      "De, Soham"
+    ],
+    "date": "2023/03/11",
+    "year": "2023"
+  },
+  "2404.07904": {
+    "arxiv_id": "2404.07904",
+    "title": "HGRN2: Gated Linear RNNs with State Expansion",
+    "authors": [
+      "Qin, Zhen",
+      "Yang, Songlin",
+      "Sun, Weixuan",
+      "Shen, Xuyang",
+      "Li, Dong",
+      "Sun, Weigao",
+      "Zhong, Yiran"
+    ],
+    "date": "2024/04/11",
+    "year": "2024"
+  },
+  "2404.05892": {
+    "arxiv_id": "2404.05892",
+    "title": "Eagle and Finch: RWKV with Matrix-Valued States and Dynamic Recurrence",
+    "authors": [
+      "Peng, Bo",
+      "Goldstein, Daniel",
+      "Anthony, Quentin",
+      "Albalak, Alon",
+      "Alcaide, Eric",
+      "Biderman, Stella",
+      "Cheah, Eugene",
+      "Du, Xingjian",
+      "Ferdinan, Teddy",
+      "Hou, Haowen",
+      "Kazienko, Przemys\u0142aw",
+      "GV, Kranthi Kiran",
+      "Koco\u0144, Jan",
+      "Koptyra, Bart\u0142omiej",
+      "Krishna, Satyapriya",
+      "McClelland Jr., Ronald",
+      "Lin, Jiaju",
+      "Muennighoff, Niklas",
+      "Obeid, Fares",
+      "Saito, Atsushi",
+      "Song, Guangyu",
+      "Tu, Haoqin",
+      "Wirawan, Cahya",
+      "Wo\u017aniak, Stanis\u0142aw",
+      "Zhang, Ruichong",
+      "Zhao, Bingchen",
+      "Zhao, Qihang",
+      "Zhou, Peng",
+      "Zhu, Jian",
+      "Zhu, Rui-Jie"
+    ],
+    "date": "2024/04/08",
+    "year": "2024"
+  },
+  "2503.14456": {
+    "arxiv_id": "2503.14456",
+    "title": "RWKV-7 &#34;Goose&#34; with Expressive Dynamic State Evolution",
+    "authors": [
+      "Peng, Bo",
+      "Zhang, Ruichong",
+      "Goldstein, Daniel",
+      "Alcaide, Eric",
+      "Du, Xingjian",
+      "Hou, Haowen",
+      "Lin, Jiaju",
+      "Liu, Jiaxing",
+      "Lu, Janna",
+      "Merrill, William",
+      "Song, Guangyu",
+      "Tan, Kaifeng",
+      "Utpala, Saiteja",
+      "Wilce, Nathan",
+      "Wind, Johan S.",
+      "Wu, Tianyi",
+      "Wuttke, Daniel",
+      "Zhou-Zheng, Christian"
+    ],
+    "date": "2025/03/18",
+    "year": "2025"
+  },
+  "2405.04517": {
+    "arxiv_id": "2405.04517",
+    "title": "xLSTM: Extended Long Short-Term Memory",
+    "authors": [
+      "Beck, Maximilian",
+      "P\u00f6ppel, Korbinian",
+      "Spanring, Markus",
+      "Auer, Andreas",
+      "Prudnikova, Oleksandra",
+      "Kopp, Michael",
+      "Klambauer, G\u00fcnter",
+      "Brandstetter, Johannes",
+      "Hochreiter, Sepp"
+    ],
+    "date": "2024/05/07",
+    "year": "2024"
+  },
+  "2405.17394": {
+    "arxiv_id": "2405.17394",
+    "title": "The Expressive Capacity of State Space Models: A Formal Language Perspective",
+    "authors": [
+      "Sarrof, Yash",
+      "Veitsman, Yana",
+      "Hahn, Michael"
+    ],
+    "date": "2024/05/27",
+    "year": "2024"
+  },
+  "2402.18668": {
+    "arxiv_id": "2402.18668",
+    "title": "Simple linear attention language models balance the recall-throughput tradeoff",
+    "authors": [
+      "Arora, Simran",
+      "Eyuboglu, Sabri",
+      "Zhang, Michael",
+      "Timalsina, Aman",
+      "Alberti, Silas",
+      "Zinsley, Dylan",
+      "Zou, James",
+      "Rudra, Atri",
+      "R\u00e9, Christopher"
+    ],
+    "date": "2024/02/28",
+    "year": "2024"
+  },
+  "2409.07146": {
+    "arxiv_id": "2409.07146",
+    "title": "Gated Slot Attention for Efficient Linear-Time Sequence Modeling",
+    "authors": [
+      "Zhang, Yu",
+      "Yang, Songlin",
+      "Zhu, Ruijie",
+      "Zhang, Yue",
+      "Cui, Leyang",
+      "Wang, Yiqiao",
+      "Wang, Bolun",
+      "Shi, Freda",
+      "Wang, Bailin",
+      "Bi, Wei",
+      "Zhou, Peng",
+      "Fu, Guohong"
+    ],
+    "date": "2024/09/11",
+    "year": "2024"
+  },
+  "2410.06577": {
+    "arxiv_id": "2410.06577",
+    "title": "Rodimus*: Breaking the Accuracy-Efficiency Trade-Off with Efficient Attentions",
+    "authors": [
+      "He, Zhihao",
+      "Yu, Hang",
+      "Gong, Zi",
+      "Liu, Shizhan",
+      "Li, Jianguo",
+      "Lin, Weiyao"
+    ],
+    "date": "2024/10/09",
+    "year": "2024"
+  },
+  "2501.00663": {
+    "arxiv_id": "2501.00663",
+    "title": "Titans: Learning to Memorize at Test Time",
+    "authors": [
+      "Behrouz, Ali",
+      "Zhong, Peilin",
+      "Mirrokni, Vahab"
+    ],
+    "date": "2024/12/31",
+    "year": "2024"
+  },
+  "2405.21060": {
+    "arxiv_id": "2405.21060",
+    "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+    "authors": [
+      "Dao, Tri",
+      "Gu, Albert"
+    ],
+    "date": "2024/05/31",
+    "year": "2024"
+  },
+  "2412.06464": {
+    "arxiv_id": "2412.06464",
+    "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+    "authors": [
+      "Yang, Songlin",
+      "Kautz, Jan",
+      "Hatamizadeh, Ali"
+    ],
+    "date": "2024/12/09",
+    "year": "2024"
+  },
+  "2406.06484": {
+    "arxiv_id": "2406.06484",
+    "title": "Parallelizing Linear Transformers with the Delta Rule over Sequence Length",
+    "authors": [
+      "Yang, Songlin",
+      "Wang, Bailin",
+      "Zhang, Yu",
+      "Shen, Yikang",
+      "Kim, Yoon"
+    ],
+    "date": "2024/06/10",
+    "year": "2024"
+  },
+  "2403.19887": {
+    "arxiv_id": "2403.19887",
+    "title": "Jamba: A Hybrid Transformer-Mamba Language Model",
+    "authors": [
+      "Lieber, Opher",
+      "Lenz, Barak",
+      "Bata, Hofit",
+      "Cohen, Gal",
+      "Osin, Jhonathan",
+      "Dalmedigos, Itay",
+      "Safahi, Erez",
+      "Meirom, Shaked",
+      "Belinkov, Yonatan",
+      "Shalev-Shwartz, Shai",
+      "Abend, Omri",
+      "Alon, Raz",
+      "Asida, Tomer",
+      "Bergman, Amir",
+      "Glozman, Roman",
+      "Gokhman, Michael",
+      "Manevich, Avashalom",
+      "Ratner, Nir",
+      "Rozen, Noam",
+      "Shwartz, Erez",
+      "Zusman, Mor",
+      "Shoham, Yoav"
+    ],
+    "date": "2024/03/28",
+    "year": "2024"
+  },
+  "2405.16712": {
+    "arxiv_id": "2405.16712",
+    "title": "Zamba: A Compact 7B SSM Hybrid Model",
+    "authors": [
+      "Glorioso, Paolo",
+      "Anthony, Quentin",
+      "Tokpanov, Yury",
+      "Whittington, James",
+      "Pilault, Jonathan",
+      "Ibrahim, Adam",
+      "Millidge, Beren"
+    ],
+    "date": "2024/05/26",
+    "year": "2024"
+  },
+  "2406.07522": {
+    "arxiv_id": "2406.07522",
+    "title": "Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling",
+    "authors": [
+      "Ren, Liliang",
+      "Liu, Yang",
+      "Lu, Yadong",
+      "Shen, Yelong",
+      "Liang, Chen",
+      "Chen, Weizhu"
+    ],
+    "date": "2024/06/11",
+    "year": "2024"
+  },
+  "2408.15237": {
+    "arxiv_id": "2408.15237",
+    "title": "The Mamba in the Llama: Distilling and Accelerating Hybrid Models",
+    "authors": [
+      "Wang, Junxiong",
+      "Paliotta, Daniele",
+      "May, Avner",
+      "Rush, Alexander M.",
+      "Dao, Tri"
+    ],
+    "date": "2024/08/27",
+    "year": "2024"
+  },
+  "2411.13676": {
+    "arxiv_id": "2411.13676",
+    "title": "Hymba: A Hybrid-head Architecture for Small Language Models",
+    "authors": [
+      "Dong, Xin",
+      "Fu, Yonggan",
+      "Diao, Shizhe",
+      "Byeon, Wonmin",
+      "Chen, Zijia",
+      "Mahabaleshwarkar, Ameya Sunil",
+      "Liu, Shih-Yang",
+      "Van Keirsbilck, Matthijs",
+      "Chen, Min-Hung",
+      "Suhara, Yoshi",
+      "Lin, Yingyan",
+      "Kautz, Jan",
+      "Molchanov, Pavlo"
+    ],
+    "date": "2024/11/20",
+    "year": "2024"
+  },
+  "2410.10254": {
+    "arxiv_id": "2410.10254",
+    "title": "LoLCATs: On Low-Rank Linearizing of Large Language Models",
+    "authors": [
+      "Zhang, Michael",
+      "Arora, Simran",
+      "Chalamala, Rahul",
+      "Wu, Alan",
+      "Spector, Benjamin",
+      "Singhal, Aaryan",
+      "Ramesh, Krithik",
+      "R\u00e9, Christopher"
+    ],
+    "date": "2024/10/14",
+    "year": "2024"
+  },
+  "2010.04245": {
+    "arxiv_id": "2010.04245",
+    "title": "Query-Key Normalization for Transformers",
+    "authors": [
+      "Henry, Alex",
+      "Dachapally, Prudhvi Raj",
+      "Pawar, Shubham",
+      "Chen, Yuxuan"
+    ],
+    "date": "2020/10/08",
+    "year": "2020"
+  },
+  "2309.14322": {
+    "arxiv_id": "2309.14322",
+    "title": "Small-scale proxies for large-scale Transformer training instabilities",
+    "authors": [
+      "Wortsman, Mitchell",
+      "Liu, Peter J.",
+      "Xiao, Lechao",
+      "Everett, Katie",
+      "Alemi, Alex",
+      "Adlam, Ben",
+      "Co-Reyes, John D.",
+      "Gur, Izzeddin",
+      "Kumar, Abhishek",
+      "Novak, Roman",
+      "Pennington, Jeffrey",
+      "Sohl-dickstein, Jascha",
+      "Xu, Kelvin",
+      "Lee, Jaehoon",
+      "Gilmer, Justin",
+      "Kornblith, Simon"
+    ],
+    "date": "2023/09/25",
+    "year": "2023"
+  },
+  "2209.05433": {
+    "arxiv_id": "2209.05433",
+    "title": "FP8 Formats for Deep Learning",
+    "authors": [
+      "Micikevicius, Paulius",
+      "Stosic, Dusan",
+      "Burgess, Neil",
+      "Cornea, Marius",
+      "Dubey, Pradeep",
+      "Grisenthwaite, Richard",
+      "Ha, Sangwon",
+      "Heinecke, Alexander",
+      "Judd, Patrick",
+      "Kamalu, John",
+      "Mellempudi, Naveen",
+      "Oberman, Stuart",
+      "Shoeybi, Mohammad",
+      "Siu, Michael",
+      "Wu, Hao"
+    ],
+    "date": "2022/09/12",
+    "year": "2022"
+  },
+  "2305.14314": {
+    "arxiv_id": "2305.14314",
+    "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+    "authors": [
+      "Dettmers, Tim",
+      "Pagnoni, Artidoro",
+      "Holtzman, Ari",
+      "Zettlemoyer, Luke"
+    ],
+    "date": "2023/05/23",
+    "year": "2023"
+  },
+  "2205.14135": {
+    "arxiv_id": "2205.14135",
+    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+    "authors": [
+      "Dao, Tri",
+      "Fu, Daniel Y.",
+      "Ermon, Stefano",
+      "Rudra, Atri",
+      "R\u00e9, Christopher"
+    ],
+    "date": "2022/05/27",
+    "year": "2022"
+  },
+  "2309.06180": {
+    "arxiv_id": "2309.06180",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "authors": [
+      "Kwon, Woosuk",
+      "Li, Zhuohan",
+      "Zhuang, Siyuan",
+      "Sheng, Ying",
+      "Zheng, Lianmin",
+      "Yu, Cody Hao",
+      "Gonzalez, Joseph E.",
+      "Zhang, Hao",
+      "Stoica, Ion"
+    ],
+    "date": "2023/09/12",
+    "year": "2023"
+  },
+  "2110.14168": {
+    "arxiv_id": "2110.14168",
+    "title": "Training Verifiers to Solve Math Word Problems",
+    "authors": [
+      "Cobbe, Karl",
+      "Kosaraju, Vineet",
+      "Bavarian, Mohammad",
+      "Chen, Mark",
+      "Jun, Heewoo",
+      "Kaiser, Lukasz",
+      "Plappert, Matthias",
+      "Tworek, Jerry",
+      "Hilton, Jacob",
+      "Nakano, Reiichiro",
+      "Hesse, Christopher",
+      "Schulman, John"
+    ],
+    "date": "2021/10/27",
+    "year": "2021"
+  },
+  "2406.17557": {
+    "arxiv_id": "2406.17557",
+    "title": "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale",
+    "authors": [
+      "Penedo, Guilherme",
+      "Kydl\u00ed\u010dek, Hynek",
+      "allal, Loubna Ben",
+      "Lozhkov, Anton",
+      "Mitchell, Margaret",
+      "Raffel, Colin",
+      "Von Werra, Leandro",
+      "Wolf, Thomas"
+    ],
+    "date": "2024/06/25",
+    "year": "2024"
+  },
+  "2501.00656": {
+    "arxiv_id": "2501.00656",
+    "title": "2 OLMo 2 Furious",
+    "authors": [
+      "OLMo, Team",
+      "Walsh, Pete",
+      "Soldaini, Luca",
+      "Groeneveld, Dirk",
+      "Lo, Kyle",
+      "Arora, Shane",
+      "Bhagia, Akshita",
+      "Gu, Yuling",
+      "Huang, Shengyi",
+      "Jordan, Matt",
+      "Lambert, Nathan",
+      "Schwenk, Dustin",
+      "Tafjord, Oyvind",
+      "Anderson, Taira",
+      "Atkinson, David",
+      "Brahman, Faeze",
+      "Clark, Christopher",
+      "Dasigi, Pradeep",
+      "Dziri, Nouha",
+      "Ettinger, Allyson",
+      "Guerquin, Michal",
+      "Heineman, David",
+      "Ivison, Hamish",
+      "Koh, Pang Wei",
+      "Liu, Jiacheng",
+      "Malik, Saumya",
+      "Merrill, William",
+      "Miranda, Lester James V.",
+      "Morrison, Jacob",
+      "Murray, Tyler",
+      "Nam, Crystal",
+      "Poznanski, Jake",
+      "Pyatkin, Valentina",
+      "Rangapur, Aman",
+      "Schmitz, Michael",
+      "Skjonsberg, Sam",
+      "Wadden, David",
+      "Wilhelm, Christopher",
+      "Wilson, Michael",
+      "Zettlemoyer, Luke",
+      "Farhadi, Ali",
+      "Smith, Noah A.",
+      "Hajishirzi, Hannaneh"
+    ],
+    "date": "2024/12/31",
+    "year": "2024"
+  },
+  "2408.10189": {
+    "arxiv_id": "2408.10189",
+    "title": "Transformers to SSMs: Distilling Quadratic Knowledge to Subquadratic Models",
+    "authors": [
+      "Bick, Aviv",
+      "Li, Kevin Y.",
+      "Xing, Eric P.",
+      "Kolter, J. Zico",
+      "Gu, Albert"
+    ],
+    "date": "2024/08/19",
+    "year": "2024"
+  },
+  "2305.13048": {
+    "arxiv_id": "2305.13048",
+    "title": "RWKV: Reinventing RNNs for the Transformer Era",
+    "authors": [
+      "Peng, Bo",
+      "Alcaide, Eric",
+      "Anthony, Quentin",
+      "Albalak, Alon",
+      "Arcadinho, Samuel",
+      "Biderman, Stella",
+      "Cao, Huanqi",
+      "Cheng, Xin",
+      "Chung, Michael",
+      "Grella, Matteo",
+      "GV, Kranthi Kiran",
+      "He, Xuzheng",
+      "Hou, Haowen",
+      "Lin, Jiaju",
+      "Kazienko, Przemyslaw",
+      "Kocon, Jan",
+      "Kong, Jiaming",
+      "Koptyra, Bartlomiej",
+      "Lau, Hayden",
+      "Mantri, Krishna Sri Ipsit",
+      "Mom, Ferdinand",
+      "Saito, Atsushi",
+      "Song, Guangyu",
+      "Tang, Xiangru",
+      "Wang, Bolun",
+      "Wind, Johan S.",
+      "Wozniak, Stanislaw",
+      "Zhang, Ruichong",
+      "Zhang, Zhenyuan",
+      "Zhao, Qihang",
+      "Zhou, Peng",
+      "Zhou, Qinghua",
+      "Zhu, Jian",
+      "Zhu, Rui-Jie"
+    ],
+    "date": "2023/05/22",
+    "year": "2023"
+  },
+  "2302.10866": {
+    "arxiv_id": "2302.10866",
+    "title": "Hyena Hierarchy: Towards Larger Convolutional Language Models",
+    "authors": [
+      "Poli, Michael",
+      "Massaroli, Stefano",
+      "Nguyen, Eric",
+      "Fu, Daniel Y.",
+      "Dao, Tri",
+      "Baccus, Stephen",
+      "Bengio, Yoshua",
+      "Ermon, Stefano",
+      "R\u00e9, Christopher"
+    ],
+    "date": "2023/02/21",
+    "year": "2023"
+  },
+  "2402.19427": {
+    "arxiv_id": "2402.19427",
+    "title": "Griffin: Mixing Gated Linear Recurrences with Local Attention for Efficient Language Models",
+    "authors": [
+      "De, Soham",
+      "Smith, Samuel L.",
+      "Fernando, Anushan",
+      "Botev, Aleksandar",
+      "Cristian-Muraru, George",
+      "Gu, Albert",
+      "Haroun, Ruba",
+      "Berrada, Leonard",
+      "Chen, Yutian",
+      "Srinivasan, Srivatsan",
+      "Desjardins, Guillaume",
+      "Doucet, Arnaud",
+      "Budden, David",
+      "Teh, Yee Whye",
+      "Pascanu, Razvan",
+      "De Freitas, Nando",
+      "Gulcehre, Caglar"
+    ],
+    "date": "2024/02/29",
+    "year": "2024"
+  },
+  "2404.07839": {
+    "arxiv_id": "2404.07839",
+    "title": "RecurrentGemma: Moving Past Transformers for Efficient Open Language Models",
+    "authors": [
+      "Botev, Aleksandar",
+      "De, Soham",
+      "Smith, Samuel L",
+      "Fernando, Anushan",
+      "Muraru, George-Cristian",
+      "Haroun, Ruba",
+      "Berrada, Leonard",
+      "Pascanu, Razvan",
+      "Sessa, Pier Giuseppe",
+      "Dadashi, Robert",
+      "Hussenot, L\u00e9onard",
+      "Ferret, Johan",
+      "Girgin, Sertan",
+      "Bachem, Olivier",
+      "Andreev, Alek",
+      "Kenealy, Kathleen",
+      "Mesnard, Thomas",
+      "Hardin, Cassidy",
+      "Bhupatiraju, Surya",
+      "Pathak, Shreya",
+      "Sifre, Laurent",
+      "Rivi\u00e8re, Morgane",
+      "Kale, Mihir Sanjay",
+      "Love, Juliette",
+      "Tafti, Pouya",
+      "Joulin, Armand",
+      "Fiedel, Noah",
+      "Senter, Evan",
+      "Chen, Yutian",
+      "Srinivasan, Srivatsan",
+      "Desjardins, Guillaume",
+      "Budden, David",
+      "Doucet, Arnaud",
+      "Vikram, Sharad",
+      "Paszke, Adam",
+      "Gale, Trevor",
+      "Borgeaud, Sebastian",
+      "Chen, Charlie",
+      "Brock, Andy",
+      "Paterson, Antonia",
+      "Brennan, Jenny",
+      "Risdal, Meg",
+      "Gundluru, Raj",
+      "Devanathan, Nesh",
+      "Mooney, Paul",
+      "Chauhan, Nilay",
+      "Culliton, Phil",
+      "Martins, Luiz Gustavo",
+      "Bandy, Elisa",
+      "Huntsperger, David",
+      "Cameron, Glenn",
+      "Zucker, Arthur",
+      "Warkentin, Tris",
+      "Peran, Ludovic",
+      "Giang, Minh",
+      "Ghahramani, Zoubin",
+      "Farabet, Cl\u00e9ment",
+      "Kavukcuoglu, Koray",
+      "Hassabis, Demis",
+      "Hadsell, Raia",
+      "Teh, Yee Whye",
+      "de Frietas, Nando"
+    ],
+    "date": "2024/04/11",
+    "year": "2024"
+  },
+  "1511.06464": {
+    "arxiv_id": "1511.06464",
+    "title": "Unitary Evolution Recurrent Neural Networks",
+    "authors": [
+      "Arjovsky, Martin",
+      "Shah, Amar",
+      "Bengio, Yoshua"
+    ],
+    "date": "2015/11/20",
+    "year": "2015"
+  },
+  "1901.08428": {
+    "arxiv_id": "1901.08428",
+    "title": "Cheap Orthogonal Constraints in Neural Networks: A Simple Parametrization of the Orthogonal and Unitary Group",
+    "authors": [
+      "Lezcano-Casado, Mario",
+      "Mart\u00ednez-Rubio, David"
+    ],
+    "date": "2019/01/24",
+    "year": "2019"
+  }
+}

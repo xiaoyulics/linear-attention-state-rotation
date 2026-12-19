@@ -1,0 +1,380 @@
+{
+  "gpu": "NVIDIA L4",
+  "vram_gib": 22.03,
+  "triton_version": "3.8.0",
+  "transformers_version": "5.24.1",
+  "bitsandbytes_version": "0.51.0",
+  "status": "completed_all",
+  "exp_c1_triton_8b_32b_kernels": {
+    "device_name": "NVIDIA L4",
+    "has_triton": true,
+    "geometries": {
+      "8B_Geometry_H32_D4096": {
+        "prefill_fwd_bwd_tok_s": {
+          "N=2048_B1": {
+            "gdn_c64": 24008.5,
+            "fcm_c32_matched_tile": 10719.9,
+            "fcm_c64": 10990.9,
+            "sdpa_flash": 812470.0,
+            "matched_tile_ratio": 0.4465,
+            "equal_c64_ratio": 0.4578
+          },
+          "N=4096_B1": {
+            "gdn_c64": 13391.8,
+            "fcm_c32_matched_tile": 6047.8,
+            "fcm_c64": 7384.6,
+            "sdpa_flash": 462394.9,
+            "matched_tile_ratio": 0.4516,
+            "equal_c64_ratio": 0.5514
+          },
+          "N=8192_B1": {
+            "gdn_c64": 7772.1,
+            "fcm_c32_matched_tile": 3471.2,
+            "fcm_c64": 4940.3,
+            "sdpa_flash": 206397.2,
+            "matched_tile_ratio": 0.4466,
+            "equal_c64_ratio": 0.6356
+          },
+          "N=16384_B1": {
+            "gdn_c64": 4273.2,
+            "fcm_c32_matched_tile": 1878.3,
+            "fcm_c64": 3045.2,
+            "sdpa_flash": 111927.3,
+            "matched_tile_ratio": 0.4396,
+            "equal_c64_ratio": 0.7126
+          }
+        },
+        "decode_B16": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 16,
+          "gdn_tok_s": 604526.0,
+          "fcm_tok_s": 495276.8,
+          "ratio": 0.8193
+        },
+        "decode_B64": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 64,
+          "gdn_tok_s": 108218.8,
+          "fcm_tok_s": 106458.9,
+          "ratio": 0.9837
+        }
+      },
+      "32B_Geometry_H40_D5120": {
+        "prefill_fwd_bwd_tok_s": {
+          "N=2048_B1": {
+            "gdn_c64": 17651.1,
+            "fcm_c32_matched_tile": 7871.0,
+            "fcm_c64": 8141.8,
+            "sdpa_flash": 616665.4,
+            "matched_tile_ratio": 0.4459,
+            "equal_c64_ratio": 0.4613
+          },
+          "N=4096_B1": {
+            "gdn_c64": 10635.9,
+            "fcm_c32_matched_tile": 4802.1,
+            "fcm_c64": 5789.6,
+            "sdpa_flash": 321740.1,
+            "matched_tile_ratio": 0.4515,
+            "equal_c64_ratio": 0.5443
+          },
+          "N=8192_B1": {
+            "gdn_c64": 6216.5,
+            "fcm_c32_matched_tile": 2752.5,
+            "fcm_c64": 3953.7,
+            "sdpa_flash": 166567.1,
+            "matched_tile_ratio": 0.4428,
+            "equal_c64_ratio": 0.636
+          },
+          "N=16384_B1": {
+            "gdn_c64": 3426.9,
+            "fcm_c32_matched_tile": 1506.5,
+            "fcm_c64": 2439.0,
+            "sdpa_flash": 88111.9,
+            "matched_tile_ratio": 0.4396,
+            "equal_c64_ratio": 0.7117
+          }
+        },
+        "decode_B16": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 16,
+          "gdn_tok_s": 466817.0,
+          "fcm_tok_s": 375919.0,
+          "ratio": 0.8053
+        },
+        "decode_B64": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 64,
+          "gdn_tok_s": 86536.7,
+          "fcm_tok_s": 85573.3,
+          "ratio": 0.9889
+        }
+      }
+    }
+  },
+  "exp_7b_8b_foundation_model": {
+    "collinearity_audit": {
+      "num_layers_probed": 16,
+      "total_consecutive_key_pairs": 65280,
+      "min_sin_theta": 0.0,
+      "p001_sin_theta": 0.017733,
+      "p01_sin_theta": 0.071689,
+      "p05_sin_theta": 0.126097,
+      "median_sin_theta": 0.521076,
+      "frac_below_fitting_tau_pct": 2.184,
+      "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+      "unsplit_max_transverse_jacobian": 1000000000000.0,
+      "fcm_max_transverse_jacobian": 11.3137,
+      "bf16_danger_layers_count": 1,
+      "content_keys_pre_rope": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.0,
+        "p001_sin_theta": 0.017733,
+        "p01_sin_theta": 0.071689,
+        "p05_sin_theta": 0.126097,
+        "median_sin_theta": 0.521076,
+        "frac_below_fitting_tau_pct": 2.184,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+        "unsplit_max_transverse_jacobian": 1000000000000.0,
+        "fcm_max_transverse_jacobian": 11.3137,
+        "bf16_danger_layers_count": 1
+      },
+      "post_rope_keys": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.00396682,
+        "p001_sin_theta": 0.018652,
+        "p01_sin_theta": 0.07463,
+        "p05_sin_theta": 0.138703,
+        "median_sin_theta": 0.532212,
+        "frac_below_fitting_tau_pct": 2.051,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0046,
+        "unsplit_max_transverse_jacobian": 252.09,
+        "fcm_max_transverse_jacobian": 11.3023,
+        "bf16_danger_layers_count": 1
+      }
+    },
+    "hybrid_linearization": {
+      "full_attention_0_to_1": {
+        "val_ppl": 7.029,
+        "ruler_vt_acc": {
+          "1hop": 96.88,
+          "2hop": 78.12,
+          "4hop": 12.5
+        },
+        "full_attn_layers": 36,
+        "linear_layers": 0,
+        "cache_64k_B1_gib": 9.0
+      },
+      "3_to_1": {
+        "gla": {
+          "val_ppl": 70.0,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 6.25,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 9,
+          "linear_layers": 27,
+          "cache_64k_B1_gib": 2.2764
+        },
+        "gdn": {
+          "val_ppl": 54.356,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 6.25,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 9,
+          "linear_layers": 27,
+          "cache_64k_B1_gib": 2.2764
+        },
+        "fcm": {
+          "val_ppl": 49.938,
+          "ruler_vt_acc": {
+            "1hop": 9.38,
+            "2hop": 12.5,
+            "4hop": 12.5
+          },
+          "full_attn_layers": 9,
+          "linear_layers": 27,
+          "cache_64k_B1_gib": 2.2766
+        }
+      },
+      "15_to_1": {
+        "gla": {
+          "val_ppl": 240.53,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 6.25,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 2,
+          "linear_layers": 34,
+          "cache_64k_B1_gib": 0.5332
+        },
+        "gdn": {
+          "val_ppl": 142.149,
+          "ruler_vt_acc": {
+            "1hop": 9.38,
+            "2hop": 15.62,
+            "4hop": 3.12
+          },
+          "full_attn_layers": 2,
+          "linear_layers": 34,
+          "cache_64k_B1_gib": 0.5332
+        },
+        "fcm": {
+          "val_ppl": 129.994,
+          "ruler_vt_acc": {
+            "1hop": 18.75,
+            "2hop": 15.62,
+            "4hop": 9.38
+          },
+          "full_attn_layers": 2,
+          "linear_layers": 34,
+          "cache_64k_B1_gib": 0.5335
+        }
+      }
+    },
+    "model_id": "Qwen/Qwen3-8B-Base",
+    "num_layers": 36,
+    "hidden_size": 4096,
+    "num_attention_heads": 32,
+    "num_key_value_heads": 8,
+    "quantized_4bit_base": true
+  },
+  "exp_30b_32b_foundation_model": {
+    "collinearity_audit": {
+      "num_layers_probed": 16,
+      "total_consecutive_key_pairs": 65280,
+      "min_sin_theta": 0.0,
+      "p001_sin_theta": 0.05274,
+      "p01_sin_theta": 0.155507,
+      "p05_sin_theta": 0.26094,
+      "median_sin_theta": 0.588364,
+      "frac_below_fitting_tau_pct": 0.36,
+      "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+      "unsplit_max_transverse_jacobian": 1000000000000.0,
+      "fcm_max_transverse_jacobian": 11.3137,
+      "bf16_danger_layers_count": 1,
+      "content_keys_pre_rope": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.0,
+        "p001_sin_theta": 0.05274,
+        "p01_sin_theta": 0.155507,
+        "p05_sin_theta": 0.26094,
+        "median_sin_theta": 0.588364,
+        "frac_below_fitting_tau_pct": 0.36,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+        "unsplit_max_transverse_jacobian": 1000000000000.0,
+        "fcm_max_transverse_jacobian": 11.3137,
+        "bf16_danger_layers_count": 1
+      },
+      "post_rope_keys": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.02450909,
+        "p001_sin_theta": 0.063984,
+        "p01_sin_theta": 0.171349,
+        "p05_sin_theta": 0.294256,
+        "median_sin_theta": 0.604671,
+        "frac_below_fitting_tau_pct": 0.316,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0,
+        "unsplit_max_transverse_jacobian": 40.8,
+        "fcm_max_transverse_jacobian": 10.9023,
+        "bf16_danger_layers_count": 0
+      }
+    },
+    "hybrid_linearization": {
+      "full_attention_0_to_1": {
+        "val_ppl": 5.508,
+        "ruler_vt_acc": {
+          "1hop": 96.88,
+          "2hop": 96.88,
+          "4hop": 84.38
+        },
+        "full_attn_layers": 64,
+        "linear_layers": 0,
+        "cache_64k_B1_gib": 16.0
+      },
+      "3_to_1": {
+        "gla": {
+          "val_ppl": 59.992,
+          "ruler_vt_acc": {
+            "1hop": 12.5,
+            "2hop": 0.0,
+            "4hop": 3.12
+          },
+          "full_attn_layers": 16,
+          "linear_layers": 48,
+          "cache_64k_B1_gib": 4.0586
+        },
+        "gdn": {
+          "val_ppl": 14.763,
+          "ruler_vt_acc": {
+            "1hop": 15.62,
+            "2hop": 15.62,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 16,
+          "linear_layers": 48,
+          "cache_64k_B1_gib": 4.0586
+        },
+        "fcm": {
+          "val_ppl": 13.526,
+          "ruler_vt_acc": {
+            "1hop": 12.5,
+            "2hop": 12.5,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 16,
+          "linear_layers": 48,
+          "cache_64k_B1_gib": 4.0591
+        }
+      },
+      "15_to_1": {
+        "gla": {
+          "val_ppl": 209.312,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 6.25,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 4,
+          "linear_layers": 60,
+          "cache_64k_B1_gib": 1.0732
+        },
+        "gdn": {
+          "val_ppl": 32.548,
+          "ruler_vt_acc": {
+            "1hop": 15.62,
+            "2hop": 15.62,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 4,
+          "linear_layers": 60,
+          "cache_64k_B1_gib": 1.0732
+        },
+        "fcm": {
+          "val_ppl": 27.406,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 0.0,
+            "4hop": 9.38
+          },
+          "full_attn_layers": 4,
+          "linear_layers": 60,
+          "cache_64k_B1_gib": 1.0738
+        }
+      }
+    },
+    "model_id": "Qwen/Qwen2.5-32B",
+    "num_layers": 64,
+    "hidden_size": 5120,
+    "num_attention_heads": 40,
+    "num_key_value_heads": 8,
+    "quantized_4bit_base": true
+  }
+}

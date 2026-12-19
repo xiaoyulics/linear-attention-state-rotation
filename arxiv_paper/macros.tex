@@ -1,0 +1,42 @@
+% ---------- Multi-hue soft-rounded frameless theorem slabs (numbered within section) ----------
+\theoremstyle{impthmstyle}
+\newtheorem{theorem}{Theorem}[section]
+
+\theoremstyle{implemstyle}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{impdefstyle}
+\newtheorem{definition}{Definition}[section]
+
+\theoremstyle{impremstyle}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+
+\theoremstyle{impprobstyle}
+\newtheorem{openproblem}{Open Problem}[section]
+
+% Wrap environments in soft-rounded multi-hue tcolorboxes
+\wrapimpeccablebox{theorem}{ImpThmBg}{ImpThmBorder}{ImpPetrol}
+\wrapimpeccablebox{lemma}{ImpLemBg}{ImpLemBorder}{ImpTeal}
+\wrapimpeccablebox{proposition}{ImpLemBg}{ImpLemBorder}{ImpTeal}
+\wrapimpeccablebox{corollary}{ImpLemBg}{ImpLemBorder}{ImpTeal}
+\wrapimpeccablebox{definition}{ImpDefBg}{ImpDefBorder}{ImpIndigo}
+\wrapimpeccablebox{example}{ImpRemBg}{ImpRemBorder}{ImpAmber}
+\wrapimpeccablebox{assumption}{ImpRemBg}{ImpRemBorder}{ImpAmber}
+\wrapimpeccablebox{remark}{ImpRemBg}{ImpRemBorder}{ImpAmber}
+\wrapimpeccablebox{openproblem}{ImpProbBg}{ImpProbBorder}{ImpRose}
+
+% ---------- Helper macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sphere}{\mathbb{S}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Orth}{\mathrm{O}}
+\newcommand{\so}{\mathfrak{so}}
+\newcommand{\Diag}{\operatorname{Diag}}
+\newcommand{\opnorm}[1]{\left\|#1\right\|_{\mathrm{op}}}
+\newcommand{\fnorm}[1]{\left\|#1\right\|_{F}}

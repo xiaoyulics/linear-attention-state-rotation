@@ -1,0 +1,166 @@
+\section{Unified Fast-Weight Taxonomy, Incremental Fit, and Local Transport Bounds}
+\label{sec:pathology}
+
+\paragraph{Notation and Preliminaries.}
+Think of each column of a head's state matrix $S_t \in \mathbb{R}^{d_k \times d_v}$ as a vector of stored features indexed by key direction: reading with a unit query vector selects the component stored along that direction. We fix three non-overlapping notation rules throughout (four-group master ledger in Table~\ref{tab:master-notation}, Appendix~\ref{app:notation}):
+\begin{itemize}[leftmargin=1.6em,itemsep=2.5pt,topsep=3pt]
+  \item \textbf{Sequence Dimensions and Disjoint Indices:} Sequence length is $N \in \mathbb{N}$ and power-of-two chunk size is $C = 2^\ell$ ($\ell \ge 2$), with chunk count $N_c := \lceil N / C \rceil \in \mathbb{N}$ (when $N$ is not divisible by $C$, tail positions are right-padded with neutral decay $\gamma_t = 1$, zero write $\beta_t = m_t = 0$, and the true final register $\hat{k}_N$ saved before padding). Head key and value widths are $d_k, d_v \in \mathbb{N}$ ($d_h$ when $d_k = d_v$), and model width across $H$ heads is $D := H d_h$. Indices $t \in \{1,\dots,N\}$, $c \in \{0,\dots,N_c-1\}$, and $j \in \{1,\dots,h\}$ denote token steps, chunks, and pointer hops. Locally, $c$ also denotes the third candidate in Proposition~\ref{prop:profiler} and the stacked lag coefficients in Theorem~\ref{thm:complexity}.
+  \item \textbf{Extended Markov State and Piecewise Zero-Safe Unit Keys:} At token $t$, query, key, and value column vectors are $q_t, k_t \in \mathbb{R}^{d_k}$ and $v_t \in \mathbb{R}^{d_v}$ (chunk stacks $Q_c, K_c \in \mathbb{R}^{C \times d_k}$ and $V_c \in \mathbb{R}^{C \times d_v}$). With zero-key threshold $\varepsilon := 10^{-12}$, piecewise unit-normalized keys avoid $0/0$ evaluation via
+  \[
+    \hat{k}_t := \begin{cases} k_t / \|k_t\|_2, & \|k_t\|_2 \ge \varepsilon,\\ 0 \in \mathbb{R}^{d_k}, & \|k_t\|_2 < \varepsilon,\end{cases}
+  \]
+  with default initial state $(S_0, \hat{k}_0) = (0, 0)$ unless conditioned on $(S_{\mathrm{in}}, \hat{k}_{\mathrm{in}})$. Note the distinction between a \emph{zero key} ($\|k_t\|_2 < \varepsilon$, which applies pure decay $S_t = \gamma_t S_{t-1}$ and stores $\hat{k}_t = 0$) and a \emph{padding step} (which leaves $(S_{t-1}, \hat{k}_{t-1})$ unchanged). We write $S_{[c]}$ for the state entering chunk $c$.
+  \item \textbf{Matrix Norms, Orthogonal Groups, and Mantissa Scales:} $\|A\|_{\mathrm{op}} := \sigma_{\max}(A)$ denotes spectral norm and $\|A\|_F := (\sum_{i,l} A_{il}^2)^{1/2}$ denotes Frobenius norm. $\mathrm{O}(d_k) := \{Q \in \mathbb{R}^{d_k\times d_k} : Q^\top Q = I\}$ is the orthogonal group, $\mathrm{SO}(d_k) := \{Q \in \mathrm{O}(d_k) : \det Q = +1\}$ is the special orthogonal (pure rotation) group, and $\mathfrak{so}(d_k) := \{\Omega \in \mathbb{R}^{d_k\times d_k} : \Omega^\top = -\Omega\}$ is the space of skew-symmetric generators. A matrix $M \in \mathbb{R}^{d\times d}$ has positive-semidefinite ($\mathrm{PSD}$) symmetric part when $\operatorname{sym}(M) := \frac{1}{2}(M + M^\top) \succeq 0$. For a floating-point format with $b$ mantissa bits ($b = 7$ in $\mathrm{BF16}$, $b = 3$ in $\mathrm{FP8}$-E4M3, $b = 10$ in $\mathrm{FP16}$), grid spacing just above $1$ is $2^{-b}$.
+\end{itemize}
+
+\subsection{Bare Fast-Weight Recurrence and Closed-Form Incremental Subspace Fit}
+\label{sec:quotient}
+
+\paragraph{Freeze the gates.}
+For a single token update on one head, hold the incoming keys, values, and causal gates fixed. The memory update splits into a linear operator acting on what was already stored in $S_{t-1}$ and a rank-$1$ write supplied by the current token:
+
+\begin{definition}[First-Order Affine Fast-Weight Recurrence]
+  \label{def:quotient}
+  Fix causal side information at step $t$ (current input projections, scalar/diagonal gates, and at most one previous unit-key register $\hat{k}_{t-1} \in \mathbb{R}^{d_k}$, which cannot read historical values $v_{<t}$). Conditioned on these inputs, a \emph{single-write first-order matrix fast-weight head} updates $S_{t-1} \in \mathbb{R}^{d_k \times d_v}$ via
+  \begin{equation}
+    S_t = \mathcal{A}_t(S_{t-1}) + w_t^{\mathrm{write}} v_t^\top, \qquad o_t = S_t^\top q_t, \qquad (S_0, \hat{k}_0) = (S_{\mathrm{in}}, \hat{k}_{\mathrm{in}}),
+    \label{eq:bare_recurrence}
+  \end{equation}
+  where $\mathcal{A}_t: \mathbb{R}^{d_k \times d_v} \to \mathbb{R}^{d_k \times d_v}$ is linear in $S_{t-1}$ and $w_t^{\mathrm{write}} \in \mathbb{R}^{d_k}$ is the write address vector. Throughout our geometric transport analysis, we specialize to heads whose homogeneous update acts on the key dimension by left matrix multiplication, $\mathcal{A}_t(S) = T_t S$ ($T_t \in \mathbb{R}^{d_k \times d_k}$), holding address sequences and gates fixed when varying stored payloads.
+\end{definition}
+
+Table~\ref{tab:quotient} organizes twelve sub-quadratic sequence mechanisms into the five structural classes introduced in Section~\ref{sec:intro}, comparing the homogeneous transition $\mathcal{A}_t(S) = T_t S$, persistent $\mathrm{BF16}$ state bytes per head, rank-$1$ writes per token, and primary local transport drawback (row-by-row derivations in Appendix~\ref{app:table1-derivations}). Class~I recurrences scale coordinates diagonally (\texttt{Additive LA}, \texttt{RetNet}, \texttt{Mamba-2}, \texttt{GLA}, \texttt{HGRN2}). Class~II recurrences apply contractive symmetric rank-$1$ $\mathrm{PSD}$ erasures $I - \beta_t \hat{k}_t \hat{k}_t^\top$ (\texttt{DeltaNet}, \texttt{Longhorn}, \texttt{GDN}). Class~III permits negative eigenvalues via single Householder reflections ($\beta_t \in (1,2]$ \citep{grazzi2024unlocking}) or real signed channel gates (\texttt{Complex KDA} \citep{siems2026complexkda}, which pairs a fixed-axis coordinate reflection with a key reflection). Class~IV covers nonsymmetric rank-$1$ modifications of positive diagonal decay (positive-gate \texttt{KDA} \citep{kimi2025kda}, \texttt{RWKV-7} \citep{peng2025rwkv7}, \texttt{Gated DeltaNet-2} \citep{hatamizadeh2026gdn2}) and covariance-preconditioned \texttt{MesaNet/RLS} \citep{vonoswald2025mesanet}. Class~V (\texttt{DeltaProduct-2} \citep{siems2025deltaproduct}) composes two reflection-capable factors per token using extra key/value projections.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{Five-class structural taxonomy of one-step actions on old memory.} The transition sends $S$ to $TS$. Write $d=d_k=d_v\ge2$, $D=\operatorname{Diag}(g)$, $P=\hat k\hat k^\top$ for a unit key and $F=I-\beta P$. Columns report BF16 state bytes per head, rank-one writes per token, and primary structural limitation under Theorem~\ref{thm:multihop} and Appendix~\ref{app:related} (auxiliary convolution caches excluded).}
+  \label{tab:quotient}
+  \scriptsize
+  \setlength{\tabcolsep}{2.0pt}\renewcommand{\arraystretch}{1.15}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lllrl@{}}
+    \toprule
+    Class \& Operator & $T$ & Gate / state & Bytes / W & Primary structural drawback \\
+    \midrule
+    I.\ Additive LA \citep{katharopoulos2020transformers} & $I$ & Unnormalized & $2d^2$ / $1$ & Unbounded $\|S_N\|_{\mathrm{op}}$; $\eta_h{=}0$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    I.\ RetNet / Mamba-2 \citep{sun2023retentive,dao2024transformers} & $\gamma I$ & $0<\gamma\le1$ & $2d^2$ / $1$ & Isotropic fade; $\eta_h{=}0$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    I.\ GLA / HGRN2 \citep{yang2024gated,qin2024hgrn2} & $D$ & $0<g_i\le1$ & $2d^2$ / $1$ & Coord.\ axes $\eta_h{=}0$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    II.\ DeltaNet \citep{schlag2021linear,yang2024parallelizing} & $F$ & $0\le\beta\le1$ & $2d^2$ / $1$ & $\eta_h\le4^{-h}$; $\det{=}0$ at $\beta{=}1$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    II.\ Longhorn \citep{liu2024longhorn} & $I-\frac{\eta kk^\top}{1+\eta\|k\|^2}$ & $\eta\ge0$ & $2d^2$ / $1$ & $\mathrm{PSD}$ contraction; $\eta_h\le4^{-h}$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    II.\ Gated DeltaNet \citep{yang2024gateddeltanet} & $\gamma F$ & $0\le\beta\le1$ & $2d^2$ / $1$ & $\eta_h\le4^{-h}$; $\mathrm{SNR}=\Theta(4^{-h})$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    III.\ Householder \citep{grazzi2024unlocking} & $\gamma F$ & $1<\beta\le2$ & $2d^2$ / $1$ & Symmetric ($\det{<}0$); $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    III.\ Signed KDA \citep{siems2026complexkda} & $FD$ & $g_i\in[-1,1]$ & $2d^2$ / $1$ & Axis-tied sign flip; non-equivariant \\
+    \midrule
+    IV.\ KDA \citep{kimi2025kda} & $FD$ & $g_i,\beta\in(0,1]$ & $2d^2$ / $1$ & Rank-$1$ on $D$; $\mathcal{L}_{\mathrm{swap}}\ge(3{-}\sqrt{5})/4$ \\
+    IV.\ RWKV-7 \citep{peng2025rwkv7} & $D+ab^\top$ & $0\le g_i\le1$ & $2d^2$ / $1$ & Rank-$1$ bound $\mathcal{L}_{\mathrm{swap}}\ge(3{-}\sqrt{5})/4$ \\
+    IV.\ MesaNet / RLS \citep{vonoswald2025mesanet} & $I-H_t^{-1}kk^\top$ & Stores $H_t$ & $4d^2$ / $1$ & $2\times$ state bytes \& I/O; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    V.\ DeltaProduct-2 \citep{siems2025deltaproduct} & $\gamma F_2 F_1$ & Two keys & $2d^2$ / $\le2$ & Extra K/V proj.; $10d^2$ state FLOPs \\
+    \midrule
+    \textbf{CDA (Ours)} & $\gamma(I{+}G)^{-1}(I{-}G)$ & Stores $\hat k_{t-1}$ & $2d(d{+}1)$ / $1$ & Attains $\eta_h{=}1, \mathcal{L}_{\mathrm{swap}}{=}0$; $6.06d^2$ FLOPs \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\paragraph{What does the third predictor add?}
+Suppose three heads produce different predictions $(g, d, c)$ for the same target $y^\star \in \mathbb{R}^{D_{\mathrm{obs}}}$. We first fit $y^\star$ using the additive head $g$ alone, then ask how much squared error disappears when we also allow the delta head $d$, followed by $\mathrm{CDA}$ $c$. A head receives credit only for the component of its output that earlier heads could not already reproduce (changing addition order can change that credit). On fixed orthonormal addresses $a_0,\ldots,a_h$ with $S_0=a_0v_\star^\top+Z_0$, let $z_j=Z_0^\top a_j$. The additive, difference-bisector and quarter-turn outputs without further writes are $g,d,c$ below. Noise with $\mathbb E[Z_0 Z_0^\top]=\rho I$ gives $\mathbb E\langle z_i,z_j\rangle=\rho\,\mathbf 1[i=j]$. We also require $\mathbb E\langle z_j,v_\star\rangle=0$. The fit uses one real coefficient per head across the population.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{proposition}[Concise Version --- Incremental fit. Full statement and proof in Appendix~\ref{app:proof_profiler}]
+\label{prop:profiler}
+Take $y^\star\ne0$ and $g,d,c$ in a real Hilbert space. Let $\Pi_i$ project orthogonally onto the span $\mathcal U_i$ of the first $i$ predictions in that order. For $y=y^\star/\|y^\star\|$,
+\begin{equation}
+ e(\mathcal U_1):=\|(I-\Pi_1)y\|^2
+ =\underbrace{\|(\Pi_2-\Pi_1)y\|^2}_{G_{d\mid g}}
+ +\underbrace{\|(\Pi_3-\Pi_2)y\|^2}_{G_{c\mid g,d}}
+ +\underbrace{\|(I-\Pi_3)y\|^2}_{e_{\mathrm{res}}}.
+ \label{eq:profiler}
+\end{equation}
+For integers $h\ge1$ take $y^\star=v_\star$ and $v_\star,z_0,\ldots,z_h$ pairwise orthogonal in $L^2$ with squared norms $1,\rho,\ldots,\rho$ ($\rho\ge0$). With $g=z_h$, $c=v_\star+z_0$, $d=2^{-h}(c+\sum_{j=1}^h2^{j-1}z_j)$, one has
+\begin{equation}
+ e(\mathcal U_1)=1,\quad G_{d\mid g}=\frac{1}{1+\rho(4^{h-1}+2)/3},\quad
+ G_{c\mid g,d}=\frac{1}{1+\rho}-G_{d\mid g},\quad e_{\mathrm{res}}=\frac{\rho}{1+\rho}.
+ \label{eq:pop_profiler}
+\end{equation}
+\end{proposition}
+\end{minipage}\par\smallskip
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_bottleneck_profiler.pdf}
+  \caption{\textbf{What a new predictor explains.} (a) Stacked FP64 fits in GLA, GDN, CDA order for $d_k=64$, $K_{\rm dist}=4$. Diamonds mark the population value $e_{\rm res}+G_{d\mid g}$. (b) Initial-only and terminal-only noise each have variance $1/16$ when present. Markers show $2{,}000$-trial estimates under initial noise, with bootstrap $95\%$ intervals for the bisector. The dual-noise optimum uses both sources. (c) Markers minimize the stated proxy at $2^{-b/2}$.}
+  \label{fig:profiler}
+\end{figure}
+
+Evaluating~\eqref{eq:profiler} via $\mathrm{FP64}$ rank-revealing SVD least squares (Table~\ref{tab:app-profiler}, Appendix~\ref{app:results}) gives a finite-sample check of~\eqref{eq:pop_profiler}. In the overwrite control, the two delta candidates use identical zero-rotation updates ($c = d$), verifying $G_{c\mid g,d} = 0$ by construction ($G_{d\mid g} = 0.5353$ at $d_h = 128$). On the $h$-hop pointer channel ($d_k = 64, K_{\mathrm{dist}} = 4$), marginal rotation gain $G_{c\mid g,d}$ closely matches the analytical prediction~\eqref{eq:pop_profiler} ($0.0\%$ at $h=1$, $21.4\%$ empirical vs.\ $21.4\%$ analytical at $h=3$, $52.6\%$ vs.\ $52.0\%$ at $h=4$, and $89.6\%$ vs.\ $89.6\%$ at $h=6$; Shapley average $(G_{c\mid g,d} + G_{c\mid g})/2 = 0.732$ at $h=4$ and $0.918$ at $h=6$).
+
+\subsection{Why Local Symmetric Updates Lose Signal and When Rotation Is Necessary}
+\label{sec:thm1}
+
+\paragraph{Three different tests.}
+Imagine the old address is horizontal and the new address is vertical. A symmetric $\mathrm{PSD}$ contraction can project a horizontal vector onto a $45^\circ$ line, reaching at most halfway up the vertical axis; a quarter-turn reaches the top. Allowing a reflection ($\beta_t = 2$) can move \emph{one} value perfectly, so to separate reflections from rotations we store \emph{two} independent values $(X, Y)$ and prescribe an oriented exchange $(-Y, X)$: a symmetric matrix cannot give the two cross-transfers opposite signs. Finally, shrinking a signal also shrinks noise already stored in $S_0$, whereas noise added at the final readout does not shrink; the distinction determines the optimal projection schedule.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Transfer, swap and SNR. Full statement and proof in Appendix~\ref{app:proof_thm1}]
+\label{thm:multihop}
+Fix orthonormal $a_0,\ldots,a_h\in\mathbb R^{d_k}$ ($h\in\mathbb N$, $h\ge1$), $U_j=[a_{j-1}\ a_j]$, $P_j=\operatorname{im}U_j$, $w=(T_h\cdots T_1)^\top a_h$ and $z(M)=(M_{21}-M_{12})/2$ for $M\in\mathbb R^{2\times2}$.
+\par\noindent\textup{(1)} Suppose each $T_j$ satisfies $\|T_j\|_{\mathrm{op}}\le1$, $\operatorname{sym}T_j\succeq0$ and preserves $P_j$, $P_j^\perp$ and $\operatorname{span}(a_0,\ldots,a_{j-2})$ ($\{0\}$ at $j=1$). For $M_j=U_j^\top T_jU_j$,
+\begin{equation}
+ \eta_h:=|w^\top a_0|^2=\prod_j|(M_j)_{21}|^2
+ \le\prod_j\bigl[1-(1-|z(M_j)|)^2/2\bigr]^2
+ \quad(\le 4^{-h}\ \text{if all }z(M_j)=0).
+ \label{eq:multihop_product}
+\end{equation}
+\noindent\textup{(2)} For fixed $T\in\mathbb R^{d_k\times d_k}$, set $U=U_1$, $M=U^\top T U$, $J=\left(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\right)$. Let $D=[X\ Y]^\top$ have independent centered rows of expected squared norm one, and let $B\in L^2$ be independent of $D$. Then
+\begin{equation}
+ \mathcal L_{\mathrm{swap}}:=\tfrac12\mathbb E\|U^\top(TUD+B)-JD\|_F^2
+ =(1-z(M))^2+\tfrac12\|\operatorname{sym} M\|_F^2+\tfrac12\mathbb E\|U^\top B\|_F^2.
+ \label{eq:oriented_swap}
+\end{equation}
+\noindent\textup{(3)} Read $(a_0V^\top+Z_0)^\top w+\zeta$ with mutually independent centered $V,Z_0,\zeta$ satisfying $\mathbb E\|V\|^2=1$, $\mathbb E Z_0Z_0^\top=\lambda I$, $\mathbb E\|\zeta\|^2=\nu$, $\lambda,\nu>0$. Over fixed $T_j=\gamma_j(I-\beta_j n_j n_j^\top)$ with $\gamma_j,\beta_j\in[0,1]$ and unit $n_j\in P_j$,
+\begin{equation}
+ \mathrm{SNR}_{\operatorname{sym}}^\star(h):=\max\frac{\eta_h}{\lambda\|w\|^2+\nu}
+ =\lambda^{-1}\tanh^2\left(2^{-h}\operatorname{arsinh}\sqrt{\lambda/\nu}\right).
+ \label{eq:dual_noise_snr}
+\end{equation}
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\paragraph{When exact transport forces a rotation.}
+In part~(2), assume also $\|T\|_{\mathrm{op}}\le1$. The identity gives $|1-z(M)|\le\sqrt{\mathcal L_{\mathrm{swap}}}$. As $\langle TU,UJ\rangle_F=2z(M)$ and $\|TU\|_F^2\le2$, expansion of the square, also for the transpose, gives
+\[
+ \max\,\bigl\{\|TU-UJ\|_F^2,\ \|T^\top U-UJ^\top\|_F^2\bigr\}
+ \le 4(1-z(M))\le 4\sqrt{\mathcal L_{\mathrm{swap}}}.
+\]
+At zero error the plane and its orthogonal complement are invariant, and the action on the plane is exactly $J$. The converse holds when $U^\top B=0$ almost surely. The constant and exponent are sharp. In dimension four take $U$ to be the first two coordinate vectors, $B=0$ and $T=\left(\begin{smallmatrix}zJ&-sI_2\\sI_2&-zJ\end{smallmatrix}\right)$ with $0\le z\le1$ and $s=\sqrt{1-z^2}$. Then $T$ is orthogonal, $M=zJ$, and both inequalities are equalities.
+
+
+\begin{remark}[Initial vs.\ Terminal Noise Boundary and Fixed Orthogonal $\mathrm{RoPE}$]
+  \label{rem:multihop}
+  The swap identity gives loss at least one for symmetric $M$ and zero for $M=J$, $B=0$. In part~(3), fixed $45^\circ$ difference bisectors with $\beta_j=\gamma_j=1$ give $4^{-h}/(\lambda D_h+\nu)$, $D_h=\|w\|^2=(1+2\cdot4^{-h})/3$. A sequence of quarter-turns gives $w=a_0$ and SNR $1/(\lambda+\nu)$. For $\lambda,\nu>0$ the optimum in part~(3) is $\Theta(4^{-h})$ at fixed noise levels. At $\lambda>0,\ \nu=0$ its supremum is $1/\lambda$, approached only at vanishing amplitude. A fixed positive amplitude floor instead becomes infeasible once $2^{-h}$ drops below it. Fixed orthogonal query-key pre-rotations retain a worst-case $4^{-h}$ ceiling for $d_k\ge2h+1$ (Proposition~\ref{prop:rope-invariance}).
+\end{remark}
+
+\subsection{Near-Collinear Sensitivity of Undamped Two-Key Plane Selection}
+\label{sec:thm2}
+
+\paragraph{Transverse perturbations.}
+Two nearly aligned or nearly opposite unit keys still span a plane in exact arithmetic, but their perpendicular residual $p_t := \hat{k}_{t-1} - (\hat{k}_t^\top \hat{k}_{t-1})\hat{k}_t$ has length $\|p_t\|_2 = \sin\theta_t \ll 1$. Normalizing $p_t / \|p_t\|_2$ makes the plane direction arbitrarily sensitive to sideways perturbations:
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Undamped plane. Full statement and proof in Appendix~\ref{app:proof_thm2}]
+\label{thm:collinear}
+Take $a=\hat k_t,b=\hat k_{t-1}\in\mathbb S^{d_k-1}$, $d_k\ge3$. For $\theta_t=\arccos(a^\top b)\in(0,\pi)$, set $p_t=(I-aa^\top)b$ and $u_t^{(0)}=p_t/\|p_t\|_2$. For fixed $a$, on $b^\perp$,
+\begin{equation}
+ D_bu_t^{(0)}=\frac{I-aa^\top-u_t^{(0)}(u_t^{(0)})^\top}{\sin\theta_t},
+ \qquad \|D_bu_t^{(0)}\|_{\mathrm{op}}=\frac1{\sin\theta_t}.
+ \label{eq:collinear_pole}
+\end{equation}
+The maximum is attained in every unit direction orthogonal to both keys. It diverges at either collinear limit.
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Local Sensitivity vs.\ End-to-End Training Gradients]
+  \label{rem:collinear}
+For $0<\sin\theta_t<2^{-7}$, the undamped tangent norm exceeds $128$. The post-RoPE Gram estimator fell below this residual threshold in four of eight checkpoints (Table~\ref{tab:app-fleet-audit}). A rounded zero cannot distinguish exact collinearity from a small nonzero angle. Section~\ref{sec:tier2} tests sensitivity to the residual formula and precision settings.
+\end{remark}

@@ -1,0 +1,110 @@
+{
+  "model_id": "Qwen/Qwen2.5-32B",
+  "gpu": "NVIDIA L40S",
+  "vram_gib": 44.44,
+  "quantized_4bit": true,
+  "num_layers": 64,
+  "hidden_size": 5120,
+  "num_attention_heads": 40,
+  "num_key_value_heads": 8,
+  "collinearity_audit": {
+    "has_qk_norm": false,
+    "content_keys_pre_rope": {
+      "num_layers_probed": 16,
+      "total_consecutive_key_pairs": 130560,
+      "min_sin_theta": 0.0,
+      "p001_sin_theta": 0.056885,
+      "p01_sin_theta": 0.163112,
+      "p05_sin_theta": 0.260667,
+      "median_sin_theta": 0.588388,
+      "frac_below_fitting_tau_pct": 0.254,
+      "frac_below_bf16_mantissa_2m7_pct": 0.0061,
+      "unsplit_max_transverse_jacobian": 1000000000000.0,
+      "fcm_max_transverse_jacobian": 11.3137,
+      "bf16_danger_layers_count": 1
+    },
+    "post_rope_keys": {
+      "num_layers_probed": 16,
+      "total_consecutive_key_pairs": 130560,
+      "min_sin_theta": 0.02445553,
+      "p001_sin_theta": 0.071516,
+      "p01_sin_theta": 0.179968,
+      "p05_sin_theta": 0.2935,
+      "median_sin_theta": 0.604674,
+      "frac_below_fitting_tau_pct": 0.214,
+      "frac_below_bf16_mantissa_2m7_pct": 0.0,
+      "unsplit_max_transverse_jacobian": 40.89,
+      "fcm_max_transverse_jacobian": 10.904,
+      "bf16_danger_layers_count": 0
+    }
+  },
+  "teacher_full_softmax_0_to_1": {
+    "wikitext2_ppl": 5.869,
+    "fineweb_edu_ppl": 7.099,
+    "ruler_vt": {
+      "1hop": {
+        "mean": 100.0,
+        "ci95_low": 100.0,
+        "ci95_high": 100.0,
+        "half_width": 0.0
+      },
+      "2hop": {
+        "mean": 100.0,
+        "ci95_low": 100.0,
+        "ci95_high": 100.0,
+        "half_width": 0.0
+      },
+      "4hop": {
+        "mean": 75.0,
+        "ci95_low": 64.06,
+        "ci95_high": 84.38,
+        "half_width": 10.16
+      }
+    },
+    "gsm8k_4shot": {
+      "num_problems": 64,
+      "mean": 85.94,
+      "ci95_low": 76.56,
+      "ci95_high": 93.75,
+      "half_width": 8.59
+    },
+    "cache_64k_B1_gib": 16.0
+  },
+  "stage1_zero_lora": {
+    "3_to_1": {
+      "fcm": {
+        "wikitext2_ppl": 14.002,
+        "fineweb_edu_ppl": 17.001,
+        "ruler_vt": {
+          "1hop": {
+            "mean": 4.69,
+            "ci95_low": 0.0,
+            "ci95_high": 10.94,
+            "half_width": 5.47
+          },
+          "2hop": {
+            "mean": 12.5,
+            "ci95_low": 4.69,
+            "ci95_high": 20.35,
+            "half_width": 7.83
+          },
+          "4hop": {
+            "mean": 23.44,
+            "ci95_low": 12.5,
+            "ci95_high": 32.85,
+            "half_width": 10.18
+          }
+        },
+        "full_attn_layers": 16,
+        "linear_layers": 48,
+        "cache_64k_B1_gib": 4.0591
+      }
+    },
+    "15_to_1": {}
+  },
+  "stage2_end_to_end_qlora": {
+    "3_to_1": {},
+    "15_to_1": {}
+  },
+  "status": "running"
+}

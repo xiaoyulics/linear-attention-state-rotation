@@ -1,0 +1,239 @@
+\section{Proof Architecture, Master Notation, Operator Taxonomy, and Worked Walkthrough}
+\label{app:notation}
+
+\subsection[Proof-Dependency Graph, Master Notation, and Prior-Art Comparison]{Proof-Dependency Graph, Master Summary of Notation, and Prior-Art Comparison}
+\label{app:notation-tables}
+
+Figure~\ref{fig:proof-dag} maps our four-stage proof and systems dependency graph, separating mathematical proof dependencies (solid arrows) from diagnostic, initialization, and systems usage links (dashed arrows) across three chains: (1) local update assumptions $\to$ single-step and multi-hop $\mathrm{PSD}$ and oriented-swap bounds $\to$ closed-form dual-noise $\mathrm{SNR}$ and post-$\mathrm{RoPE}$ invariance; (2) damped plane residual $\to$ $2\times 2$ closed form, Exact Rotation--Delta Factorization, and Frobenius energy identity $\to$ dense Jacobian SVD caps and fixed-point rounding bounds; and (3) $(C+1)$-key sharing $\to$ $(2C)\times(2C)$ Compact WY and $C\times C$ Schur forward solvers $\to$ two-tap backward VJP and fused Triton decode kernels. Table~\ref{tab:master-notation} compiles our four-group master notation ledger, and Table~\ref{tab:novelty} contrasts each contribution with related work.
+
+\begin{figure}[!ht]
+\centering
+\vspace{-1pt}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  dagnode/.style={
+    rounded corners=4.0pt,
+    line width=0.70pt,
+    inner xsep=5.2pt,
+    inner ysep=3.8pt,
+    align=left,
+    font=\fontsize{7.8}{9.3}\selectfont
+  },
+  defbox/.style={dagnode, fill=ImpDefBg, draw=ImpIndigo!55},
+  lembox/.style={dagnode, fill=ImpLemBg, draw=ImpTeal!55},
+  thmbox/.style={dagnode, fill=ImpThmBg, draw=ImpPetrol!65},
+  algbox/.style={dagnode, fill=ImpRemBg, draw=ImpAmber!60},
+  engedge/.style={->, dashed, line width=0.80pt, draw=ImpMuted!90, shorten >=1.5pt, shorten <=1.5pt},
+  proofedge/.style={->, line width=1.08pt, draw=ImpPetrol, shorten >=1.5pt, shorten <=1.5pt},
+  stagelbl/.style={font=\sffamily\fontsize{7.4}{8.8}\selectfont\bfseries, text=ImpMuted}
+]
+
+% --- Unified Top Legend Bar ---
+\filldraw[rounded corners=3.5pt, fill=ImpCoverBg, draw=ImpRule, line width=0.55pt] (0.08, 7.36) rectangle (17.12, 7.90);
+\node[font=\sffamily\fontsize{7.4}{8.8}\selectfont\bfseries, text=ImpDisplay, anchor=west] at (0.30, 7.63) {Legend:};
+\node[rounded corners=2.4pt, fill=ImpDefBg, draw=ImpIndigo!55, line width=0.55pt, inner xsep=4.6pt, inner ysep=1.7pt, font=\sffamily\fontsize{7.2}{8.6}\selectfont\bfseries, text=ImpIndigo] at (2.15, 7.63) {Definitions};
+\node[rounded corners=2.4pt, fill=ImpLemBg, draw=ImpTeal!55, line width=0.55pt, inner xsep=4.6pt, inner ysep=1.7pt, font=\sffamily\fontsize{7.2}{8.6}\selectfont\bfseries, text=ImpTeal] at (4.50, 7.63) {Propositions};
+\node[rounded corners=2.4pt, fill=ImpThmBg, draw=ImpPetrol!65, line width=0.55pt, inner xsep=4.6pt, inner ysep=1.7pt, font=\sffamily\fontsize{7.2}{8.6}\selectfont\bfseries, text=ImpPetrol] at (6.95, 7.63) {Main Theorems};
+\node[rounded corners=2.4pt, fill=ImpRemBg, draw=ImpAmber!60, line width=0.55pt, inner xsep=4.6pt, inner ysep=1.7pt, font=\sffamily\fontsize{7.2}{8.6}\selectfont\bfseries, text=ImpAmber] at (9.55, 7.63) {Solvers \& Kernels};
+\draw[proofedge] (11.20, 7.63) -- (11.82, 7.63);
+\node[font=\sffamily\fontsize{7.1}{8.5}\selectfont\bfseries, text=ImpPetrol, anchor=west] at (11.86, 7.63) {Proof Dependency};
+\draw[engedge] (14.28, 7.63) -- (14.90, 7.63);
+\node[font=\sffamily\fontsize{7.1}{8.5}\selectfont, text=ImpMuted, anchor=west] at (14.94, 7.63) {Systems Usage};
+
+% --- Four-Stage Column Headers ---
+\node[stagelbl] at (1.90, 7.00) {STAGE I: SETUP};
+\node[stagelbl] at (6.35, 7.00) {STAGE II: CORE BOUNDS \& CDA};
+\node[stagelbl] at (10.85, 7.00) {STAGE III: EXTENSIONS \& CHUNKS};
+\node[stagelbl] at (15.30, 7.00) {STAGE IV: ALGORITHMS \& LIMITS};
+
+% --- Column 1 (x = 1.90) ---
+\node[defbox, text width=3.45cm] (defquot) at (1.90, 5.85) {%
+  {\sffamily\bfseries\color{ImpIndigo}Def.~\ref{def:quotient}} {\color{ImpMuted}(Sec.~\ref{sec:quotient})}\\[1.5pt]
+  Affine head $S_t=\mathcal{A}_t(S_{t-1})+w_t^{\mathrm{write}}v_t^\top$};
+
+\node[lembox, text width=3.45cm] (propprof) at (1.90, 3.85) {%
+  {\sffamily\bfseries\color{ImpTeal}Prop.~\ref{prop:profiler}} {\color{ImpMuted}(App.~\ref{app:proof_profiler})}\\[1.5pt]
+  Closed-form \& SVD fit $G_{d\mid g}+G_{c\mid g,d}+e_{\mathrm{res}}$};
+
+\node[defbox, text width=3.45cm] (deffit) at (1.90, 1.80) {%
+  {\sffamily\bfseries\color{ImpIndigo}Eqs.~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau}} {\color{ImpMuted}(Sec.~\ref{sec:variational})}\\[1.5pt]
+  Damped plane $u_t$, midpoint eq.\ $(I{+}G_t)S_t$ \& proxy $\tau{=}2^{-b/2}$};
+
+% --- Column 2 (x = 6.35) ---
+\node[thmbox, text width=3.55cm] (thmmh) at (6.35, 5.85) {%
+  {\sffamily\bfseries\color{ImpPetrol}Theorem~\ref{thm:multihop}} {\color{ImpMuted}(App.~\ref{app:proof_thm1})}\\[1.5pt]
+  $\mathrm{PSD}$ product bound, $4^{-h}$ decay, swap identity \& $\tanh^2$ SNR};
+
+\node[thmbox, text width=3.55cm] (thmcol) at (6.35, 3.85) {%
+  {\sffamily\bfseries\color{ImpPetrol}Theorem~\ref{thm:collinear}} {\color{ImpMuted}(App.~\ref{app:proof_thm2})}\\[1.5pt]
+  Undamped $(\sin\theta_t)^{-1}$ transverse Jacobian pole ($d_k\ge 3$)};
+
+\node[thmbox, text width=3.55cm, line width=1.0pt] (thmfcm) at (6.35, 1.80) {%
+  {\sffamily\bfseries\color{ImpPetrol}Theorem~\ref{thm:fcm}} {\color{ImpMuted}(App.~\ref{app:proof_thm3})}\\[1.5pt]
+  Rotation--delta form $R_t(I{-}b_t n_- n_-^\top)$, energy \& cap $\tau^{-1}$};
+
+% --- Column 3 (x = 10.85, planar zero-crossing layout) ---
+\node[lembox, text width=3.62cm] (proprope) at (10.85, 5.95) {%
+  {\sffamily\bfseries\color{ImpTeal}Props.~\ref{prop:rope-invariance}--\ref{prop:zeno-gap}} {\color{ImpMuted}(App.~\ref{app:extra-theory})}\\[1.5pt]
+  Post-$\mathrm{RoPE}$ $4^{-h}$ inf--sup ($d_k\ge 2h{+}1$) \& non-local staircase};
+
+\node[lembox, text width=3.62cm] (propdeg) at (10.85, 4.22) {%
+  {\sffamily\bfseries\color{ImpTeal}Prop.~\ref{prop:degeneration}} {\color{ImpMuted}(App.~\ref{app:proof_prop1})}\\[1.5pt]
+  Exact $m_t{=}0$ \texttt{GDN} \& finite-$N$ $O(\lambda^{-1})$ additive limit};
+
+\node[thmbox, text width=3.62cm, line width=1.0pt] (thmcomp) at (10.85, 2.48) {%
+  {\sffamily\bfseries\color{ImpPetrol}Theorem~\ref{thm:complexity}} {\color{ImpMuted}(App.~\ref{app:proof_thm4})}\\[1.5pt]
+  $(C{+}1)$-key $2C\times 2C$ WY \& $C\times C$ Schur reduction~\eqref{eq:schur_1c}};
+
+\node[lembox, text width=3.62cm] (proppert) at (10.85, 0.78) {%
+  {\sffamily\bfseries\color{ImpTeal}Prop.~\ref{prop:state-perturbation}} {\color{ImpMuted}(App.~\ref{app:extra-theory})}\\[1.5pt]
+  Non-expansive fixed-point state rounding propagation};
+
+% --- Column 4 (x = 15.30) ---
+\node[algbox, text width=3.45cm] (secbound) at (15.30, 5.95) {%
+  {\sffamily\bfseries\color{ImpAmber}Sec.~\ref{sec:boundaries} \& App.~\ref{app:open-problems}}\\[1.5pt]
+  $\min(1,2^{B_{\mathrm{state}}}/M_{\mathrm{msg}})$ count \& Open Problems~\ref{prob:multiquery-grassmann}--\ref{prob:rlvr-rollouts}};
+
+\node[algbox, text width=3.45cm] (alglol) at (15.30, 4.22) {%
+  {\sffamily\bfseries\color{ImpAmber}Alg.~\ref{alg:lolcats-fcm}} {\color{ImpMuted}(App.~\ref{app:algorithms})}\\[1.5pt]
+  Two-stage \texttt{LoLCATs-CDA} (Protocols~A \& B)};
+
+\node[algbox, text width=3.45cm] (algwy) at (15.30, 2.48) {%
+  {\sffamily\bfseries\color{ImpAmber}Algs.~\ref{alg:fcm}--\ref{alg:bwd-adjoint}} {\color{ImpMuted}(App.~\ref{app:algorithms})}\\[1.5pt]
+  \texttt{WY-2C} / \texttt{Schur-1C} prefill \& two-tap backward VJP};
+
+\node[algbox, text width=3.45cm] (algtriton) at (15.30, 0.78) {%
+  {\sffamily\bfseries\color{ImpAmber}Alg.~\ref{alg:triton-decode}} {\color{ImpMuted}(App.~\ref{app:algorithms})}\\[1.5pt]
+  Fused CUDA Triton decode \& Pass-B inter-chunk scan};
+
+% --- Planar Edges (Zero Crossings) ---
+\draw[proofedge] (defquot.east) -- (thmmh.west);
+\draw[engedge] (defquot.south) -- (propprof.north);
+\draw[engedge] ([yshift=6pt]deffit.east) -- ([yshift=-4pt]thmcol.west);
+\draw[engedge] (thmcol.south) -- (thmfcm.north);
+\draw[proofedge] (deffit.east) -- (thmfcm.west);
+
+\draw[proofedge] (thmmh.east) -- (proprope.west);
+\draw[proofedge] ([yshift=7pt]thmfcm.east) -- (propdeg.west);
+\draw[proofedge] (thmfcm.east) -- (thmcomp.west);
+\draw[proofedge] ([yshift=-7pt]thmfcm.east) -- (proppert.west);
+
+\draw[engedge] (proprope.east) -- (secbound.west);
+\draw[engedge] (propdeg.east) -- (alglol.west);
+\draw[proofedge] ([yshift=4pt]thmcomp.east) -- (algwy.west);
+\draw[engedge] ([yshift=-6pt]thmcomp.east) -- ([yshift=6pt]algtriton.west);
+\draw[engedge] (proppert.east) -- ([yshift=-4pt]algtriton.west);
+
+\end{tikzpicture}%
+}
+\caption{\textbf{Proof and implementation dependencies.} Solid arrows link mathematical inputs to results derived from them. Dashed arrows show diagnostic or implementation links. Proposition~\ref{prop:profiler} evaluates candidate outputs independently of the CDA construction.}
+\label{fig:proof-dag}
+\end{figure}
+
+\begin{table}[!htbp]
+\caption{Master summary of notation across fast-weight recurrences, local transport bounds, Exact Rotation--Delta Factorization, and shared-basis chunk solvers.}
+\label{tab:master-notation}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.05cm}>{\raggedright\arraybackslash}p{8.35cm}>{\raggedleft\arraybackslash}p{2.00cm}}
+\toprule
+Symbol & Meaning & Where defined \\
+\midrule
+\rowcolor{ImpCoverBg}\multicolumn{3}{l}{{\sffamily\bfseries\color{ImpPetrol}I.\ Sequence Geometry, Indexing \& Extended Fast-Weight State}} \\
+$N,\ C,\ N_c$ & Sequence length ($N\ge 1$), power-of-two chunk size $C=2^\ell$, and chunk count $N_c=\lceil N/C\rceil$ & Sec.~\ref{sec:pathology}, \ref{sec:hardware} \\
+$t,\ c,\ j,\ h$ & Disjoint indices: token step $t\in[1,N]$, chunk $c\in[0,N_c{-}1]$, hop $j\in[1,h]$, total hops $h$ & Sec.~\ref{sec:pathology} \\
+$H,\ d_k,\ d_v,\ d_h,\ D$ & Head count, head key/value dims ($d_h$ when $d_k{=}d_v$), and model width $D=H d_h$ & Sec.~\ref{sec:pathology} \\
+$q_t,\ k_t,\ \hat{k}_t,\ v_t,\ o_t$ & Query, raw key, piecewise unit key ($k_t/\|k_t\|_2$ if $\|k_t\|_2\ge\varepsilon$ else $0$), value, and output & Sec.~\ref{sec:pathology}, \eqref{eq:bare_recurrence} \\
+$(S_t, \hat{k}_t),\ S_{[c]},\ \mathcal{A}_t,\ w_t^{\mathrm{write}}$ & Extended Markov state $\in\R^{d_k\times d_v}\times\R^{d_k}$, chunk-entry state, linear map, and write vector & Def.~\ref{def:quotient}, \eqref{eq:bare_recurrence} \\
+$\|\cdot\|_{\mathrm{op}},\ \|\cdot\|_F$ & Spectral norm $\sigma_{\max}(\cdot)$ and Frobenius norm & Sec.~\ref{sec:pathology} \\
+\midrule
+\rowcolor{ImpCoverBg}\multicolumn{3}{l}{{\sffamily\bfseries\color{ImpPetrol}II.\ Incremental Fit, $2\text{D}$ Transport Bounds, Dual-Noise SNR \& Mantissa Scales}} \\
+$g, d, c;\ D_{\mathrm{obs}};\ \rho$ & Flattened candidate outputs (\texttt{GLA}, \texttt{GDN}, $\mathrm{CDA}$) $\in\R^{D_{\mathrm{obs}}}$, and interference ratio $K_{\mathrm{dist}}/d_k$ & Prop.~\ref{prop:profiler}, \eqref{eq:pop_profiler} \\
+$G_{d\mid g},\ G_{c\mid g,d},\ e_{\mathrm{res}}$ & Marginal delta fit gain, marginal rotation fit gain (given $g,d$), and joint residual & Prop.~\ref{prop:profiler}, \eqref{eq:profiler} \\
+$M = U^\top T U,\ z,\ J$ & Compressed $2\times2$ block, skew coordinate $(M_{21}{-}M_{12})/2$, and $\begin{psmallmatrix}0&-1\\1&0\end{psmallmatrix}$ & Thm.~\ref{thm:multihop}(1)--(2) \\
+$\hat{k}^{(0:h)},\ V,\ \eta_h,\ w_h$ & Orthonormal chain $a_{0:h}$, zero-mean unit-energy payload, squared target amplitude, backward query & Thm.~\ref{thm:multihop}(1),(3) \\
+$\lambda,\ \nu,\ D_h,\ \mathrm{SNR}_{\operatorname{sym}}^\star(h)$ & Initial/terminal noise variances, squared bisector norm $\frac{1+2\cdot 4^{-h}}{3}$, and $\frac{1}{\lambda}\tanh^2(2^{-h}\operatorname{arsinh}\sqrt{\lambda/\nu})$ & Thm.~\ref{thm:multihop}(3), \eqref{eq:dual_noise_snr} \\
+$\theta_t,\ \rho_t,\ \delta_\perp,\ \tau_{\mathrm{def}}(b)$ & Key angle $\arccos(\rho_t)$, dot product $\hat{k}_t^\top\hat{k}_{t-1}$, residual length $\|p_t\|_2$, default $2^{-b/2}$ & Thm.~\ref{thm:collinear}, \eqref{eq:minimax_tau} \\
+\midrule
+\rowcolor{ImpCoverBg}\multicolumn{3}{l}{{\sffamily\bfseries\color{ImpPetrol}III.\ Damped Plane, Exact Rotation--Delta Factorization \& State-Energy Balance}} \\
+$p_t,\ u_t,\ s_t^2,\ \mathbf{1}_{\mathrm{pair},t}$ & Explicit residual $\hat{k}_{t-1}{-}\rho_t\hat{k}_t$, damped vector, squared norm $\|u_t\|_2^2$, valid-pair mask & Eq.~\eqref{eq:fitting_u}, Alg.~\ref{alg:fcm} \\
+$\bar{S}_t,\ \Omega_t,\ G_t$ & Midpoint $\frac{1}{2}(S_t{+}\gamma_t S_{t-1})$, skew plane $\hat{k}_t u_t^\top{-}u_t\hat{k}_t^\top$, and $r_t\hat{k}_t\hat{k}_t^\top{+}m_t\Omega_t$ & Eq.~\eqref{eq:midpoint_law} \\
+$(\gamma_t,\ r_t,\ m_t),\ \beta_t$ & Three per-head scalars: retention gate, write rate ($r_t=\frac{\beta_t}{2-\beta_t}$), and plane-rotation rate & Sec.~\ref{sec:variational}, \eqref{eq:midpoint_law} \\
+$x_t,\ \ell_t,\ \Delta_t,\ b_t$ & Effective rotation $m_t s_t$, tilt factor $\sqrt{1{+}x_t^2}$, determinant $1{+}r_t{+}x_t^2$, tilted delta step $2r_t/\Delta_t$ & Thm.~\ref{thm:fcm}, \eqref{eq:polar_factorization} \\
+$n_{\pm,t},\ R_t,\ Q_t,\ \phi_t$ & Tilted unit addresses $(\hat{k}_t\pm m_t u_t)/\ell_t$, $\mathrm{SO}(d_k)$ factor, $R_t(I{-}b_t n_{-,t}n_{-,t}^\top)$, angle $2\arctan x_t$ & Thm.~\ref{thm:fcm}(2), \eqref{eq:polar_factorization} \\
+\midrule
+\rowcolor{ImpCoverBg}\multicolumn{3}{l}{{\sffamily\bfseries\color{ImpPetrol}IV.\ Shared-Basis $(2C)\times(2C)$ Compact WY (\texttt{WY-2C}) \& $C\times C$ Schur (\texttt{Schur-1C}) Solvers}} \\
+$\widetilde{K}_c,\ G_{c,\mathrm{kk}},\ G_{c,\mathrm{qk}}$ & $(C{+}1)\times d_k$ shared key matrix and Gram tiles $\widetilde{K}_c\widetilde{K}_c^\top$, $Q_c\widetilde{K}_c^\top$ & Sec.~\ref{sec:hardware}, Alg.~\ref{alg:fcm} \\
+$\psi_{c,t},\ L_c,\ W_c$ & Cumulative chunk log-decay, $(2C)\times(2C)$ strictly lower coupling, and $(I_{2C}{+}L_c)^{-1}$ & Thm.~\ref{thm:complexity}(1), Alg.~\ref{alg:fcm} \\
+$Z_{0,c}, H_c, J_c;\ P_c, Y_c$ & Closed-form chunk factors, projected state $\widetilde{K}_c S_{[c]}$, and solved intra-chunk rows & Alg.~\ref{alg:fcm}, App.~\ref{app:algorithms} \\
+$L_f,L_g,A_{\rm sub},B_{\rm sub}$ & $H_{\mathrm{scan}}=(I-A_{\mathrm{sub}})^{-1}$ and unit lower triangular Schur matrix $I-L_f-B_{\mathrm{sub}}H_{\mathrm{scan}}L_g$ & Thm.~\ref{thm:complexity}(2), \eqref{eq:schur_1c} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Prior constructions and the scope of each comparison.}
+\label{tab:novelty}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{4.65cm}>{\raggedright\arraybackslash}p{5.8cm}}
+\toprule
+Question & Related construction & Result and scope \\
+\midrule
+One step & Negative eigenvalues \citep{grazzi2024unlocking} and DeltaProduct \citep{siems2025deltaproduct} & Theorem~\ref{thm:multihop}(1--2) separates one-way transfer from a signed exchange. Two reflections can realize the latter. \\
+\addlinespace[3pt]
+Readout & Recall tests \citep{arora2023zoology,hsieh2024ruler} and RoPE \citep{su2024roformer} & Equation~\eqref{eq:dual_noise_snr} optimizes a specified delta family. Proposition~\ref{prop:rope-invariance} gives a worst-case construction for fixed pre-rotations. \\
+\addlinespace[3pt]
+Conditioning & Key normalization \citep{henry2020qknorm} and low precision \citep{wortsman2023instabilities,micikevicius2022fp8} & Theorem~\ref{thm:collinear} concerns a tangent derivative. The BF16 tests in Section~\ref{sec:tier2} concern finite computations. \\
+\addlinespace[3pt]
+Intervention & GDN \citep{yang2024gateddeltanet}, orthogonal RNNs \citep{lezcano2019cheap} and Selective RoPE \citep{movahedi2025selectiverope} & Equation~\eqref{eq:polar_factorization} lets us transpose the rotation on old memory without changing the new write. \\
+\addlinespace[3pt]
+Execution & Chunkwise WY \citep{yang2024parallelizing,yang2024fla} & Theorem~\ref{thm:complexity} counts inversion GEMMs. Table~\ref{tab:app-datacenter-roofline} measures throughput with specified gradients. \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Algebraic Derivations of All Twelve Table~\ref{tab:quotient} Sequence-Operator Families}
+\label{app:table1-derivations}
+
+We summarize the homogeneous transition $\mathcal{A}_t(S)$, auxiliary state, and write structure of each row in Table~\ref{tab:quotient}:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2.2pt,topsep=2pt]
+  \item \textbf{Unnormalized Linear Attention \citep{katharopoulos2020transformers}:} Accumulates $S_t = S_{t-1} + \phi(k_t)v_t^\top$ ($\mathcal{A}_t(S) = S$; the original kernelized formulation also tracks a vector normalizer $z_t = z_{t-1} + \phi(k_t)$ and divides by $q_t^\top z_t$, whereas bare fast-weight implementations omit the denominator). On coherently aligned keys and values, $\|S_N\|_{\mathrm{op}}$ can grow as $\Theta(N)$, and $\eta_h = 0$ without value rewrites.
+  \item \textbf{RetNet \citep{sun2023retentive}:} Sets $\mathcal{A}_t(S) = \gamma S$ with fixed per-head scalar $\gamma \in (0,1)$ and $1$ rank-$1$ write $k_t v_t^\top$.
+  \item \textbf{Mamba-2 / SSD \citep{dao2024transformers}:} Uses input-dependent scalar decay $\mathcal{A}_t(S) = \gamma_t S$ ($\gamma_t \in (0,1]$); emerges on any fixed horizon $N$ as the $\lambda \to \infty$ co-scaled limit of $\mathrm{CDA}$ (Proposition~\ref{prop:degeneration}(ii)).
+  \item \textbf{GLA \citep{yang2024gated} and HGRN2 \citep{qin2024hgrn2}:} Apply channelwise diagonal decay $\mathcal{A}_t(S) = \operatorname{Diag}(g_t)S$ ($g_t \in (0,1]^{d_k}$), scaling coordinate rows independently ($\eta_h = 0$ on coordinate basis chains).
+  \item \textbf{DeltaNet \citep{schlag2021linear,yang2024parallelizing}:} Gradient step on $\frac{1}{2}\|S^\top \hat{k}_t - v_t\|_2^2$ with $\beta_t \in [0,1]$, yielding symmetric $\mathrm{PSD}$ contraction $\mathcal{A}_t(S) = (I - \beta_t \hat{k}_t \hat{k}_t^\top)S$ ($0 \preceq I - \beta_t \hat{k}_t \hat{k}_t^\top \preceq I$, full rank $d_k$ except at the orthogonal projector $\beta_t = 1$).
+  \item \textbf{Longhorn \citep{liu2024longhorn} (and TTT-Linear \citep{sun2024learning}):} For $\eta_t\ge0$ and $\|k_t\|_2\ge\varepsilon$, Longhorn solves implicit online regression $\min_S\{\frac{1}{2}\|S - S_{t-1}\|_F^2 + \frac{\eta_t}{2}\|S^\top k_t - v_t\|_2^2\}$, giving $S_t = (I - \beta_t^{\mathrm{eff}}\hat{k}_t\hat{k}_t^\top)S_{t-1} + \beta_t^{\mathrm{eff}}\hat{k}_t(v_t/\|k_t\|_2)^\top$ with $\beta_t^{\mathrm{eff}} = \frac{\eta_t\|k_t\|_2^2}{1 + \eta_t\|k_t\|_2^2} \in [0,1)$. Setting $m_t = 0, \gamma_t = 1$, $r_t = \frac{\beta_t^{\mathrm{eff}}}{2 - \beta_t^{\mathrm{eff}}} = \frac{\eta_t\|k_t\|_2^2}{2 + \eta_t\|k_t\|_2^2}$, and $v_t' = v_t/\|k_t\|_2$ in $\mathrm{CDA}$ reproduces Longhorn to machine precision ($1.44\times 10^{-15}$). \texttt{TTT-Linear} instead takes an explicit online gradient step.
+  \item \textbf{Gated DeltaNet ($\mathrm{GDN}$) \citep{yang2024gateddeltanet} and Gated DeltaNet-2 \citep{hatamizadeh2026gdn2}:} \texttt{GDN} multiplies contractive delta erasure by scalar decay $\mathcal{A}_t(S) = \gamma_t(I - \beta_t \hat{k}_t \hat{k}_t^\top)S$ ($\beta_t \in [0,1]$, exact $m_t = 0$ slice of $\mathrm{CDA}$). \texttt{Gated DeltaNet-2} decouples channelwise erasure and write gating while retaining rank-$1$ delta-rule updates without skew-symmetric two-key plane rotation.
+\item \textbf{Kimi Delta Attention \citep{kimi2025kda} and Complex KDA \citep{siems2026complexkda}.} KDA composes real channel decay with a delta step. In general the two factors do not commute. Complex KDA extends the real gate ranges to permit negative diagonal entries and a negative eigenvalue in the delta factor. Their product can have non-real eigenvalues. Table~\ref{tab:mechanistic_paired_vt} uses the specific gate maps in Section~\ref{sec:tier1}.
+  \item \textbf{RWKV-7 \citep{peng2025rwkv7}:} Applies a generalized rank-$1$ update $(\operatorname{Diag}(g_t) + a_t b_t^\top)S$ with a possibly asymmetric outer product. Appendix~\ref{app:related} distinguishes the identity baseline from general positive channel decay.
+  \item \textbf{Householder-Delta ($\beta_t \in (0, 2]$) \citep{grazzi2024unlocking}:} Allowing $\beta_t \in (1, 2]$ preserves $\|I - \beta_t \hat{k}_t \hat{k}_t^\top\|_{\mathrm{op}} = 1$ while introducing one negative eigenvalue $1 - \beta_t \in [-1, 0)$ ($\det(\gamma_t(I - 2\hat{k}_t\hat{k}_t^\top)) = -\gamma_t^{d_k}$). Can reflect one ray onto another ($\eta_1=1$ for the difference bisector at $\beta_t=2,\ \gamma_t=1$), but remains symmetric and therefore incurs $\mathcal{L}_{\mathrm{swap}} \ge 1$ on two-value oriented swaps (Theorem~\ref{thm:multihop}(2)).
+  \item \textbf{DeltaProduct ($R = 2$) \citep{siems2025deltaproduct}:} Applies two rank-$1$ steps $\gamma_t(I - \beta_{t,2}\hat{k}_{t,2}\hat{k}_{t,2}^\top)(I - \beta_{t,1}\hat{k}_{t,1}\hat{k}_{t,1}^\top)S$ and two writes per token using extra key projections ($\sigma_{\max} = 1$ at $\gamma_t = 1$ for $d_k > 2$; when $\beta_{t,1} = \beta_{t,2} = 2$, the product of two reflections generates a plane rotation in $\operatorname{span}(\hat{k}_{t,1}, \hat{k}_{t,2})$ at $10\,d_h^2$ state-GEMM FLOPs/tok under the two-factor state-GEMM counting convention).
+  \item \textbf{MesaNet / Online RLS \citep{vonoswald2025mesanet}:} Tracks an auxiliary $d_k\times d_k$ covariance/precision matrix $H_t$ alongside $S_t$ (twice the matrix state bytes at equal precision).
+\end{enumerate}
+
+\subsection{Worked Two- and Three-Dimensional Numerical Walkthrough}
+\label{app:worked-2d}
+
+Fix $\mathrm{BF16}$ default damping $\tau = 2^{-3.5} \approx 0.088388$ ($\tau^2 = 2^{-7} = 1/128$).
+\begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2pt]
+  \item \textbf{Two-Hop Orthogonal Transport in $d_k = 3$ ($e_1 \to e_2 \to e_3$):} Take $e_1 = (1,0,0)^\top$, $e_2 = (0,1,0)^\top$, $e_3 = (0,0,1)^\top$, and initialize $S_0 = e_1 v_\star^\top$ with $\hat{k}_0 = e_1$. At hop $1$ ($\hat{k}_1 = e_2$), $\rho_1 = 0$, $p_1 = e_1$, $u_1 = \sqrt{128/129}\,e_1$, and $s_1^2 = 128/129$. Choosing $(\gamma_1, r_1, m_1) = (1, 0, -\sqrt{129/128})$ gives $x_1 = m_1 s_1 = -1$ and $\Delta_1 = 2$. Restricted to $(e_1, e_2)$, Theorem~\ref{thm:fcm}(1) gives $w_{1,1} = e_2 - e_1$ and $w_{1,2} = \sqrt{129/128}(e_2 + e_1)$, so
+  \[
+    Q_{1\mid\operatorname{span}(e_1,e_2)} = I_2 - \begin{pmatrix} 1 & 1 \\ -1 & 1 \end{pmatrix} = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix} \in \mathrm{SO}(2)
+    \;\implies\; Q_1 e_1 = e_2,\quad Q_1^\top e_1 = -e_2.
+  \]
+  Repeating at hop $2$ ($\hat{k}_2 = e_3, \hat{k}_1 = e_2$) with $(\gamma_2, r_2, m_2) = (1, 0, -\sqrt{129/128})$ maps $Q_2 e_2 = e_3$, delivering $S_2^\top e_3 = v_\star$ ($\eta_2^{\mathrm{CDA}} = 1$, while reversing $Q_j \to Q_j^\top$ flips sign by $(-1)^h$ per hop, explaining Figure~\ref{fig:katana_astra}b). By contrast, optimal $\mathrm{PSD}$ rank-$1$ projection uses difference bisectors $n_1 = \frac{e_1 - e_2}{\sqrt{2}}$ and $n_2 = \frac{e_2 - e_3}{\sqrt{2}}$ at $\beta_1 = \beta_2 = 1$:
+  \[
+    (I_3 - n_1 n_1^\top)e_1 = \tfrac{1}{2}e_1 + \tfrac{1}{2}e_2, \qquad
+    (I_3 - n_2 n_2^\top)\bigl(\tfrac{1}{2}e_1 + \tfrac{1}{2}e_2\bigr) = \tfrac{1}{2}e_1 + \tfrac{1}{4}e_2 + \tfrac{1}{4}e_3,
+  \]
+  giving signed readout amplitude $+\frac{1}{4}$ and squared energy $(\frac{1}{4})^2 = \frac{1}{16} = 4^{-2}$ along $e_3$.
+  \item \textbf{Near-Collinear Step ($\theta_t = 10^{-4}\text{ rad}$ in $d_k = 3$):} Let $\hat{k}_t = (1,0,0)^\top$ and $\hat{k}_{t-1} = (\cos 10^{-4}, \sin 10^{-4}, 0)^\top$. Explicit residual computation preserves $p_t = (0, \sin 10^{-4}, 0)^\top$ even if $\rho_t = \cos 10^{-4}$ rounds to $1$ in $\mathrm{BF16}$, yet undamped $p_t / \|p_t\|_2$ has transverse derivative $1/\sin 10^{-4} \approx 10^4$ along $e_3$. Under~\eqref{eq:fitting_u}, $u_t = \frac{\sin 10^{-4}}{\sqrt{2^{-7} + \sin^2 10^{-4}}} e_2 \approx 1.131\times 10^{-3}\,e_2$, capping the single-key derivative at $2^{3.5} \approx 11.314$.
+\end{enumerate}

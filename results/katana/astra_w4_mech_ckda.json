@@ -1,0 +1,4416 @@
+{
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "training_steps": 750,
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "holdout_10k_oriented_swap": {
+    "gla": {
+      "holdout_10k_nmse": 1.001651,
+      "exact_2d_frob_loss": 1.001584,
+      "skew_z": 0.0,
+      "M_2x2": [
+        [
+          0.05451,
+          0.0
+        ],
+        [
+          0.0,
+          0.01405
+        ]
+      ]
+    },
+    "gdn_psd": {
+      "holdout_10k_nmse": 1.001419,
+      "exact_2d_frob_loss": 1.001446,
+      "skew_z": 0.0,
+      "M_2x2": [
+        [
+          0.02025,
+          -0.02505
+        ],
+        [
+          -0.02505,
+          0.03503
+        ]
+      ]
+    },
+    "kda": {
+      "holdout_10k_nmse": 0.694368,
+      "exact_2d_frob_loss": 0.69391,
+      "skew_z": 0.221493,
+      "M_2x2": [
+        [
+          0.27658,
+          0.00118
+        ],
+        [
+          0.44417,
+          0.00192
+        ]
+      ]
+    },
+    "gdn_refl": {
+      "holdout_10k_nmse": 1.00149,
+      "exact_2d_frob_loss": 1.001515,
+      "skew_z": 0.0,
+      "M_2x2": [
+        [
+          0.02096,
+          -0.02651
+        ],
+        [
+          -0.02651,
+          0.03443
+        ]
+      ]
+    },
+    "gdn_2step_psd": {
+      "holdout_10k_nmse": 0.692814,
+      "exact_2d_frob_loss": 0.692846,
+      "skew_z": 0.222267,
+      "M_2x2": [
+        [
+          0.17298,
+          -0.48212
+        ],
+        [
+          -0.03759,
+          0.10479
+        ]
+      ]
+    },
+    "ckda": {
+      "holdout_10k_nmse": 0.001738,
+      "exact_2d_frob_loss": 0.001736,
+      "skew_z": 0.963174,
+      "M_2x2": [
+        [
+          0.01919,
+          -0.96008
+        ],
+        [
+          0.96627,
+          -0.01928
+        ]
+      ]
+    },
+    "deltaprod2_refl": {
+      "holdout_10k_nmse": 0.000454,
+      "exact_2d_frob_loss": 0.000454,
+      "skew_z": 0.982219,
+      "M_2x2": [
+        [
+          -0.0002,
+          -0.99387
+        ],
+        [
+          0.97057,
+          0.00187
+        ]
+      ]
+    },
+    "cda": {
+      "holdout_10k_nmse": 5.4e-05,
+      "exact_2d_frob_loss": 5.4e-05,
+      "skew_z": 0.993102,
+      "M_2x2": [
+        [
+          0.00254,
+          -0.9931
+        ],
+        [
+          0.9931,
+          -0.00259
+        ]
+      ]
+    }
+  },
+  "paired_counterfactual_8arms": {
+    "gla_fixed": {
+      "params": {
+        "total_params": 3180,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 23.96,
+            "sd": 0.6,
+            "seeds": [
+              23.63,
+              23.44,
+              24.8
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 23.63,
+            "sd": 0.32,
+            "seeds": [
+              24.02,
+              23.63,
+              23.24
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 24.87,
+            "sd": 0.66,
+            "seeds": [
+              24.61,
+              25.78,
+              24.22
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 24.67,
+            "sd": 0.33,
+            "seeds": [
+              25.0,
+              24.8,
+              24.22
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.06,
+            "sd": 1.61,
+            "seeds": [
+              27.34,
+              23.83,
+              24.02
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 26.82,
+            "sd": 0.64,
+            "seeds": [
+              27.54,
+              25.98,
+              26.95
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "gdn_psd": {
+      "params": {
+        "total_params": 3228,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 69.79,
+            "sd": 2.35,
+            "seeds": [
+              73.05,
+              68.75,
+              67.58
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 63.02,
+            "sd": 3.23,
+            "seeds": [
+              67.58,
+              60.55,
+              60.94
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 81.7,
+            "sd": 1.06,
+            "seeds": [
+              83.2,
+              80.86,
+              81.05
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 83.34,
+            "sd": 1.76,
+            "seeds": [
+              84.38,
+              80.86,
+              84.77
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 27.47,
+            "sd": 4.25,
+            "seeds": [
+              30.08,
+              30.86,
+              21.48
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 21.62,
+            "sd": 2.96,
+            "seeds": [
+              22.66,
+              24.61,
+              17.58
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 52.28,
+            "sd": 2.03,
+            "seeds": [
+              53.71,
+              53.71,
+              49.41
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 46.62,
+            "sd": 3.15,
+            "seeds": [
+              49.22,
+              48.44,
+              42.19
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 8.72,
+            "sd": 2.17,
+            "seeds": [
+              7.81,
+              11.72,
+              6.64
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 5.86,
+            "sd": 2.53,
+            "seeds": [
+              4.69,
+              9.38,
+              3.52
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 33.4,
+            "sd": 2.63,
+            "seeds": [
+              33.59,
+              36.52,
+              30.08
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 23.44,
+            "sd": 1.78,
+            "seeds": [
+              23.05,
+              25.78,
+              21.48
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 3.78,
+            "sd": 0.81,
+            "seeds": [
+              2.73,
+              4.69,
+              3.91
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.08,
+            "sd": 0.49,
+            "seeds": [
+              1.56,
+              2.73,
+              1.95
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 30.01,
+            "sd": 1.36,
+            "seeds": [
+              28.32,
+              30.08,
+              31.64
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 13.41,
+            "sd": 2.17,
+            "seeds": [
+              11.33,
+              12.5,
+              16.41
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 1.56,
+            "sd": 0.84,
+            "seeds": [
+              2.73,
+              1.17,
+              0.78
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.91,
+            "sd": 0.49,
+            "seeds": [
+              1.56,
+              0.39,
+              0.78
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 27.86,
+            "sd": 0.67,
+            "seeds": [
+              28.12,
+              28.52,
+              26.95
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 11.2,
+            "sd": 1.12,
+            "seeds": [
+              12.5,
+              11.33,
+              9.77
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 1.04,
+            "sd": 0.37,
+            "seeds": [
+              0.78,
+              1.56,
+              0.78
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.78,
+            "sd": 0.32,
+            "seeds": [
+              0.78,
+              1.17,
+              0.39
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.65,
+            "sd": 0.09,
+            "seeds": [
+              25.59,
+              25.78,
+              25.59
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 11.98,
+            "sd": 1.12,
+            "seeds": [
+              12.11,
+              10.55,
+              13.28
+            ]
+          }
+        }
+      }
+    },
+    "kda": {
+      "params": {
+        "total_params": 4470,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 68.62,
+            "sd": 2.31,
+            "seeds": [
+              71.88,
+              67.19,
+              66.8
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 61.46,
+            "sd": 2.96,
+            "seeds": [
+              65.62,
+              58.98,
+              59.77
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 81.18,
+            "sd": 1.17,
+            "seeds": [
+              82.81,
+              80.08,
+              80.66
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 83.34,
+            "sd": 1.76,
+            "seeds": [
+              84.77,
+              80.86,
+              84.38
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 27.34,
+            "sd": 4.15,
+            "seeds": [
+              30.47,
+              30.08,
+              21.48
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 21.75,
+            "sd": 2.48,
+            "seeds": [
+              22.66,
+              24.22,
+              18.36
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 51.95,
+            "sd": 2.15,
+            "seeds": [
+              54.1,
+              52.73,
+              49.02
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 46.75,
+            "sd": 4.04,
+            "seeds": [
+              51.17,
+              47.66,
+              41.41
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 8.33,
+            "sd": 2.39,
+            "seeds": [
+              8.2,
+              11.33,
+              5.47
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 5.6,
+            "sd": 2.79,
+            "seeds": [
+              4.69,
+              9.38,
+              2.73
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 33.27,
+            "sd": 2.58,
+            "seeds": [
+              33.79,
+              36.13,
+              29.88
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 23.44,
+            "sd": 1.99,
+            "seeds": [
+              24.22,
+              25.39,
+              20.7
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 4.3,
+            "sd": 0.85,
+            "seeds": [
+              3.12,
+              5.08,
+              4.69
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.6,
+            "sd": 0.37,
+            "seeds": [
+              2.34,
+              3.12,
+              2.34
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 30.47,
+            "sd": 1.36,
+            "seeds": [
+              28.71,
+              30.66,
+              32.03
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 14.06,
+            "sd": 2.23,
+            "seeds": [
+              11.33,
+              14.06,
+              16.8
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 1.43,
+            "sd": 0.92,
+            "seeds": [
+              2.73,
+              0.78,
+              0.78
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 0.91,
+            "sd": 0.49,
+            "seeds": [
+              1.56,
+              0.39,
+              0.78
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 27.47,
+            "sd": 0.51,
+            "seeds": [
+              27.93,
+              27.73,
+              26.76
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 10.94,
+            "sd": 0.55,
+            "seeds": [
+              11.33,
+              11.33,
+              10.16
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 1.17,
+            "sd": 0.64,
+            "seeds": [
+              1.17,
+              1.95,
+              0.39
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.04,
+            "sd": 0.66,
+            "seeds": [
+              0.78,
+              1.95,
+              0.39
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.52,
+            "sd": 0.33,
+            "seeds": [
+              25.2,
+              25.98,
+              25.39
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 11.72,
+            "sd": 1.39,
+            "seeds": [
+              10.55,
+              13.67,
+              10.94
+            ]
+          }
+        }
+      }
+    },
+    "gdn_refl": {
+      "params": {
+        "total_params": 3228,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 96.88,
+            "sd": 0.32,
+            "seeds": [
+              96.48,
+              97.27,
+              96.88
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 96.48,
+            "sd": 0.32,
+            "seeds": [
+              96.09,
+              96.88,
+              96.48
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 98.44,
+            "sd": 0.16,
+            "seeds": [
+              98.24,
+              98.63,
+              98.44
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 98.57,
+            "sd": 0.49,
+            "seeds": [
+              98.05,
+              98.44,
+              99.22
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 91.27,
+            "sd": 1.21,
+            "seeds": [
+              92.97,
+              90.23,
+              90.62
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 88.41,
+            "sd": 1.75,
+            "seeds": [
+              90.62,
+              86.33,
+              88.28
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 95.31,
+            "sd": 0.69,
+            "seeds": [
+              96.29,
+              94.73,
+              94.92
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 96.22,
+            "sd": 0.18,
+            "seeds": [
+              96.48,
+              96.09,
+              96.09
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 78.65,
+            "sd": 2.12,
+            "seeds": [
+              80.86,
+              79.3,
+              75.78
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 73.44,
+            "sd": 2.53,
+            "seeds": [
+              75.78,
+              74.61,
+              69.92
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 88.09,
+            "sd": 1.62,
+            "seeds": [
+              89.84,
+              88.48,
+              85.94
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 90.5,
+            "sd": 1.87,
+            "seeds": [
+              91.41,
+              92.19,
+              87.89
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 60.55,
+            "sd": 1.91,
+            "seeds": [
+              62.89,
+              58.2,
+              60.55
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 49.35,
+            "sd": 2.58,
+            "seeds": [
+              52.73,
+              46.48,
+              48.83
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 77.22,
+            "sd": 1.67,
+            "seeds": [
+              79.3,
+              75.2,
+              77.15
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 77.86,
+            "sd": 3.1,
+            "seeds": [
+              82.03,
+              74.61,
+              76.95
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 30.6,
+            "sd": 1.75,
+            "seeds": [
+              30.47,
+              28.52,
+              32.81
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 16.93,
+            "sd": 1.48,
+            "seeds": [
+              17.97,
+              14.84,
+              17.97
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 55.4,
+            "sd": 1.63,
+            "seeds": [
+              56.84,
+              53.12,
+              56.25
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 57.42,
+            "sd": 1.6,
+            "seeds": [
+              55.47,
+              59.38,
+              57.42
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 12.24,
+            "sd": 1.12,
+            "seeds": [
+              13.67,
+              12.11,
+              10.94
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 5.6,
+            "sd": 0.74,
+            "seeds": [
+              5.08,
+              6.64,
+              5.08
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 38.67,
+            "sd": 0.89,
+            "seeds": [
+              39.65,
+              38.87,
+              37.5
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 38.15,
+            "sd": 1.12,
+            "seeds": [
+              38.28,
+              36.72,
+              39.45
+            ]
+          }
+        }
+      }
+    },
+    "gdn_2step_psd": {
+      "params": {
+        "total_params": 4482,
+        "kv_params": 2688,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 90.76,
+            "sd": 1.29,
+            "seeds": [
+              92.19,
+              91.02,
+              89.06
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 88.02,
+            "sd": 2.12,
+            "seeds": [
+              90.23,
+              88.67,
+              85.16
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 95.18,
+            "sd": 0.64,
+            "seeds": [
+              95.9,
+              95.31,
+              94.34
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 95.18,
+            "sd": 1.21,
+            "seeds": [
+              96.88,
+              94.53,
+              94.14
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 63.8,
+            "sd": 5.67,
+            "seeds": [
+              65.23,
+              69.92,
+              56.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 57.03,
+            "sd": 7.86,
+            "seeds": [
+              58.2,
+              66.02,
+              46.88
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 78.06,
+            "sd": 3.95,
+            "seeds": [
+              78.91,
+              82.42,
+              72.85
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 79.3,
+            "sd": 3.98,
+            "seeds": [
+              80.86,
+              83.2,
+              73.83
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 32.42,
+            "sd": 3.45,
+            "seeds": [
+              31.25,
+              37.11,
+              28.91
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 26.17,
+            "sd": 1.69,
+            "seeds": [
+              24.61,
+              28.52,
+              25.39
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 55.73,
+            "sd": 3.22,
+            "seeds": [
+              55.08,
+              59.96,
+              52.15
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 54.17,
+            "sd": 3.21,
+            "seeds": [
+              54.69,
+              57.81,
+              50.0
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 13.54,
+            "sd": 2.12,
+            "seeds": [
+              14.84,
+              15.23,
+              10.55
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 9.11,
+            "sd": 1.29,
+            "seeds": [
+              8.2,
+              10.94,
+              8.2
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 40.56,
+            "sd": 0.97,
+            "seeds": [
+              40.82,
+              41.6,
+              39.26
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 33.07,
+            "sd": 2.31,
+            "seeds": [
+              31.25,
+              36.33,
+              31.64
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 4.43,
+            "sd": 0.74,
+            "seeds": [
+              3.91,
+              3.91,
+              5.47
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.73,
+            "sd": 0.85,
+            "seeds": [
+              2.34,
+              1.95,
+              3.91
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 28.58,
+            "sd": 1.06,
+            "seeds": [
+              27.73,
+              27.93,
+              30.08
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 18.36,
+            "sd": 1.68,
+            "seeds": [
+              16.8,
+              17.58,
+              20.7
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 1.95,
+            "sd": 0.64,
+            "seeds": [
+              1.95,
+              1.17,
+              2.73
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.43,
+            "sd": 0.37,
+            "seeds": [
+              1.95,
+              1.17,
+              1.17
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 26.17,
+            "sd": 0.27,
+            "seeds": [
+              25.98,
+              25.98,
+              26.56
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 13.93,
+            "sd": 1.44,
+            "seeds": [
+              12.11,
+              15.62,
+              14.06
+            ]
+          }
+        }
+      }
+    },
+    "ckda": {
+      "params": {
+        "total_params": 4470,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 94.01,
+            "sd": 1.29,
+            "seeds": [
+              95.7,
+              93.75,
+              92.58
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 92.58,
+            "sd": 1.46,
+            "seeds": [
+              94.14,
+              92.97,
+              90.62
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 96.88,
+            "sd": 0.48,
+            "seeds": [
+              97.46,
+              96.88,
+              96.29
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 97.27,
+            "sd": 0.85,
+            "seeds": [
+              98.44,
+              96.88,
+              96.48
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 81.25,
+            "sd": 2.56,
+            "seeds": [
+              81.25,
+              84.38,
+              78.12
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 76.95,
+            "sd": 4.47,
+            "seeds": [
+              76.95,
+              82.42,
+              71.48
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 89.32,
+            "sd": 1.83,
+            "seeds": [
+              89.26,
+              91.6,
+              87.11
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 91.8,
+            "sd": 1.15,
+            "seeds": [
+              92.19,
+              92.97,
+              90.23
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 58.07,
+            "sd": 8.32,
+            "seeds": [
+              54.69,
+              69.53,
+              50.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 50.0,
+            "sd": 5.67,
+            "seeds": [
+              47.66,
+              57.81,
+              44.53
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 74.68,
+            "sd": 6.07,
+            "seeds": [
+              72.27,
+              83.01,
+              68.75
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 76.3,
+            "sd": 4.78,
+            "seeds": [
+              74.61,
+              82.81,
+              71.48
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 40.37,
+            "sd": 2.6,
+            "seeds": [
+              42.58,
+              41.8,
+              36.72
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 30.73,
+            "sd": 2.39,
+            "seeds": [
+              33.59,
+              30.86,
+              27.73
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 62.5,
+            "sd": 2.9,
+            "seeds": [
+              64.65,
+              64.45,
+              58.4
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 62.37,
+            "sd": 1.29,
+            "seeds": [
+              63.28,
+              63.28,
+              60.55
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 12.11,
+            "sd": 0.32,
+            "seeds": [
+              12.11,
+              12.5,
+              11.72
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 7.03,
+            "sd": 1.15,
+            "seeds": [
+              8.2,
+              7.42,
+              5.47
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 38.22,
+            "sd": 1.69,
+            "seeds": [
+              37.89,
+              40.43,
+              36.33
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 34.25,
+            "sd": 1.87,
+            "seeds": [
+              31.64,
+              35.94,
+              35.16
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 4.69,
+            "sd": 0.0,
+            "seeds": [
+              4.69,
+              4.69,
+              4.69
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.08,
+            "sd": 0.8,
+            "seeds": [
+              1.17,
+              1.95,
+              3.12
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 30.01,
+            "sd": 1.06,
+            "seeds": [
+              30.86,
+              30.66,
+              28.52
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 24.61,
+            "sd": 0.64,
+            "seeds": [
+              24.61,
+              23.83,
+              25.39
+            ]
+          }
+        }
+      }
+    },
+    "deltaprod2_refl": {
+      "params": {
+        "total_params": 4482,
+        "kv_params": 2688,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 99.09,
+            "sd": 0.37,
+            "seeds": [
+              98.83,
+              99.61,
+              98.83
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 98.96,
+            "sd": 0.49,
+            "seeds": [
+              98.44,
+              99.61,
+              98.83
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 99.54,
+            "sd": 0.18,
+            "seeds": [
+              99.41,
+              99.8,
+              99.41
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 99.48,
+            "sd": 0.18,
+            "seeds": [
+              99.22,
+              99.61,
+              99.61
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 94.79,
+            "sd": 2.71,
+            "seeds": [
+              97.27,
+              91.02,
+              96.09
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 94.14,
+            "sd": 3.14,
+            "seeds": [
+              97.27,
+              89.84,
+              95.31
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 97.01,
+            "sd": 1.39,
+            "seeds": [
+              98.44,
+              95.12,
+              97.46
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 97.79,
+            "sd": 1.21,
+            "seeds": [
+              98.83,
+              96.09,
+              98.44
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 87.76,
+            "sd": 2.02,
+            "seeds": [
+              90.62,
+              86.33,
+              86.33
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 86.2,
+            "sd": 2.3,
+            "seeds": [
+              89.45,
+              84.38,
+              84.77
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 93.16,
+            "sd": 0.97,
+            "seeds": [
+              94.53,
+              92.38,
+              92.58
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 94.79,
+            "sd": 0.74,
+            "seeds": [
+              95.31,
+              93.75,
+              95.31
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 76.17,
+            "sd": 2.55,
+            "seeds": [
+              73.05,
+              79.3,
+              76.17
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 72.92,
+            "sd": 2.44,
+            "seeds": [
+              70.31,
+              76.17,
+              72.27
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 86.72,
+            "sd": 1.2,
+            "seeds": [
+              85.35,
+              88.28,
+              86.52
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 88.41,
+            "sd": 1.63,
+            "seeds": [
+              87.89,
+              90.62,
+              86.72
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 56.51,
+            "sd": 2.96,
+            "seeds": [
+              53.52,
+              60.55,
+              55.47
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 49.09,
+            "sd": 1.75,
+            "seeds": [
+              48.05,
+              51.56,
+              47.66
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 73.89,
+            "sd": 1.35,
+            "seeds": [
+              72.66,
+              75.78,
+              73.24
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 76.3,
+            "sd": 1.64,
+            "seeds": [
+              74.61,
+              75.78,
+              78.52
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 34.9,
+            "sd": 1.03,
+            "seeds": [
+              34.38,
+              36.33,
+              33.98
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 27.6,
+            "sd": 1.12,
+            "seeds": [
+              26.17,
+              28.91,
+              27.73
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 58.07,
+            "sd": 0.64,
+            "seeds": [
+              58.2,
+              58.79,
+              57.23
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 61.72,
+            "sd": 2.49,
+            "seeds": [
+              63.67,
+              63.28,
+              58.2
+            ]
+          }
+        }
+      }
+    },
+    "cda": {
+      "params": {
+        "total_params": 3234,
+        "kv_params": 1536,
+        "q_params": 1152
+      },
+      "depths": {
+        "h1": {
+          "paired_4choice_pct": {
+            "mean": 99.74,
+            "sd": 0.18,
+            "seeds": [
+              99.61,
+              99.61,
+              100.0
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 99.74,
+            "sd": 0.18,
+            "seeds": [
+              99.61,
+              99.61,
+              100.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 99.87,
+            "sd": 0.09,
+            "seeds": [
+              99.8,
+              99.8,
+              100.0
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 99.87,
+            "sd": 0.18,
+            "seeds": [
+              99.61,
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "h2": {
+          "paired_4choice_pct": {
+            "mean": 97.4,
+            "sd": 0.74,
+            "seeds": [
+              98.44,
+              96.88,
+              96.88
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 97.01,
+            "sd": 0.81,
+            "seeds": [
+              98.05,
+              96.88,
+              96.09
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 98.63,
+            "sd": 0.27,
+            "seeds": [
+              99.02,
+              98.44,
+              98.44
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 99.48,
+            "sd": 0.18,
+            "seeds": [
+              99.61,
+              99.22,
+              99.61
+            ]
+          }
+        },
+        "h3": {
+          "paired_4choice_pct": {
+            "mean": 90.76,
+            "sd": 0.98,
+            "seeds": [
+              91.8,
+              89.45,
+              91.02
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 88.02,
+            "sd": 1.02,
+            "seeds": [
+              87.5,
+              87.11,
+              89.45
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 94.86,
+            "sd": 0.37,
+            "seeds": [
+              95.12,
+              94.34,
+              95.12
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 96.36,
+            "sd": 0.74,
+            "seeds": [
+              96.88,
+              95.31,
+              96.88
+            ]
+          }
+        },
+        "h4": {
+          "paired_4choice_pct": {
+            "mean": 81.12,
+            "sd": 0.49,
+            "seeds": [
+              80.47,
+              81.64,
+              81.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 74.74,
+            "sd": 0.49,
+            "seeds": [
+              74.61,
+              75.39,
+              74.22
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 89.45,
+            "sd": 0.27,
+            "seeds": [
+              89.26,
+              89.84,
+              89.26
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 90.89,
+            "sd": 0.49,
+            "seeds": [
+              90.23,
+              91.41,
+              91.02
+            ]
+          }
+        },
+        "h6": {
+          "paired_4choice_pct": {
+            "mean": 55.07,
+            "sd": 2.76,
+            "seeds": [
+              53.12,
+              53.12,
+              58.98
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 41.27,
+            "sd": 1.82,
+            "seeds": [
+              40.62,
+              39.45,
+              43.75
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 72.07,
+            "sd": 1.52,
+            "seeds": [
+              71.09,
+              70.9,
+              74.22
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 76.3,
+            "sd": 3.51,
+            "seeds": [
+              73.44,
+              74.22,
+              81.25
+            ]
+          }
+        },
+        "h8": {
+          "paired_4choice_pct": {
+            "mean": 31.51,
+            "sd": 1.6,
+            "seeds": [
+              33.59,
+              29.69,
+              31.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 20.18,
+            "sd": 0.49,
+            "seeds": [
+              20.7,
+              20.31,
+              19.53
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 56.18,
+            "sd": 1.75,
+            "seeds": [
+              57.42,
+              53.71,
+              57.42
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 62.5,
+            "sd": 0.96,
+            "seeds": [
+              63.67,
+              61.33,
+              62.5
+            ]
+          }
+        }
+      }
+    }
+  },
+  "rotation_factor_replay_all_depths": {
+    "full": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            99.8,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 97.4,
+          "sd": 0.74,
+          "seeds": [
+            98.44,
+            96.88,
+            96.88
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 97.01,
+          "sd": 0.81,
+          "seeds": [
+            98.05,
+            96.88,
+            96.09
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 98.63,
+          "sd": 0.27,
+          "seeds": [
+            99.02,
+            98.44,
+            98.44
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.48,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.22,
+            99.61
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 90.76,
+          "sd": 0.98,
+          "seeds": [
+            91.8,
+            89.45,
+            91.02
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 88.02,
+          "sd": 1.02,
+          "seeds": [
+            87.5,
+            87.11,
+            89.45
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 94.86,
+          "sd": 0.37,
+          "seeds": [
+            95.12,
+            94.34,
+            95.12
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 96.36,
+          "sd": 0.74,
+          "seeds": [
+            96.88,
+            95.31,
+            96.88
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 81.12,
+          "sd": 0.49,
+          "seeds": [
+            80.47,
+            81.64,
+            81.25
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 74.74,
+          "sd": 0.49,
+          "seeds": [
+            74.61,
+            75.39,
+            74.22
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 89.45,
+          "sd": 0.27,
+          "seeds": [
+            89.26,
+            89.84,
+            89.26
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 90.89,
+          "sd": 0.49,
+          "seeds": [
+            90.23,
+            91.41,
+            91.02
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 55.07,
+          "sd": 2.76,
+          "seeds": [
+            53.12,
+            53.12,
+            58.98
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 41.27,
+          "sd": 1.82,
+          "seeds": [
+            40.62,
+            39.45,
+            43.75
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 72.07,
+          "sd": 1.52,
+          "seeds": [
+            71.09,
+            70.9,
+            74.22
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 76.3,
+          "sd": 3.51,
+          "seeds": [
+            73.44,
+            74.22,
+            81.25
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 31.51,
+          "sd": 1.6,
+          "seeds": [
+            33.59,
+            29.69,
+            31.25
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 20.18,
+          "sd": 0.49,
+          "seeds": [
+            20.7,
+            20.31,
+            19.53
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 56.18,
+          "sd": 1.75,
+          "seeds": [
+            57.42,
+            53.71,
+            57.42
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 62.5,
+          "sd": 0.96,
+          "seeds": [
+            63.67,
+            61.33,
+            62.5
+          ]
+        }
+      }
+    },
+    "no_R_write_all": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.93,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            100.0,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 97.27,
+          "sd": 0.85,
+          "seeds": [
+            98.44,
+            96.88,
+            96.48
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 96.88,
+          "sd": 0.96,
+          "seeds": [
+            98.05,
+            96.88,
+            95.7
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 98.5,
+          "sd": 0.37,
+          "seeds": [
+            99.02,
+            98.24,
+            98.24
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.35,
+          "sd": 0.37,
+          "seeds": [
+            99.61,
+            98.83,
+            99.61
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 90.63,
+          "sd": 0.85,
+          "seeds": [
+            91.41,
+            89.45,
+            91.02
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 87.89,
+          "sd": 1.1,
+          "seeds": [
+            87.11,
+            87.11,
+            89.45
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 94.79,
+          "sd": 0.33,
+          "seeds": [
+            94.92,
+            94.34,
+            95.12
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 96.22,
+          "sd": 0.67,
+          "seeds": [
+            96.48,
+            95.31,
+            96.88
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 80.47,
+          "sd": 0.84,
+          "seeds": [
+            79.69,
+            81.64,
+            80.08
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 74.61,
+          "sd": 0.84,
+          "seeds": [
+            75.0,
+            75.39,
+            73.44
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 89.06,
+          "sd": 0.57,
+          "seeds": [
+            88.87,
+            89.84,
+            88.48
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 90.62,
+          "sd": 0.56,
+          "seeds": [
+            90.23,
+            91.41,
+            90.23
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 55.08,
+          "sd": 2.53,
+          "seeds": [
+            53.91,
+            52.73,
+            58.59
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 41.93,
+          "sd": 1.92,
+          "seeds": [
+            42.19,
+            39.45,
+            44.14
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 72.13,
+          "sd": 1.39,
+          "seeds": [
+            71.68,
+            70.7,
+            74.02
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 76.56,
+          "sd": 3.04,
+          "seeds": [
+            74.61,
+            74.22,
+            80.86
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 32.03,
+          "sd": 2.23,
+          "seeds": [
+            34.77,
+            29.3,
+            32.03
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 20.44,
+          "sd": 0.97,
+          "seeds": [
+            21.48,
+            19.14,
+            20.7
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 56.38,
+          "sd": 2.03,
+          "seeds": [
+            58.01,
+            53.52,
+            57.62
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 62.63,
+          "sd": 1.29,
+          "seeds": [
+            64.06,
+            60.94,
+            62.89
+          ]
+        }
+      }
+    },
+    "no_R_old_query_path": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 6.64,
+          "sd": 0.55,
+          "seeds": [
+            7.42,
+            6.25,
+            6.25
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 2.08,
+          "sd": 0.8,
+          "seeds": [
+            1.95,
+            1.17,
+            3.12
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 24.41,
+          "sd": 2.08,
+          "seeds": [
+            27.34,
+            22.66,
+            23.24
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 41.28,
+          "sd": 1.61,
+          "seeds": [
+            43.36,
+            41.02,
+            39.45
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 7.42,
+          "sd": 1.27,
+          "seeds": [
+            8.98,
+            7.42,
+            5.86
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 2.73,
+          "sd": 0.85,
+          "seeds": [
+            3.91,
+            2.34,
+            1.95
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 29.36,
+          "sd": 2.15,
+          "seeds": [
+            32.03,
+            29.3,
+            26.76
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 42.58,
+          "sd": 1.46,
+          "seeds": [
+            42.97,
+            40.62,
+            44.14
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 8.07,
+          "sd": 2.39,
+          "seeds": [
+            10.94,
+            8.2,
+            5.08
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 3.0,
+          "sd": 1.03,
+          "seeds": [
+            3.52,
+            3.91,
+            1.56
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 28.78,
+          "sd": 2.03,
+          "seeds": [
+            31.64,
+            27.15,
+            27.54
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 44.01,
+          "sd": 3.26,
+          "seeds": [
+            45.7,
+            46.88,
+            39.45
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 9.51,
+          "sd": 0.81,
+          "seeds": [
+            10.55,
+            8.59,
+            9.38
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 2.34,
+          "sd": 0.32,
+          "seeds": [
+            2.73,
+            2.34,
+            1.95
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 31.05,
+          "sd": 1.15,
+          "seeds": [
+            32.62,
+            30.66,
+            29.88
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 47.66,
+          "sd": 1.46,
+          "seeds": [
+            49.61,
+            47.27,
+            46.09
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 7.55,
+          "sd": 0.49,
+          "seeds": [
+            8.2,
+            7.42,
+            7.03
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 2.08,
+          "sd": 0.37,
+          "seeds": [
+            1.56,
+            2.34,
+            2.34
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 29.75,
+          "sd": 1.75,
+          "seeds": [
+            27.34,
+            30.47,
+            31.45
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 48.96,
+          "sd": 1.29,
+          "seeds": [
+            49.22,
+            50.39,
+            47.27
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 7.42,
+          "sd": 1.99,
+          "seeds": [
+            5.47,
+            6.64,
+            10.16
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 3.25,
+          "sd": 0.81,
+          "seeds": [
+            2.34,
+            3.12,
+            4.3
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 28.78,
+          "sd": 2.72,
+          "seeds": [
+            26.76,
+            26.95,
+            32.62
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 48.7,
+          "sd": 3.01,
+          "seeds": [
+            44.53,
+            51.56,
+            50.0
+          ]
+        }
+      }
+    },
+    "no_R_old_other_chains_all": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.93,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            100.0,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "seeds": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "seeds": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "seeds": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "seeds": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            99.8,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            100.0,
+            99.61,
+            100.0
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.74,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            99.61,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            99.8,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 99.09,
+          "sd": 0.37,
+          "seeds": [
+            98.83,
+            99.61,
+            98.83
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 98.18,
+          "sd": 1.02,
+          "seeds": [
+            97.27,
+            99.61,
+            97.66
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.54,
+          "sd": 0.18,
+          "seeds": [
+            99.41,
+            99.8,
+            99.41
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.35,
+          "sd": 0.18,
+          "seeds": [
+            99.22,
+            99.61,
+            99.22
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 94.53,
+          "sd": 1.1,
+          "seeds": [
+            92.97,
+            95.31,
+            95.31
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 92.45,
+          "sd": 1.47,
+          "seeds": [
+            91.41,
+            94.53,
+            91.41
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 97.27,
+          "sd": 0.56,
+          "seeds": [
+            96.48,
+            97.66,
+            97.66
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 97.66,
+          "sd": 0.55,
+          "seeds": [
+            97.27,
+            97.27,
+            98.44
+          ]
+        }
+      }
+    },
+    "no_R_old_other_chain_matched": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.93,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            100.0,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 98.83,
+          "sd": 0.84,
+          "seeds": [
+            100.0,
+            98.44,
+            98.05
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 98.57,
+          "sd": 0.8,
+          "seeds": [
+            99.61,
+            98.44,
+            97.66
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.41,
+          "sd": 0.42,
+          "seeds": [
+            100.0,
+            99.22,
+            99.02
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.74,
+          "sd": 0.37,
+          "seeds": [
+            100.0,
+            99.22,
+            100.0
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 95.7,
+          "sd": 1.39,
+          "seeds": [
+            96.88,
+            93.75,
+            96.48
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 94.01,
+          "sd": 1.29,
+          "seeds": [
+            94.92,
+            92.19,
+            94.92
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 97.72,
+          "sd": 0.74,
+          "seeds": [
+            98.24,
+            96.68,
+            98.24
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 98.57,
+          "sd": 0.92,
+          "seeds": [
+            99.22,
+            97.27,
+            99.22
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 88.93,
+          "sd": 1.02,
+          "seeds": [
+            87.5,
+            89.45,
+            89.84
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 86.33,
+          "sd": 0.32,
+          "seeds": [
+            85.94,
+            86.33,
+            86.72
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 94.27,
+          "sd": 0.52,
+          "seeds": [
+            93.55,
+            94.73,
+            94.53
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 95.31,
+          "sd": 0.32,
+          "seeds": [
+            95.31,
+            94.92,
+            95.7
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 72.79,
+          "sd": 2.17,
+          "seeds": [
+            70.7,
+            75.78,
+            71.88
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 63.8,
+          "sd": 3.1,
+          "seeds": [
+            62.89,
+            67.97,
+            60.55
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 83.98,
+          "sd": 1.62,
+          "seeds": [
+            82.23,
+            86.13,
+            83.59
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 86.46,
+          "sd": 1.12,
+          "seeds": [
+            85.16,
+            87.89,
+            86.33
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 49.61,
+          "sd": 2.83,
+          "seeds": [
+            45.7,
+            52.34,
+            50.78
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 35.29,
+          "sd": 2.39,
+          "seeds": [
+            32.42,
+            38.28,
+            35.16
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 68.88,
+          "sd": 1.89,
+          "seeds": [
+            66.21,
+            70.12,
+            70.31
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 74.22,
+          "sd": 2.23,
+          "seeds": [
+            71.48,
+            74.22,
+            76.95
+          ]
+        }
+      }
+    },
+    "no_R_old_energy_matched": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.93,
+          "sd": 0.09,
+          "seeds": [
+            99.8,
+            100.0,
+            100.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "seeds": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 98.7,
+          "sd": 0.37,
+          "seeds": [
+            98.44,
+            99.22,
+            98.44
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 98.57,
+          "sd": 0.18,
+          "seeds": [
+            98.44,
+            98.83,
+            98.44
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 99.35,
+          "sd": 0.18,
+          "seeds": [
+            99.22,
+            99.61,
+            99.22
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.87,
+          "sd": 0.18,
+          "seeds": [
+            99.61,
+            100.0,
+            100.0
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 95.31,
+          "sd": 1.39,
+          "seeds": [
+            96.48,
+            93.36,
+            96.09
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 93.88,
+          "sd": 1.5,
+          "seeds": [
+            95.31,
+            91.8,
+            94.53
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 97.66,
+          "sd": 0.69,
+          "seeds": [
+            98.24,
+            96.68,
+            98.05
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 98.44,
+          "sd": 0.55,
+          "seeds": [
+            99.22,
+            98.05,
+            98.05
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 90.49,
+          "sd": 0.92,
+          "seeds": [
+            91.8,
+            89.84,
+            89.84
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 88.28,
+          "sd": 0.84,
+          "seeds": [
+            89.45,
+            87.89,
+            87.5
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 95.05,
+          "sd": 0.6,
+          "seeds": [
+            95.9,
+            94.53,
+            94.73
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 96.48,
+          "sd": 0.32,
+          "seeds": [
+            96.48,
+            96.09,
+            96.88
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 73.05,
+          "sd": 0.64,
+          "seeds": [
+            72.27,
+            73.83,
+            73.05
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 60.68,
+          "sd": 2.48,
+          "seeds": [
+            59.77,
+            64.06,
+            58.2
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 84.57,
+          "sd": 0.55,
+          "seeds": [
+            84.18,
+            85.35,
+            84.18
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 88.41,
+          "sd": 1.29,
+          "seeds": [
+            88.67,
+            89.84,
+            86.72
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 47.27,
+          "sd": 0.56,
+          "seeds": [
+            46.48,
+            47.66,
+            47.66
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 34.51,
+          "sd": 1.51,
+          "seeds": [
+            35.94,
+            32.42,
+            35.16
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 68.49,
+          "sd": 0.61,
+          "seeds": [
+            67.97,
+            69.34,
+            68.16
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 78.91,
+          "sd": 1.28,
+          "seeds": [
+            78.91,
+            80.47,
+            77.34
+          ]
+        }
+      }
+    },
+    "reverse_R_old_query_path": {
+      "h1": {
+        "paired_4choice_pct": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 0.07,
+          "sd": 0.09,
+          "seeds": [
+            0.0,
+            0.0,
+            0.2
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 65.24,
+          "sd": 1.69,
+          "seeds": [
+            66.02,
+            62.89,
+            66.8
+          ]
+        }
+      },
+      "h2": {
+        "paired_4choice_pct": {
+          "mean": 98.05,
+          "sd": 0.84,
+          "seeds": [
+            98.44,
+            98.83,
+            96.88
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 97.66,
+          "sd": 1.11,
+          "seeds": [
+            98.44,
+            98.44,
+            96.09
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 98.96,
+          "sd": 0.37,
+          "seeds": [
+            99.22,
+            99.22,
+            98.44
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 99.09,
+          "sd": 0.49,
+          "seeds": [
+            99.61,
+            99.22,
+            98.44
+          ]
+        }
+      },
+      "h3": {
+        "paired_4choice_pct": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 0.07,
+          "sd": 0.09,
+          "seeds": [
+            0.2,
+            0.0,
+            0.0
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 61.2,
+          "sd": 3.93,
+          "seeds": [
+            55.86,
+            62.5,
+            65.23
+          ]
+        }
+      },
+      "h4": {
+        "paired_4choice_pct": {
+          "mean": 79.56,
+          "sd": 2.88,
+          "seeds": [
+            79.3,
+            76.17,
+            83.2
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 73.31,
+          "sd": 4.29,
+          "seeds": [
+            71.09,
+            69.53,
+            79.3
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 88.15,
+          "sd": 2.32,
+          "seeds": [
+            88.09,
+            85.35,
+            91.02
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 91.53,
+          "sd": 2.48,
+          "seeds": [
+            90.62,
+            89.06,
+            94.92
+          ]
+        }
+      },
+      "h6": {
+        "paired_4choice_pct": {
+          "mean": 57.81,
+          "sd": 0.84,
+          "seeds": [
+            57.03,
+            58.98,
+            57.42
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 42.58,
+          "sd": 2.21,
+          "seeds": [
+            41.02,
+            45.7,
+            41.02
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 74.74,
+          "sd": 0.66,
+          "seeds": [
+            75.39,
+            75.0,
+            73.83
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 82.16,
+          "sd": 0.66,
+          "seeds": [
+            82.81,
+            81.25,
+            82.42
+          ]
+        }
+      },
+      "h8": {
+        "paired_4choice_pct": {
+          "mean": 36.46,
+          "sd": 0.97,
+          "seeds": [
+            37.5,
+            35.16,
+            36.72
+          ]
+        },
+        "paired_16class_pct": {
+          "mean": 21.75,
+          "sd": 3.84,
+          "seeds": [
+            26.17,
+            16.8,
+            22.27
+          ]
+        },
+        "single_4choice_pct": {
+          "mean": 59.25,
+          "sd": 1.7,
+          "seeds": [
+            60.35,
+            56.84,
+            60.55
+          ]
+        },
+        "switch_4choice_pct": {
+          "mean": 69.27,
+          "sd": 2.08,
+          "seeds": [
+            69.14,
+            71.88,
+            66.8
+          ]
+        }
+      }
+    }
+  },
+  "single_edge_surgical_heatmap": {
+    "h4": {
+      "query_chain_edge": {
+        "hop_1": {
+          "paired_4choice_pct": {
+            "mean": 6.25,
+            "sd": 1.68,
+            "seeds": [
+              8.59,
+              4.69,
+              5.47
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.56,
+            "sd": 0.55,
+            "seeds": [
+              1.95,
+              0.78,
+              1.95
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 23.05,
+            "sd": 1.39,
+            "seeds": [
+              25.0,
+              21.88,
+              22.27
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 58.07,
+            "sd": 3.03,
+            "seeds": [
+              61.72,
+              54.3,
+              58.2
+            ]
+          }
+        },
+        "hop_2": {
+          "paired_4choice_pct": {
+            "mean": 6.25,
+            "sd": 0.32,
+            "seeds": [
+              5.86,
+              6.64,
+              6.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.82,
+            "sd": 0.18,
+            "seeds": [
+              1.95,
+              1.56,
+              1.95
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 21.09,
+            "sd": 0.96,
+            "seeds": [
+              21.09,
+              22.27,
+              19.92
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 56.12,
+            "sd": 2.56,
+            "seeds": [
+              59.38,
+              53.12,
+              55.86
+            ]
+          }
+        },
+        "hop_3": {
+          "paired_4choice_pct": {
+            "mean": 10.03,
+            "sd": 2.12,
+            "seeds": [
+              12.89,
+              9.38,
+              7.81
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 3.52,
+            "sd": 0.64,
+            "seeds": [
+              4.3,
+              3.52,
+              2.73
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 26.63,
+            "sd": 2.8,
+            "seeds": [
+              29.88,
+              26.95,
+              23.05
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 47.65,
+            "sd": 3.76,
+            "seeds": [
+              52.73,
+              43.75,
+              46.48
+            ]
+          }
+        },
+        "hop_4": {
+          "paired_4choice_pct": {
+            "mean": 7.29,
+            "sd": 1.51,
+            "seeds": [
+              9.38,
+              5.86,
+              6.64
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.82,
+            "sd": 0.18,
+            "seeds": [
+              1.95,
+              1.56,
+              1.95
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.84,
+            "sd": 1.6,
+            "seeds": [
+              27.34,
+              23.63,
+              26.56
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 36.59,
+            "sd": 2.58,
+            "seeds": [
+              39.45,
+              33.2,
+              37.11
+            ]
+          }
+        }
+      },
+      "distractor_chain_edge": {
+        "hop_1": {
+          "paired_4choice_pct": {
+            "mean": 82.81,
+            "sd": 1.46,
+            "seeds": [
+              80.86,
+              83.2,
+              84.38
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 76.82,
+            "sd": 0.18,
+            "seeds": [
+              76.56,
+              76.95,
+              76.95
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 90.43,
+            "sd": 0.64,
+            "seeds": [
+              89.65,
+              90.43,
+              91.21
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 91.41,
+            "sd": 1.15,
+            "seeds": [
+              91.02,
+              90.23,
+              92.97
+            ]
+          }
+        },
+        "hop_2": {
+          "paired_4choice_pct": {
+            "mean": 81.51,
+            "sd": 2.05,
+            "seeds": [
+              79.69,
+              84.38,
+              80.47
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 76.3,
+            "sd": 2.42,
+            "seeds": [
+              74.22,
+              79.69,
+              75.0
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 89.84,
+            "sd": 0.69,
+            "seeds": [
+              89.45,
+              90.82,
+              89.26
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 91.53,
+            "sd": 1.58,
+            "seeds": [
+              90.23,
+              93.75,
+              90.62
+            ]
+          }
+        },
+        "hop_3": {
+          "paired_4choice_pct": {
+            "mean": 82.03,
+            "sd": 2.61,
+            "seeds": [
+              79.3,
+              85.55,
+              81.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 77.08,
+            "sd": 2.26,
+            "seeds": [
+              74.61,
+              80.08,
+              76.56
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 90.04,
+            "sd": 1.27,
+            "seeds": [
+              88.87,
+              91.8,
+              89.45
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 92.19,
+            "sd": 0.96,
+            "seeds": [
+              91.02,
+              92.19,
+              93.36
+            ]
+          }
+        },
+        "hop_4": {
+          "paired_4choice_pct": {
+            "mean": 81.9,
+            "sd": 0.97,
+            "seeds": [
+              80.86,
+              83.2,
+              81.64
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 77.21,
+            "sd": 0.18,
+            "seeds": [
+              77.34,
+              76.95,
+              77.34
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 89.65,
+            "sd": 0.64,
+            "seeds": [
+              88.87,
+              90.43,
+              89.65
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 91.67,
+            "sd": 0.49,
+            "seeds": [
+              92.19,
+              91.8,
+              91.02
+            ]
+          }
+        }
+      }
+    },
+    "h6": {
+      "query_chain_edge": {
+        "hop_1": {
+          "paired_4choice_pct": {
+            "mean": 4.95,
+            "sd": 1.58,
+            "seeds": [
+              6.25,
+              5.86,
+              2.73
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.95,
+            "sd": 0.96,
+            "seeds": [
+              1.95,
+              3.12,
+              0.78
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 22.46,
+            "sd": 1.66,
+            "seeds": [
+              23.83,
+              23.44,
+              20.12
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 59.12,
+            "sd": 0.67,
+            "seeds": [
+              58.2,
+              59.77,
+              59.38
+            ]
+          }
+        },
+        "hop_2": {
+          "paired_4choice_pct": {
+            "mean": 7.29,
+            "sd": 1.51,
+            "seeds": [
+              9.38,
+              6.64,
+              5.86
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.34,
+            "sd": 0.55,
+            "seeds": [
+              2.73,
+              2.73,
+              1.56
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.65,
+            "sd": 3.42,
+            "seeds": [
+              30.47,
+              23.63,
+              22.85
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 56.9,
+            "sd": 1.33,
+            "seeds": [
+              55.08,
+              57.42,
+              58.2
+            ]
+          }
+        },
+        "hop_3": {
+          "paired_4choice_pct": {
+            "mean": 6.51,
+            "sd": 1.33,
+            "seeds": [
+              7.03,
+              7.81,
+              4.69
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 2.08,
+            "sd": 0.49,
+            "seeds": [
+              1.56,
+              1.95,
+              2.73
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 23.11,
+            "sd": 1.63,
+            "seeds": [
+              24.8,
+              23.63,
+              20.9
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 55.6,
+            "sd": 1.92,
+            "seeds": [
+              57.81,
+              53.12,
+              55.86
+            ]
+          }
+        },
+        "hop_4": {
+          "paired_4choice_pct": {
+            "mean": 7.29,
+            "sd": 0.8,
+            "seeds": [
+              8.2,
+              7.42,
+              6.25
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.17,
+            "sd": 0.32,
+            "seeds": [
+              1.17,
+              1.56,
+              0.78
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.13,
+            "sd": 1.61,
+            "seeds": [
+              26.17,
+              26.37,
+              22.85
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 47.53,
+            "sd": 2.12,
+            "seeds": [
+              49.22,
+              44.53,
+              48.83
+            ]
+          }
+        },
+        "hop_5": {
+          "paired_4choice_pct": {
+            "mean": 5.6,
+            "sd": 1.02,
+            "seeds": [
+              7.03,
+              4.69,
+              5.08
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.04,
+            "sd": 0.18,
+            "seeds": [
+              0.78,
+              1.17,
+              1.17
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 25.0,
+            "sd": 1.59,
+            "seeds": [
+              26.95,
+              25.0,
+              23.05
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 39.45,
+            "sd": 3.36,
+            "seeds": [
+              43.36,
+              39.84,
+              35.16
+            ]
+          }
+        },
+        "hop_6": {
+          "paired_4choice_pct": {
+            "mean": 4.95,
+            "sd": 1.12,
+            "seeds": [
+              6.25,
+              5.08,
+              3.52
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 1.3,
+            "sd": 0.8,
+            "seeds": [
+              2.34,
+              1.17,
+              0.39
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 24.87,
+            "sd": 0.37,
+            "seeds": [
+              25.39,
+              24.61,
+              24.61
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 31.51,
+            "sd": 2.79,
+            "seeds": [
+              34.38,
+              32.42,
+              27.73
+            ]
+          }
+        }
+      },
+      "distractor_chain_edge": {
+        "hop_1": {
+          "paired_4choice_pct": {
+            "mean": 58.85,
+            "sd": 2.39,
+            "seeds": [
+              61.72,
+              55.86,
+              58.98
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 44.66,
+            "sd": 1.44,
+            "seeds": [
+              46.48,
+              42.97,
+              44.53
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 75.39,
+            "sd": 1.52,
+            "seeds": [
+              77.34,
+              73.63,
+              75.2
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 79.04,
+            "sd": 1.48,
+            "seeds": [
+              80.08,
+              76.95,
+              80.08
+            ]
+          }
+        },
+        "hop_2": {
+          "paired_4choice_pct": {
+            "mean": 60.42,
+            "sd": 4.47,
+            "seeds": [
+              64.84,
+              54.3,
+              62.11
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 45.96,
+            "sd": 3.81,
+            "seeds": [
+              49.22,
+              40.62,
+              48.05
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 75.85,
+            "sd": 2.63,
+            "seeds": [
+              78.52,
+              72.27,
+              76.76
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 79.69,
+            "sd": 3.36,
+            "seeds": [
+              79.3,
+              75.78,
+              83.98
+            ]
+          }
+        },
+        "hop_3": {
+          "paired_4choice_pct": {
+            "mean": 59.9,
+            "sd": 1.29,
+            "seeds": [
+              61.33,
+              60.16,
+              58.2
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 46.09,
+            "sd": 1.69,
+            "seeds": [
+              48.44,
+              44.53,
+              45.31
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 75.78,
+            "sd": 1.12,
+            "seeds": [
+              76.76,
+              76.37,
+              74.22
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 79.56,
+            "sd": 1.76,
+            "seeds": [
+              77.34,
+              79.69,
+              81.64
+            ]
+          }
+        },
+        "hop_4": {
+          "paired_4choice_pct": {
+            "mean": 58.6,
+            "sd": 1.69,
+            "seeds": [
+              59.38,
+              56.25,
+              60.16
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 43.75,
+            "sd": 1.27,
+            "seeds": [
+              45.31,
+              42.19,
+              43.75
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 74.41,
+            "sd": 0.73,
+            "seeds": [
+              73.63,
+              74.22,
+              75.39
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 79.56,
+            "sd": 1.76,
+            "seeds": [
+              77.34,
+              79.69,
+              81.64
+            ]
+          }
+        },
+        "hop_5": {
+          "paired_4choice_pct": {
+            "mean": 57.03,
+            "sd": 0.84,
+            "seeds": [
+              56.64,
+              56.25,
+              58.2
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 43.1,
+            "sd": 1.63,
+            "seeds": [
+              42.58,
+              41.41,
+              45.31
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 72.98,
+            "sd": 0.78,
+            "seeds": [
+              73.63,
+              71.88,
+              73.44
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 77.34,
+            "sd": 2.92,
+            "seeds": [
+              78.12,
+              73.44,
+              80.47
+            ]
+          }
+        },
+        "hop_6": {
+          "paired_4choice_pct": {
+            "mean": 57.68,
+            "sd": 2.41,
+            "seeds": [
+              58.98,
+              54.3,
+              59.77
+            ]
+          },
+          "paired_16class_pct": {
+            "mean": 44.92,
+            "sd": 1.15,
+            "seeds": [
+              45.31,
+              43.36,
+              46.09
+            ]
+          },
+          "single_4choice_pct": {
+            "mean": 74.09,
+            "sd": 1.43,
+            "seeds": [
+              75.0,
+              72.07,
+              75.2
+            ]
+          },
+          "switch_4choice_pct": {
+            "mean": 80.34,
+            "sd": 2.57,
+            "seeds": [
+              78.52,
+              78.52,
+              83.98
+            ]
+          }
+        }
+      }
+    }
+  },
+  "wall_sec": 141.61
+}

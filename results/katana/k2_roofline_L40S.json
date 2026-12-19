@@ -1,0 +1,956 @@
+{
+  "gpu": "NVIDIA L40S",
+  "vram_gib": 44.44,
+  "has_triton": true,
+  "geometries": {
+    "350M_H8_D1024": {
+      "forward_only": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 26391820.8,
+            "peak_gib": 0.025
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 681619.1,
+            "peak_gib": 0.17
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 339948.0,
+            "peak_gib": 0.28
+          },
+          "fcm_c64": {
+            "tok_s": 500360.6,
+            "peak_gib": 0.302
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 967769.2,
+            "peak_gib": 0.273
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 17030661.3,
+            "peak_gib": 0.064
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 841568.5,
+            "peak_gib": 0.355
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 408098.4,
+            "peak_gib": 0.576
+          },
+          "fcm_c64": {
+            "tok_s": 661957.8,
+            "peak_gib": 0.617
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 1325936.8,
+            "peak_gib": 0.561
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 11046767.5,
+            "peak_gib": 0.112
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 937206.1,
+            "peak_gib": 0.692
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 441651.6,
+            "peak_gib": 1.133
+          },
+          "fcm_c64": {
+            "tok_s": 701137.3,
+            "peak_gib": 1.216
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 907289.6,
+            "peak_gib": 1.107
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 6021790.2,
+            "peak_gib": 0.206
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 997508.6,
+            "peak_gib": 1.365
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 453334.9,
+            "peak_gib": 2.247
+          },
+          "fcm_c64": {
+            "tok_s": 582374.8,
+            "peak_gib": 2.419
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 724360.2,
+            "peak_gib": 2.199
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 3007964.8,
+            "peak_gib": 0.395
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 956469.2,
+            "peak_gib": 2.713
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 377620.5,
+            "peak_gib": 4.474
+          },
+          "fcm_c64": {
+            "tok_s": 457364.9,
+            "peak_gib": 4.811
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 637399.6,
+            "peak_gib": 4.372
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 1321963.6,
+            "peak_gib": 0.773
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 828690.4,
+            "peak_gib": 5.409
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 343847.3,
+            "peak_gib": 8.929
+          },
+          "fcm_c64": {
+            "tok_s": 415384.9,
+            "peak_gib": 9.601
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 616964.5,
+            "peak_gib": 8.725
+          }
+        }
+      },
+      "forward_backward": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 7223088.8,
+            "peak_gib": 0.052
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 136874.6,
+            "peak_gib": 0.248
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 67956.8,
+            "peak_gib": 0.402
+          },
+          "fcm_c64": {
+            "tok_s": 104240.6,
+            "peak_gib": 0.474
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 4916340.6,
+            "peak_gib": 0.103
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 161535.4,
+            "peak_gib": 0.495
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 76338.3,
+            "peak_gib": 0.787
+          },
+          "fcm_c64": {
+            "tok_s": 129143.1,
+            "peak_gib": 0.931
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 2899973.7,
+            "peak_gib": 0.19
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 134507.4,
+            "peak_gib": 0.972
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 64744.0,
+            "peak_gib": 1.56
+          },
+          "fcm_c64": {
+            "tok_s": 88269.6,
+            "peak_gib": 1.844
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 1569776.1,
+            "peak_gib": 0.363
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 54435.1,
+            "peak_gib": 1.927
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 24065.4,
+            "peak_gib": 3.099
+          },
+          "fcm_c64": {
+            "tok_s": 40561.9,
+            "peak_gib": 3.677
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 773183.5,
+            "peak_gib": 0.708
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 24257.0,
+            "peak_gib": 3.837
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 11105.7,
+            "peak_gib": 6.176
+          },
+          "fcm_c64": {
+            "tok_s": 19510.0,
+            "peak_gib": 7.324
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 377152.7,
+            "peak_gib": 1.399
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 12660.1,
+            "peak_gib": 7.656
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 5755.9,
+            "peak_gib": 12.332
+          },
+          "fcm_c64": {
+            "tok_s": 10277.7,
+            "peak_gib": 14.626
+          }
+        }
+      },
+      "decode_triton": {
+        "B=1": {
+          "gdn_tok_s": 103234.7,
+          "fcm_tok_s": 91664.0,
+          "ratio": 0.8879
+        },
+        "B=16": {
+          "gdn_tok_s": 1683241.3,
+          "fcm_tok_s": 1473039.8,
+          "ratio": 0.8751
+        },
+        "B=64": {
+          "gdn_tok_s": 5619502.9,
+          "fcm_tok_s": 4743010.5,
+          "ratio": 0.844
+        },
+        "B=256": {
+          "gdn_tok_s": 1312425.6,
+          "fcm_tok_s": 1312256.0,
+          "ratio": 0.9999
+        }
+      }
+    },
+    "8B_H32_D4096": {
+      "forward_only": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 9609726.5,
+            "peak_gib": 0.71
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 626192.4,
+            "peak_gib": 1.291
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 278106.2,
+            "peak_gib": 1.733
+          },
+          "fcm_c64": {
+            "tok_s": 219875.3,
+            "peak_gib": 1.834
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 248469.2,
+            "peak_gib": 1.704
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 5271163.8,
+            "peak_gib": 0.333
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 566217.4,
+            "peak_gib": 1.494
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 234117.1,
+            "peak_gib": 2.377
+          },
+          "fcm_c64": {
+            "tok_s": 174282.6,
+            "peak_gib": 2.583
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 190833.5,
+            "peak_gib": 2.325
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 2961676.2,
+            "peak_gib": 0.522
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 481793.3,
+            "peak_gib": 2.842
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 206024.9,
+            "peak_gib": 4.603
+          },
+          "fcm_c64": {
+            "tok_s": 153271.1,
+            "peak_gib": 5.011
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 166021.7,
+            "peak_gib": 4.499
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 1377681.8,
+            "peak_gib": 0.9
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 449359.9,
+            "peak_gib": 5.538
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 175220.3,
+            "peak_gib": 9.058
+          },
+          "fcm_c64": {
+            "tok_s": 148742.3,
+            "peak_gib": 9.874
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 159974.8,
+            "peak_gib": 8.852
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 599498.0,
+            "peak_gib": 1.657
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 407662.2,
+            "peak_gib": 10.929
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 163849.9,
+            "peak_gib": 17.97
+          },
+          "fcm_c64": {
+            "tok_s": 144740.6,
+            "peak_gib": 19.596
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 159726.2,
+            "peak_gib": 17.56
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 322671.1,
+            "peak_gib": 3.169
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 385986.5,
+            "peak_gib": 21.712
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 159662.5,
+            "peak_gib": 35.793
+          },
+          "fcm_c64": {
+            "tok_s": 141768.9,
+            "peak_gib": 39.025
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 159995.4,
+            "peak_gib": 34.976
+          }
+        }
+      },
+      "forward_backward": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 2260855.5,
+            "peak_gib": 0.725
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 92017.0,
+            "peak_gib": 1.101
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 42557.8,
+            "peak_gib": 1.689
+          },
+          "fcm_c64": {
+            "tok_s": 41482.0,
+            "peak_gib": 2.005
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 1281185.8,
+            "peak_gib": 0.49
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 45224.5,
+            "peak_gib": 2.056
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 19986.1,
+            "peak_gib": 3.23
+          },
+          "fcm_c64": {
+            "tok_s": 24395.7,
+            "peak_gib": 3.869
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 715246.6,
+            "peak_gib": 0.835
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 22107.3,
+            "peak_gib": 3.965
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 10072.3,
+            "peak_gib": 6.306
+          },
+          "fcm_c64": {
+            "tok_s": 14392.5,
+            "peak_gib": 7.579
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 365545.6,
+            "peak_gib": 1.526
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 12045.0,
+            "peak_gib": 7.784
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 5411.3,
+            "peak_gib": 12.461
+          },
+          "fcm_c64": {
+            "tok_s": 8631.4,
+            "peak_gib": 15.0
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 184283.9,
+            "peak_gib": 2.908
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 6351.3,
+            "peak_gib": 15.422
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 2818.4,
+            "peak_gib": 24.775
+          },
+          "fcm_c64": {
+            "tok_s": 4878.2,
+            "peak_gib": 29.856
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 92271.6,
+            "peak_gib": 5.671
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 3265.6,
+            "peak_gib": 30.699
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 2.00 GiB. GPU 0 has a total capacity of 44"
+          },
+          "fcm_c64": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of"
+          }
+        }
+      },
+      "decode_triton": {
+        "B=1": {
+          "gdn_tok_s": 105472.6,
+          "fcm_tok_s": 91885.6,
+          "ratio": 0.8712
+        },
+        "B=16": {
+          "gdn_tok_s": 1385566.1,
+          "fcm_tok_s": 1178479.6,
+          "ratio": 0.8505
+        },
+        "B=64": {
+          "gdn_tok_s": 313886.6,
+          "fcm_tok_s": 316512.4,
+          "ratio": 1.0084
+        },
+        "B=256": {
+          "gdn_tok_s": 301447.0,
+          "fcm_tok_s": 297017.1,
+          "ratio": 0.9853
+        }
+      }
+    },
+    "32B_H40_D5120": {
+      "forward_only": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 7944037.8,
+            "peak_gib": 4.064
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 517189.9,
+            "peak_gib": 3.342
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 219622.0,
+            "peak_gib": 3.893
+          },
+          "fcm_c64": {
+            "tok_s": 163535.3,
+            "peak_gib": 3.998
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 181135.5,
+            "peak_gib": 3.854
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 4276539.3,
+            "peak_gib": 0.761
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 431431.5,
+            "peak_gib": 2.216
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 182138.1,
+            "peak_gib": 3.316
+          },
+          "fcm_c64": {
+            "tok_s": 131048.5,
+            "peak_gib": 3.529
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 142321.8,
+            "peak_gib": 3.248
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 2355926.8,
+            "peak_gib": 0.998
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 381432.9,
+            "peak_gib": 3.901
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 164883.8,
+            "peak_gib": 6.101
+          },
+          "fcm_c64": {
+            "tok_s": 120853.8,
+            "peak_gib": 6.524
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 129513.4,
+            "peak_gib": 5.969
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 1049697.3,
+            "peak_gib": 1.47
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 369924.1,
+            "peak_gib": 7.271
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 145326.8,
+            "peak_gib": 11.671
+          },
+          "fcm_c64": {
+            "tok_s": 120050.9,
+            "peak_gib": 12.517
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 128183.8,
+            "peak_gib": 11.414
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 493869.6,
+            "peak_gib": 2.416
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 342030.5,
+            "peak_gib": 14.011
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 138588.9,
+            "peak_gib": 22.811
+          },
+          "fcm_c64": {
+            "tok_s": 117777.3,
+            "peak_gib": 24.497
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": 127981.1,
+            "peak_gib": 22.297
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 251286.8,
+            "peak_gib": 4.307
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 326584.7,
+            "peak_gib": 27.49
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 1.25 GiB. GPU 0 has a total capacity of 44"
+          },
+          "fcm_c64": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 2.50 GiB. GPU 0 has a total capacity of 44"
+          },
+          "fcm_c64_triton_passb": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 2.50 GiB. GPU 0 has a total capacity of 44"
+          }
+        }
+      },
+      "forward_backward": {
+        "N=2048": {
+          "sdpa_flash": {
+            "tok_s": 1806415.1,
+            "peak_gib": 2.631
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 69226.0,
+            "peak_gib": 1.724
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 30787.9,
+            "peak_gib": 2.453
+          },
+          "fcm_c64": {
+            "tok_s": 29697.0,
+            "peak_gib": 2.814
+          }
+        },
+        "N=4096": {
+          "sdpa_flash": {
+            "tok_s": 1011588.7,
+            "peak_gib": 0.957
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 32661.7,
+            "peak_gib": 2.919
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 14515.2,
+            "peak_gib": 4.38
+          },
+          "fcm_c64": {
+            "tok_s": 17904.8,
+            "peak_gib": 5.102
+          }
+        },
+        "N=8192": {
+          "sdpa_flash": {
+            "tok_s": 574168.7,
+            "peak_gib": 1.389
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 17671.2,
+            "peak_gib": 5.305
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 8036.8,
+            "peak_gib": 8.229
+          },
+          "fcm_c64": {
+            "tok_s": 11294.3,
+            "peak_gib": 9.666
+          }
+        },
+        "N=16384": {
+          "sdpa_flash": {
+            "tok_s": 288440.0,
+            "peak_gib": 2.252
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 9666.0,
+            "peak_gib": 10.079
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 4299.7,
+            "peak_gib": 15.925
+          },
+          "fcm_c64": {
+            "tok_s": 6909.0,
+            "peak_gib": 18.803
+          }
+        },
+        "N=32768": {
+          "sdpa_flash": {
+            "tok_s": 145762.1,
+            "peak_gib": 3.98
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 5087.6,
+            "peak_gib": 19.627
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": 2260.1,
+            "peak_gib": 31.317
+          },
+          "fcm_c64": {
+            "tok_s": 3909.0,
+            "peak_gib": 37.055
+          }
+        },
+        "N=65536": {
+          "sdpa_flash": {
+            "tok_s": 73724.7,
+            "peak_gib": 7.434
+          },
+          "gla_c64": {
+            "tok_s": -1.0,
+            "err": "three_pass_gla() got multiple values for argument 'chunk_size'"
+          },
+          "gdn_c64": {
+            "tok_s": 2615.8,
+            "peak_gib": 38.723
+          },
+          "fcm_c32_matched_tile": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 2.00 MiB. GPU 0 has a total capacity of 44"
+          },
+          "fcm_c64": {
+            "tok_s": -1.0,
+            "err": "CUDA out of memory. Tried to allocate 2.50 GiB. GPU 0 has a total capacity of 44"
+          }
+        }
+      },
+      "decode_triton": {
+        "B=1": {
+          "gdn_tok_s": 105357.2,
+          "fcm_tok_s": 92480.9,
+          "ratio": 0.8778
+        },
+        "B=16": {
+          "gdn_tok_s": 1171143.5,
+          "fcm_tok_s": 973086.4,
+          "ratio": 0.8309
+        },
+        "B=64": {
+          "gdn_tok_s": 226013.5,
+          "fcm_tok_s": 225575.0,
+          "ratio": 0.9981
+        },
+        "B=256": {
+          "gdn_tok_s": 243181.7,
+          "fcm_tok_s": 239000.4,
+          "ratio": 0.9828
+        }
+      }
+    }
+  },
+  "triton_passb_bf16_rel_err": 0.002646
+}

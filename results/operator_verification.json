@@ -1,0 +1,38 @@
+{
+  "target": "custom:<local_path>",
+  "suites": {
+    "1_strict_causality": {
+      "passed": true,
+      "sequential_future_leak_max": 0.0,
+      "chunkwise_future_leak_max": 0.0
+    },
+    "2_chunkwise_equivalence": {
+      "passed": true,
+      "C=16_fp64_max_err": 4.440892098500626e-15,
+      "C=32_fp64_max_err": 6.217248937900877e-15,
+      "C=64_fp64_max_err": 7.993605777301127e-15,
+      "fp32_max_err_vs_fp64": 2.6021971297751634e-06,
+      "bf16_rel_l2_vs_fp64": 0.005058947604510499
+    },
+    "4_anisotropic_spectrum_and_erank": {
+      "passed": true,
+      "vanilla_la_op_norm": 579.282,
+      "vanilla_la_erank": 2.463,
+      "candidate_op_norm": 3.1522,
+      "candidate_erank": 9.559
+    },
+    "5_collinear_bf16_backward": {
+      "passed": true,
+      "all_finite_bf16": true,
+      "norms": {
+        "out": 99.12457,
+        "dQ": 0.12555,
+        "dK": 14.99412,
+        "dV": 0.04681,
+        "dGamma": 0.40699,
+        "dBeta": 0.29791
+      }
+    }
+  },
+  "overall_passed": true
+}

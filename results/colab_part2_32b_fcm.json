@@ -1,0 +1,93 @@
+{
+  "gpu": "NVIDIA L4",
+  "vram_gib": 22.03,
+  "status": "completed_all",
+  "exp_c1_triton_8b_32b_kernels": null,
+  "exp_7b_8b_foundation_model": null,
+  "exp_30b_32b_foundation_model": {
+    "collinearity_audit": {
+      "num_layers_probed": 16,
+      "total_consecutive_key_pairs": 65280,
+      "min_sin_theta": 0.0,
+      "p001_sin_theta": 0.05274,
+      "p01_sin_theta": 0.155507,
+      "p05_sin_theta": 0.26094,
+      "median_sin_theta": 0.588364,
+      "frac_below_fitting_tau_pct": 0.36,
+      "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+      "unsplit_max_transverse_jacobian": 1000000000000.0,
+      "fcm_max_transverse_jacobian": 11.3137,
+      "bf16_danger_layers_count": 1,
+      "content_keys_pre_rope": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.0,
+        "p001_sin_theta": 0.05274,
+        "p01_sin_theta": 0.155507,
+        "p05_sin_theta": 0.26094,
+        "median_sin_theta": 0.588364,
+        "frac_below_fitting_tau_pct": 0.36,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0123,
+        "unsplit_max_transverse_jacobian": 1000000000000.0,
+        "fcm_max_transverse_jacobian": 11.3137,
+        "bf16_danger_layers_count": 1
+      },
+      "post_rope_keys": {
+        "num_layers_probed": 16,
+        "total_consecutive_key_pairs": 65280,
+        "min_sin_theta": 0.02450909,
+        "p001_sin_theta": 0.063984,
+        "p01_sin_theta": 0.171349,
+        "p05_sin_theta": 0.294256,
+        "median_sin_theta": 0.604671,
+        "frac_below_fitting_tau_pct": 0.316,
+        "frac_below_bf16_mantissa_2m7_pct": 0.0,
+        "unsplit_max_transverse_jacobian": 40.8,
+        "fcm_max_transverse_jacobian": 10.9023,
+        "bf16_danger_layers_count": 0
+      }
+    },
+    "hybrid_linearization": {
+      "full_attention_0_to_1": {
+        "val_ppl": 5.508,
+        "ruler_vt_acc": {
+          "1hop": 96.88,
+          "2hop": 96.88,
+          "4hop": 84.38
+        }
+      },
+      "3_to_1": {
+        "fcm": {
+          "val_ppl": 13.526,
+          "ruler_vt_acc": {
+            "1hop": 12.5,
+            "2hop": 12.5,
+            "4hop": 6.25
+          },
+          "full_attn_layers": 16,
+          "linear_layers": 48,
+          "cache_64k_B1_gib": 4.0591
+        }
+      },
+      "15_to_1": {
+        "fcm": {
+          "val_ppl": 27.406,
+          "ruler_vt_acc": {
+            "1hop": 3.12,
+            "2hop": 0.0,
+            "4hop": 9.38
+          },
+          "full_attn_layers": 4,
+          "linear_layers": 60,
+          "cache_64k_B1_gib": 1.0738
+        }
+      }
+    },
+    "model_id": "Qwen/Qwen2.5-32B",
+    "num_layers": 64,
+    "hidden_size": 5120,
+    "num_attention_heads": 40,
+    "num_key_value_heads": 8,
+    "quantized_4bit_base": true
+  }
+}

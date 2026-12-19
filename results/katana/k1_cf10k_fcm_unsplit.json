@@ -1,0 +1,29 @@
+{
+  "scale": "125M",
+  "arch": "fcm_unsplit",
+  "crutch_free": true,
+  "seed": 2026,
+  "gpu": "NVIDIA L40S",
+  "n_layers": 12,
+  "d_model": 768,
+  "n_heads": 12,
+  "d_head": 64,
+  "d_mlp": 1760,
+  "params": 123173952,
+  "ref_attn_params": 123587328,
+  "param_delta_pct": -0.3345,
+  "seq_len": 512,
+  "tokens_per_step": 8192,
+  "total_steps": 10000,
+  "status": "diverged_at_step_1",
+  "history": [],
+  "diverged_step": 1,
+  "crutch_free_grad_trace": [
+    {
+      "step": 1,
+      "train_loss": null,
+      "grad_norm": null,
+      "diverged": true
+    }
+  ]
+}

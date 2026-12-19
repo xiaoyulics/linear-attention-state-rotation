@@ -1,0 +1,101 @@
+{
+  "scale": "350M",
+  "arch": "kda",
+  "crutch_free": false,
+  "seed": 2026,
+  "gpu": "NVIDIA L40S",
+  "n_layers": 24,
+  "d_model": 1024,
+  "n_heads": 8,
+  "d_head": 128,
+  "d_mlp": 2048,
+  "params": 354144448,
+  "ref_attn_params": 355124224,
+  "param_delta_pct": -0.2759,
+  "seq_len": 1024,
+  "tokens_per_step": 32768,
+  "total_steps": 2500,
+  "status": "running",
+  "history": [
+    {
+      "step": 250,
+      "tokens_seen": 8192000,
+      "approx_tflops_cum": 17406.91,
+      "train_loss": 5.51899,
+      "grad_norm": 0.4818,
+      "wall_sec": 756.0,
+      "val_nll": 5.61347,
+      "val_ppl": 274.095
+    },
+    {
+      "step": 500,
+      "tokens_seen": 16384000,
+      "approx_tflops_cum": 34813.82,
+      "train_loss": 5.01624,
+      "grad_norm": 0.4758,
+      "wall_sec": 1510.9,
+      "val_nll": 5.02887,
+      "val_ppl": 152.761
+    },
+    {
+      "step": 750,
+      "tokens_seen": 24576000,
+      "approx_tflops_cum": 52220.72,
+      "train_loss": 4.67973,
+      "grad_norm": 0.4304,
+      "wall_sec": 2265.6,
+      "val_nll": 4.73144,
+      "val_ppl": 113.459
+    },
+    {
+      "step": 1000,
+      "tokens_seen": 32768000,
+      "approx_tflops_cum": 69627.63,
+      "train_loss": 4.58526,
+      "grad_norm": 0.3839,
+      "wall_sec": 3020.0,
+      "val_nll": 4.51126,
+      "val_ppl": 91.036
+    },
+    {
+      "step": 1250,
+      "tokens_seen": 40960000,
+      "approx_tflops_cum": 87034.54,
+      "train_loss": 4.32809,
+      "grad_norm": 0.3803,
+      "wall_sec": 3774.4,
+      "val_nll": 4.34869,
+      "val_ppl": 77.377
+    },
+    {
+      "step": 1500,
+      "tokens_seen": 49152000,
+      "approx_tflops_cum": 104441.45,
+      "train_loss": 4.22436,
+      "grad_norm": 0.3743,
+      "wall_sec": 4528.1,
+      "val_nll": 4.22605,
+      "val_ppl": 68.446
+    },
+    {
+      "step": 1750,
+      "tokens_seen": 57344000,
+      "approx_tflops_cum": 121848.36,
+      "train_loss": 4.06704,
+      "grad_norm": 0.391,
+      "wall_sec": 5294.2,
+      "val_nll": 4.1336,
+      "val_ppl": 62.402
+    },
+    {
+      "step": 2000,
+      "tokens_seen": 65536000,
+      "approx_tflops_cum": 139255.26,
+      "train_loss": 3.99429,
+      "grad_norm": 0.5204,
+      "wall_sec": 6062.7,
+      "val_nll": 4.06272,
+      "val_ppl": 58.132
+    }
+  ]
+}

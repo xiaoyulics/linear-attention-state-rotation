@@ -1,0 +1,62 @@
+\section{Supplementary Geometric and Low-Precision Theory}
+\label{app:extra-theory}
+
+This appendix establishes three supplementary results referenced in Figure~\ref{fig:proof-dag} and Remark~\ref{rem:multihop}: worst-case post-$\mathrm{RoPE}$ orthogonality and the tight $4^{-h}$ inf--sup pointer bound under fixed deterministic orthogonal query-key pre-rotations for $d_k \ge 2h + 1$, the $\mathrm{PSD}$ angle-sum separation between local two-key planes and a non-local projection staircase, and non-expansive propagation of recurrent state rounding errors.
+
+\subsection{Fixed Positional Orthogonal Maps (\texorpdfstring{$\mathrm{RoPE}$}{RoPE}) and Tight \texorpdfstring{$4^{-h}$}{4\^{}\{-h\}} Inf--Sup Bound}
+
+Applying a fixed sequence of position-dependent orthogonal query-key pre-rotations can align two orthogonal content vectors in low dimensions (for example, in $d_k = 2$ with $R_{t_0} = I_2$ and $R_{t_1}$ a $90^\circ$ rotation), yet whenever $d_k \ge 2h + 1$ there always exist orthonormal content tuples whose post-$\mathrm{RoPE}$ images remain mutually orthogonal, preserving the worst-case $4^{-h}$ ceiling even when update directions are chosen adversarially for that address tuple:
+
+\begin{proposition}[Post-$\mathrm{RoPE}$ Orthogonality and Tight Worst-Case $4^{-h}$ Inf--Sup Ceiling]
+  \label{prop:rope-invariance}
+  Let $\{R_t\}_{t=1}^N \subset \mathrm{O}(d_k)$ be a fixed deterministic sequence of orthogonal query-key pre-rotations (such as positional $\mathrm{RoPE}$ \citep{su2024roformer}, excluding input-dependent state/phase mechanisms that vary under counterfactual token swaps) applied via $k_t^{\mathrm{pos}} := R_t k_t$ and $q_t^{\mathrm{pos}} := R_t q_t$, and fix $h\ge1$ and timestamps $1 \le t_0 < t_1 < \dots < t_h \le N$ with no extra updates between hops.
+  \begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+    \item For any content unit vectors $\hat{c}^{(0)}, \dots, \hat{c}^{(h)} \in \mathbb{S}^{d_k-1}$ whose post-$\mathrm{RoPE}$ addresses $u^{(j)} := R_{t_j}\hat{c}^{(j)}$ are mutually orthogonal ($d_k \ge h+1$), every local symmetric $\mathrm{PSD}$ contraction chain ($0 \preceq T_j \preceq I, T_j = T_j^\top$, preserving $\operatorname{span}(u^{(j-1)}, u^{(j)})$ without coupling to its orthogonal complement and satisfying $T_j\operatorname{span}(u^{(0)}, \dots, u^{(j-2)}) \subseteq \operatorname{span}(u^{(0)}, \dots, u^{(j-2)})$) obeys $|\langle u^{(h)}, T_{h:1}u^{(0)}\rangle|^2 \le 4^{-h}$.
+    \item For $T_j=\gamma_j(I-\beta_j n_jn_j^\top)$ and $d_k\ge2h+1$, the worst-case local rank-$1$ $\mathrm{PSD}$ transfer over pre-$\mathrm{RoPE}$ orthonormal content tuples satisfies
+    \[
+      \inf_{\hat{c}^{(0:h)} \text{ orthonormal}}\;\sup_{\substack{\gamma_j,\beta_j \in [0,1]\\ n_j \in \operatorname{span}(R_{t_{j-1}}\hat{c}^{(j-1)}, R_{t_j}\hat{c}^{(j)})\cap\mathbb{S}^{d_k-1}}}
+      \bigl|\bigl\langle R_{t_h}\hat{c}^{(h)},\, T_{h:1} R_{t_0}\hat{c}^{(0)}\bigr\rangle\bigr|^2 = 4^{-h}.
+    \]
+  \end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(1) follows directly from Theorem~\ref{thm:multihop}(1) on $(u^{(0)}, \dots, u^{(h)})$. For Part~(2), assume $d_k \ge 2h + 1$. Choosing $\hat{c}^{(0)} \in \mathbb{S}^{d_k-1}$ and inductively selecting $\hat{c}^{(j)} \in \mathbb{S}^{d_k-1}$ orthogonal to $\{\hat{c}^{(i)},\, R_{t_j}^\top R_{t_i}\hat{c}^{(i)} : 0 \le i < j\}$ ($2j \le 2h < d_k$) makes both $\{\hat{c}^{(j)}\}_{j=0}^h$ and $\{R_{t_j}\hat{c}^{(j)}\}_{j=0}^h$ orthonormal, so Part~(1) yields $\le 4^{-h}$. Conversely, for any unit sequence $u^{(0)}, \dots, u^{(h)} \in \mathbb{S}^{d_k-1}$, suppose inductively that $z_{j-1} = T_{j-1:1} u^{(0)}$ satisfies $a_{j-1} := |\langle u^{(j-1)}, z_{j-1}\rangle| \ge 2^{-(j-1)} > 0$. Let $y_{j-1}$ be the orthogonal projection of $z_{j-1}$ onto $P_j := \operatorname{span}(u^{(j-1)}, u^{(j)})$, so $\|y_{j-1}\|_2 \ge a_{j-1} > 0$. If $y_{j-1}$ is parallel to $u^{(j)}$, set $T_j = I$ ($\beta_j = 0$), giving $|\langle u^{(j)}, z_j\rangle| = \|y_{j-1}\|_2 \ge a_{j-1} > \frac{1}{2}a_{j-1}$. Otherwise set $\hat{y} := y_{j-1}/\|y_{j-1}\|_2$, choose $s \in \{\pm 1\}$ with $s\,\langle u^{(j)}, \hat{y}\rangle \ge 0$, and project onto the unit bisector $w_j := (\hat{y} + s\,u^{(j)}) / \|\hat{y} + s\,u^{(j)}\|_2$ inside $P_j$ via $T_j = I - n_j n_j^\top$ for unit $n_j \in P_j \cap w_j^\perp \cap \mathbb{S}^{d_k-1}$. Since $z_{j-1} - y_{j-1} \perp P_j$, $|\langle u^{(j)}, T_j z_{j-1}\rangle| = \frac{\|y_{j-1}\|_2 + |\langle u^{(j)}, y_{j-1}\rangle|}{2} \ge \frac{1}{2}\|y_{j-1}\|_2 \ge 2^{-j}$, establishing $\ge 4^{-h}$.
+\end{proof}
+
+\subsection{Local Plane Restriction vs.\ Non-Local Multi-Angle Staircase}
+
+\begin{proposition}[Non-Local $\mathrm{PSD}$ Contraction Staircase vs.\ Local $4^{-h}$ Decay]
+  \label{prop:zeno-gap}
+  Fix positive integers $h,L$ and orthonormal $\hat{k}^{(0)}, \dots, \hat{k}^{(h)} \in \mathbb{S}^{d_k-1}$ ($d_k \ge h+1$). Whereas any local symmetric $\mathrm{PSD}$ contraction chain ($0 \preceq T_j \preceq I, T_j = T_j^\top$) preserving $\operatorname{span}(\hat{k}^{(j-1)}, \hat{k}^{(j)})$ without coupling to its orthogonal complement and satisfying $T_j\operatorname{span}(\hat{k}^{(0)}, \dots, \hat{k}^{(j-2)}) \subseteq \operatorname{span}(\hat{k}^{(0)}, \dots, \hat{k}^{(j-2)})$ obeys $\eta_h \le 4^{-h}$ (or $\le \cos^{2(L+1)h}(\frac{\pi}{2(L+1)})$ when $L$ symmetric $\mathrm{PSD}$ contractions are permitted on each pair, giving $(27/64)^h$ at $L = 2$), a non-local symmetric $\mathrm{PSD}$ contraction oracle permitted to act directly inside $\operatorname{span}(\hat{k}^{(0)}, \hat{k}^{(h)})$ across all $h$ steps achieves
+  \begin{equation}
+    \sup_{\substack{0 \preceq T_j \preceq I,\ T_j = T_j^\top\\ T_j\text{ acts on }\operatorname{span}(\hat{k}^{(0)}, \hat{k}^{(h)})}}
+    \bigl|\bigl\langle \hat{k}^{(h)},\, T_h \cdots T_1 \hat{k}^{(0)}\bigr\rangle\bigr|^2
+    = \cos^{2(h+1)}\left(\frac{\pi}{2(h+1)}\right) \xrightarrow{h\to\infty} 1.
+    \label{eq:zeno}
+  \end{equation}
+\end{proposition}
+
+\begin{proof}
+Write $z_0=\hat k^{(0)}$, $z_j=T_jz_{j-1}$. Zero intermediate vectors or zero final readout already give the bound. For any symmetric $\mathrm{PSD}$ contraction $0 \preceq T \preceq I$, $T^2 \preceq T$ implies $\|Tz\|_2^2 \le \langle z, Tz\rangle = \|z\|_2 \|Tz\|_2 \cos\vartheta$ whenever $Tz \neq 0$, where $\vartheta := \arccos\frac{|\langle z, Tz\rangle|}{\|z\|_2 \|Tz\|_2} \in [0, \pi/2)$ is the acute ray angle; thus $\|Tz\|_2 \le \|z\|_2 \cos\vartheta$. Including $|\langle \hat{k}^{(h)}, z_h\rangle| = \|z_h\|_2 \cos\vartheta_{h+1}$, the spherical triangle inequality (choosing the sign of the final target so that the last inner product is positive) from $\hat{k}^{(0)}$ to $\hat{k}^{(h)} \perp \hat{k}^{(0)}$ forces $\sum_{j=1}^{h+1} \vartheta_j \ge \frac{\pi}{2}$. Strict concavity of $\log\cos\vartheta$ on $[0, \pi/2)$ gives $\prod_{j=1}^{h+1} \cos^2\vartheta_j \le \cos^{2(h+1)}(\frac{\pi}{2(h+1)})$, attained by $h$ equal-angle orthogonal projections at angles $\frac{j\pi}{2(h+1)}$ ($j = 1, \dots, h$). Applying the same bound across $L$ steps on each $\frac{\pi}{2}$ hop gives $\cos^{2(L+1)h}(\frac{\pi}{2(L+1)})$.
+\end{proof}
+
+\subsection{Non-Expansive Propagation of Low-Bit Recurrent State Rounding}
+
+\begin{proposition}[State-Rounding Propagation Under Shared Inputs and Gates]
+  \label{prop:state-perturbation}
+  Let $\|Q_t\|_{\mathrm{op}}\le1$ for all $t$ and let $S_t = \gamma_t Q_t S_{t-1} + B_t$ and $\widehat{S}_t = \gamma_t Q_t \widehat{S}_{t-1} + B_t + \Xi_t$ share identical inputs and gates ($0 \le \gamma_t \le g \le 1$) with initial discrepancy $\mathcal{D}_0 := \|\widehat{S}_0 - S_0\|_{\mathrm{op}}$.
+  \begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+    \item \emph{(Deterministic Worst-Case Bound):} If $\|\Xi_t\|_{\mathrm{op}} \le \delta_b$ for all $t$, then $\|Q_t\|_{\mathrm{op}} \le 1$ (Theorem~\ref{thm:fcm}(2)) implies
+    \[
+      \|\widehat{S}_T - S_T\|_{\mathrm{op}} \le \mathcal{D}_0 \prod_{s=1}^T \gamma_s + \sum_{t=1}^T \left(\prod_{s=t+1}^T \gamma_s\right)\delta_b
+      \le \mathcal{D}_0 g^T + \delta_b \frac{1 - g^T}{1 - g}\quad (g < 1),
+    \]
+    and $\le \mathcal{D}_0 + T\delta_b$ when $g = 1$. If transitions and writes are also perturbed as $\widehat{M}_t = \gamma_t Q_t + \Delta M_t$ and $\widehat{B}_t = B_t + \Delta B_t$, then $E_t := \widehat{S}_t - S_t = \widehat{M}_t E_{t-1} + \Delta M_t S_{t-1} + \Delta B_t + \Xi_t$ obeys $\|E_t\|_{\mathrm{op}} \le \|\widehat{M}_t\|_{\mathrm{op}}\|E_{t-1}\|_{\mathrm{op}} + \|\Delta M_t\|_{\mathrm{op}}\|S_{t-1}\|_{\mathrm{op}} + \|\Delta B_t\|_{\mathrm{op}} + \delta_b$ (preserving the $\gamma_t$-decay recursion whenever $\|\widehat{M}_t\|_{\mathrm{op}} \le \gamma_t$).
+    \item \emph{(Stochastic Unbiased Rounding RMS):} Let $\mathcal F_{t-1}$ contain both state histories through $t-1$. If $\widehat{S}_0 = S_0$ and $\Xi_t$ satisfies $\mathbb{E}[\Xi_t \mid \mathcal{F}_{t-1}, \gamma_t, Q_t, B_t] = 0$ and $\mathbb{E}[\|\Xi_t\|_F^2 \mid \mathcal{F}_{t-1}, \gamma_t, Q_t, B_t] \le \delta_F^2$ (stochastic rounding; not guaranteed by deterministic $\mathrm{BF16}$ round-to-nearest), then $\bigl(\mathbb{E}[\|\widehat{S}_T - S_T\|_F^2]\bigr)^{1/2} \le \delta_F \bigl(\sum_{i=0}^{T-1} g^{2i}\bigr)^{1/2}$.
+  \end{enumerate}
+\end{proposition}
+
+\begin{proof}
+With $E_t = \gamma_t Q_t E_{t-1} + \Xi_t$, Part~(1) unrolls $\|E_t\|_{\mathrm{op}} \le \gamma_t \|E_{t-1}\|_{\mathrm{op}} + \delta_b$ directly from $\mathcal{D}_0$ (and identically with $\|\widehat{M}_t\|_{\mathrm{op}}$ under transition perturbation). For Part~(2), conditional zero mean given $(\mathcal{F}_{t-1}, \gamma_t, Q_t, B_t)$ eliminates $\mathbb{E}[\langle \gamma_t Q_t E_{t-1}, \Xi_t\rangle_F] = 0$, while $\|\gamma_t Q_t E_{t-1}\|_F \le g\|E_{t-1}\|_F$ gives $\mathbb{E}[\|E_t\|_F^2] \le g^2 \mathbb{E}[\|E_{t-1}\|_F^2] + \delta_F^2$, unrolling from $E_0 = 0$.
+\end{proof}

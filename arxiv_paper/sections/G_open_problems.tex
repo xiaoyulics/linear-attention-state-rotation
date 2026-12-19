@@ -1,0 +1,50 @@
+\section{Future Work and Open Problems}
+\label{app:open-problems}
+
+Our theoretical bounds and $0.5\text{B}$--$32.8\text{B}$ evaluations characterize single-plane consecutive-key state rotation with one state matrix and one previous key per head, motivating six concrete open problems across multi-plane transport, native $\mathrm{FP8}$ Tensor Core solvers, non-adjacent clause bridging, optimal hybrid anchor placement, well-conditioned speculative rollback, and long-horizon RLVR credit assignment.
+
+\subsection{Multi-Plane State Rotation Over Disjoint Two-Dimensional Planes}
+
+\begin{openproblem}[Rank-$2p$ Multi-Plane Cayley Rotation Over Causal Key Windows]
+\label{prob:multiquery-grassmann}
+Rotating $p \ge 2$ mutually orthogonal $2\text{D}$ planes simultaneously in one step requires an active subspace of dimension $2p$ drawn from a causal window $\{\hat{k}_{t-2p+1}, \dots, \hat{k}_t\}$ (retaining $(C + 2p - 1)$ shared keys across a chunk of length $C$):
+\begin{enumerate}[label=(\roman*), leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
+\item Construct a pole-free damped frame $U_t \in \mathbb{R}^{d_k \times (2p)}$ that enforces cross-plane orthogonality ($G_{t,s} G_{t,s'} = 0$ for $s \neq s'$, so $(I + \sum_{s=1}^p G_{t,s})^{-1}$ decouples into $p$ independent $2\times 2$ blocks) while keeping all key Jacobians uniformly bounded by $c_p \tau^{-1}$ across arbitrary rank degeneracies $\operatorname{rank}(U_t) < 2p$.
+\item Determine whether the resulting rank-$2p$ intra-chunk coupling admits a $(pC)\times(pC)$ Schur-eliminated solver keeping cross-chunk state GEMMs at $(6 + O(p/C))d_k d_v$ FLOPs/token.
+\end{enumerate}
+\end{openproblem}
+
+\subsection{Native \texorpdfstring{$\mathrm{FP8}$}{FP8}-E4M3 Tensor Core Block-Doubling and Schur Solvers}
+
+\begin{openproblem}[Backward-Error Stability of $\mathrm{FP8}$ Intra-Chunk Triangular Inversion]
+\label{prob:fp8-wy}
+Our analytical proxy~\eqref{eq:minimax_tau} and fixed-point state-rounding probe (Figure~\ref{fig:tier1}d) suggest testing damping $\tau_{\mathrm{def}}(3) = 2^{-1.5} \approx 0.3536$ (single-key Jacobian cap $2.83$) for $3$-bit-mantissa arithmetic, but the timed BF16 chunk solvers use inversion in $\mathrm{FP32}$ over $\mathrm{BF16}$ activations. Derive tight forward- and VJP-error bounds when both Gram construction and the $(\log_2 C - 1)$ block-doubling stages of \texttt{Schur-1C} execute directly on Hopper/Blackwell $\mathrm{FP8}$ Tensor Cores (\texttt{wgmma.mma\_async} with $\mathrm{FP32}$ accumulation \citep{micikevicius2022fp8}), characterizing the maximum chunk size $C_{\max}(b)$ before accumulated rounding exceeds $2^{-b}$.
+\end{openproblem}
+
+\subsection{Content-Latched Key Registers for Non-Adjacent Aliasing}
+
+\begin{openproblem}[Syntactic Key Latching Within a $(C+1)$-Dimensional Chunk Basis]
+\label{prob:clause-bridging}
+As noted in Section~\ref{sec:boundaries}, $u_t \in \operatorname{span}(\hat{k}_t, \hat{k}_{t-1})$ couples adjacent keys. Suppose we replace $\hat{k}_{t-1}$ by a scalar-gated latch register $\tilde{a}_t = (1 - \zeta_t) a_{t-1} + \zeta_t \hat{k}_t \in \mathbb{R}^{d_k}$ ($\zeta_t \in [0,1]$) followed by $\tau$-damped scalar rescaling $a_t = \tilde{a}_t / \sqrt{\tau^2 + \|\tilde{a}_t\|_2^2}$. Because scalar rescaling preserves linear spans, every $a_{c,t}$ inside chunk $c$ still lies in $\operatorname{span}\{a_{c,0}, \hat{k}_{c,1}, \dots, \hat{k}_{c,t}\}$, so the entire chunk's active subspace dimension remains at most $\min(d_k, C + 1)$ for \emph{arbitrary} scalar schedules $\zeta_t$. Characterize: (i) how to generalize \texttt{Schur-1C}~\eqref{eq:schur_1c} when $a_{c,t}$ persists across multiple tokens ($A_{\mathrm{sub}}$ becomes lower-triangular semiseparable rather than strictly first-subdiagonal), and (ii) whether learned latching ($\zeta_t \in [0,1]$) enables single-layer pointer transport across $L_{\mathrm{gap}} \gg 1$ intervening distractor tokens without short convolutions.
+\end{openproblem}
+
+\subsection{Data-Driven Placement of Sparse Full-Attention Anchor Layers}
+
+\begin{openproblem}[Layer-Selective Allocation of $A$ Full-Attention Anchors]
+\label{prob:hybrid-placement}
+Our hybrid conversions place $A$ full-attention layers on a uniform stride ($\ell \bmod 4 = 3$ or $\ell \bmod 16 = 15$), yet Protocol~B reveals a sharp gap between $0$-shot ($26.3\%$--$30.0\%$) and $4$-shot ($11.3\%$--$23.8\%$) \texttt{GSM8K} recovery under low-budget conversion. Given an $L$-layer pretrained checkpoint with measured per-layer attention-transfer residuals and key-collinearity profiles (Table~\ref{tab:app-fleet-audit}), formulate and solve the subset-selection problem choosing $A$ anchor layers $\mathcal{L}_{\mathrm{attn}} \subset \{0,\dots,L-1\}$ to maximize multi-shot mathematical reasoning retention at a fixed static $64\text{K}$ cache budget.
+\end{openproblem}
+
+\subsection{Well-Conditioned State Rollback Under Tree Speculative Decoding}
+
+\begin{openproblem}[Low-Rank Rollback Near Singular Erasure]
+\label{prob:speculative-fcm}
+In tree-structured speculative decoding, rolling back rejected draft tokens without storing $B_{\mathrm{tree}}$ full $d_k\times d_v$ state copies requires either inverting $\gamma_t Q_t$ via its rank-$2$ Cayley inverse $(\gamma_t Q_t)^{-1} = \gamma_t^{-1}(I + G_t)(I - G_t)^{-1}$ or checkpointing rank-$2$ token increments. A uniformly bounded inverse for each step requires $\gamma_t \sigma_{\min}(Q_t) = \gamma_t |1 + x_t^2 - r_t|/\Delta_t \ge \kappa_{\min} > 0$ (bounded away from the singular locus $r_t = 1 + x_t^2$, i.e., $b_t = 1$). Reconstruction also needs the pre-draft previous-key register $\hat{k}_{t_0}$. Design an $\mathrm{SRAM}$-resident rank-$2$ tree-verification kernel that reconstructs accepted branch states directly from one root state $(S_{t_0}, \hat{k}_{t_0})$ plus $O(k_{\mathrm{draft}} d_h)$ rank-$2$ factors without inverting near-singular steps.
+\end{openproblem}
+
+\subsection{Long-Horizon RLVR Credit Assignment Under Rotational Fast Weights}
+
+\begin{openproblem}[Testing Policy-Gradient Conditioning Over $64\text{K}$--$128\text{K}$ Reasoning Rollouts]
+\label{prob:rlvr-rollouts}
+Static cache budgets suggest that sparse $15{:}1$ $\mathrm{CDA}$ hybrids ($0.53$--$1.07\text{ GiB}$ at $64\text{K}$, Table~\ref{tab:colab_8b_32b}) could admit larger rollout batches within $80\text{--}140\text{ GiB}$ GPU memory than full $\mathrm{GQA}$ attention. Although $Q_t$ has at least $d_k-1$ unit singular values, $\gamma_t$ can shrink every direction and the contracted subspace can change with time. At matched rollout lengths and compute, compare gradient variance and delayed credit assignment for CDA and PSD hybrids under reinforcement learning with verifiable rewards. This hypothesis remains untested.
+\end{openproblem}

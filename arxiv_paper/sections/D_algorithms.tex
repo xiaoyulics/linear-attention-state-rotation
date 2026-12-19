@@ -1,0 +1,106 @@
+\section{GPU Algorithms and Cache Budgets}
+\label{app:algorithms}
+
+Algorithm~\ref{alg:bwd-adjoint} gives the \texttt{WY-2C} adjoint. The independent compact-factor check ($C=8$, $\mathrm{FP64}$) had maximum absolute error $1.82\times10^{-12}$ against autograd. Separately, at $C=32$, $N\in\{67,96\}$, autograd input VJPs of the WY reference and Schur code differed from the sequential reference by at most $6.61\times10^{-13}$ and $2.58\times10^{-12}$, respectively, in the tested cases. These tests cover different derivatives. The former treats compact factors as independent, while the latter differentiates the implemented forward paths. Neither directly tests every step of the hand-derived raw-input chain rule.
+
+\begin{algorithm}[!htbp]
+\caption{Exact $(C+1)$-Key Shared-Basis \texttt{WY-2C} Backward VJP (Compact Factors Checked in $\mathrm{FP64}$)}
+\label{alg:bwd-adjoint}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Forward inputs, pair masks and gate intermediates from Algorithm~\ref{alg:fcm}, saved \texttt{WY-2C} chunk tiles $(\widetilde{K}_c, Q_c, S_{[c]}, P_c, W_c, B_c, F_c, T_c, J_c, Y_c, \Lambda_c{=}\operatorname{Diag}(e^{\psi_c}), a_c{=}e^{\psi_{c,C}})_{c=0}^{N_c-1}$ from Algorithm~\ref{alg:fcm}; upstream gradients $(\bar{O}_{0:N_c-1}, \bar{S}_{\mathrm{final}})$.
+\Ensure Input gradients away from normalization and clamp boundaries, for loss on $O,S_N$ only, $(\bar{Q}, \bar{K}, \bar{V}, \bar{\gamma}, \bar{\beta}, \bar{m}, \bar{S}_{\mathrm{in}}, \bar{k}_{\mathrm{in}})$ (overline denotes $\partial\mathcal{L}/\partial(\cdot)$).
+\State Initialize $\bar{S}_{[N_c]} \gets \bar{S}_{\mathrm{final}} \in \mathbb{R}^{d_k \times d_v}$ (zero when $\mathcal{L}$ depends only on $O$).
+\For{$c = N_c - 1$ \textbf{downto} $0$ (\textbf{Reverse Cross-Chunk State VJP})}
+  \State $\bar{Y}_c \gets J_c^\top \bar{O}_c + T_c^\top (\widetilde{K}_c \bar{S}_{[c+1]}) \in \mathbb{R}^{2C \times d_v}$.
+  \State $\bar{B}_c \gets W_c^\top \bar{Y}_c \in \mathbb{R}^{2C \times d_v}$;\quad $\bar{P}_c \gets -F_c^\top \bar{B}_c \in \mathbb{R}^{(C+1)\times d_v}$.
+  \State $\bar{S}_{[c]} \gets a_c \bar{S}_{[c+1]} + Q_c^\top(\Lambda_c \bar{O}_c) + \widetilde{K}_c^\top \bar{P}_c$.
+\EndFor
+\ForAll{chunks $c \in \{0, \dots, N_c-1\}$ \textbf{in parallel} (\textbf{Parallel Intra-Chunk Two-Tap Factor VJPs})}
+  \State $\bar{L}_c \gets -\operatorname{strictBlockLower}_{2\times 2}(\bar{B}_c Y_c^\top)$,\quad $\bar{F}_c \gets -\bar{B}_c P_c^\top$,\quad $\bar{J}_c \gets \bar{O}_c Y_c^\top$,\quad $\bar{T}_c \gets (\widetilde{K}_c \bar{S}_{[c+1]})Y_c^\top$.
+  \State $\bar{K}_{c,\mathrm{direct}} \gets (T_c Y_c)\bar{S}_{[c+1]}^\top + \bar{P}_c S_{[c]}^\top$,\quad $\bar{Q}_{c,\mathrm{direct}} \gets (\Lambda_c \bar{O}_c)S_{[c]}^\top$.
+  \State Propagate $(\bar{J}_c, \bar{L}_c, \bar{T}_c, \bar{F}_c, \bar{B}_c)$ through $(A_{c,t}, D_{c,t})$ to Gram gradients $(\bar{G}_{c,\mathrm{kk}}, \bar{G}_{c,\mathrm{qk}})$, $\bar{V}_c$, $(\bar{r}_c, \bar{m}_c, \overline{s^2}_c)$, two-tap row-$2$ scalar gradients $(g_{0,t}, g_{1,t})$ on $(\xi_{c,t}, -\rho_{c,t}\xi_{c,t})$, and total cumulative log-decay gradients $\bar{\psi}_{c,1:C}$ (summing direct $a_c$, $\Lambda_c$, $F_c$, and relative $d_{c,ti}$ paths).
+  \State $\bar{Q}_c \gets \bar{Q}_{c,\mathrm{direct}} + \bar{G}_{c,\mathrm{qk}}\widetilde{K}_c$;\quad $\bar{K}_c^{\mathrm{shared}} \gets \bar{K}_{c,\mathrm{direct}} + (\bar{G}_{c,\mathrm{kk}} + \bar{G}_{c,\mathrm{kk}}^\top)\widetilde{K}_c + \bar{G}_{c,\mathrm{qk}}^\top Q_c$.
+  \State Initialize $\bar\rho_{c,t}=0$. \textbf{Two-Tap Damped Residual VJP} (active pairs $\mathrm{ok}_{c,t{-}1}\wedge\mathrm{ok}_{c,t}$; set $\bar{p}_{c,t} \gets 0$ on inactive pairs): $\bar{\rho}_{c,t} \mathrel{-}= \xi_{c,t} g_{1,t}$;\quad $\bar{\xi}_{c,t} \gets g_{0,t} - \rho_{c,t} g_{1,t} + 2\xi_{c,t}\|p_{c,t}\|_2^2\,\overline{s^2}_{c,t}$;\quad $\bar{p}_{c,t} \gets (2\xi_{c,t}^2\overline{s^2}_{c,t} - \xi_{c,t}^3 \bar{\xi}_{c,t})p_{c,t}$.
+  \State Propagate $p_{c,t} = \hat{k}_{c,t-1} - \rho_{c,t}\hat{k}_{c,t}$ (active pairs only): $\bar{\rho}_{c,t} \mathrel{-}= \hat{k}_{c,t}^\top \bar{p}_{c,t}$;\quad $\bar{K}_c^{\mathrm{shared}}[t{-}1] \mathrel{+}= \bar{p}_{c,t} + \bar{\rho}_{c,t}\hat{k}_{c,t}$;\quad $\bar{K}_c^{\mathrm{shared}}[t] \mathrel{+}= -\rho_{c,t}\bar{p}_{c,t} + \bar{\rho}_{c,t}\hat{k}_{c,t-1}$.
+  \State Reverse cumulative decay using the unclamped input $\gamma$: $\bar{\gamma}_{c,t} \gets \mathbf{1}[\gamma_{c,t} > \varepsilon]\,\gamma_{c,t}^{-1}\sum_{i=t}^C \bar{\psi}_{c,i}$ ($t = 1,\dots,C$).
+\EndFor
+\State For $i=0,\ldots,N$ sum $\bar{\hat k}_i\gets\sum_{c,t:\,cC+t=i,\ 0\le t\le C}\bar K_c^{\mathrm{shared}}[t]$, including both copies at interior boundaries. Set $\bar k_{\mathrm{in}}\gets\bar{\hat k}_0$ over the fixed mask branch. Discard padding gradients. Use zero upstream gradients on padded outputs.
+\State For valid keys ($\mathrm{ok}_t = 1$, $\|k_t\|_2 \ge \varepsilon$) set $\bar{k}_t \gets \|k_t\|_2^{-1}(I - \hat{k}_t \hat{k}_t^\top)\bar{\hat{k}}_t$ and $\bar{\beta}_t \gets \mathbf{1}[0 < \beta_t < 1.999]\frac{2}{(2-\beta_t)^2}\bar{r}_t$, and for invalid keys ($\mathrm{ok}_t = 0$) set $\bar{k}_t \gets 0, \bar{\beta}_t \gets 0,\bar m_t\gets0$; set $\bar{S}_{\mathrm{in}} \gets \bar{S}_{[0]}$.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Transpose Reverse Solve for \texttt{Schur-1C}.}
+In our GPU benchmarks, \texttt{Schur-1C} gradients are differentiated via PyTorch autograd through the batched $C\times C$ operations of Algorithm~\ref{alg:fcm}. Analytically, writing $M_{\mathrm{Schur}} := I_C - L_f - B_{\mathrm{sub}} H_{\mathrm{scan}} L_g$, any upstream gradients $(g_c, g_a)$ on $(c, a)$ resolve symmetrically via one $C\times C$ unit upper-triangular solve and two reverse affine scans:
+\[
+  M_{\mathrm{Schur}}^\top \lambda_c = g_c + L_g^\top H_{\mathrm{scan}}^\top g_a, \qquad
+  \lambda_a = H_{\mathrm{scan}}^\top\bigl(g_a + B_{\mathrm{sub}}^\top \lambda_c\bigr).
+\]
+
+\begin{algorithm}[!htbp]
+\caption{CUDA Triton Fused Single-Step Decode (Double-Buffered) and Value-Tiled Pass-B Chunk Scan}
+\label{alg:triton-decode}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Program grid $(v_{\mathrm{tile}}, bh) \in [0, \lceil d_v / \mathrm{BV}\rceil) \times [0, B H)$ with $\mathrm{BV}=64$, $d_k=128$. Supply the logarithm of the effective decay from Algorithm~\ref{alg:fcm}.
+\Procedure{CDA\_Fused\_Decode\_Kernel}{$q_{bh}, k_{bh}, v_{bh}, \log\gamma_{bh}, \beta_{bh}, m_{bh}, S_{bh}^{\mathrm{in}}, \hat{k}_{\mathrm{prev},bh}^{\mathrm{in}}, S_{bh}^{\mathrm{out}}, \hat{k}_{\mathrm{prev},bh}^{\mathrm{out}}, \tau$}
+  \State Load $k, k_{\mathrm{prev}}, q$ in $\mathrm{FP32}$ registers (read-only $\hat{k}_{\mathrm{prev}}^{\mathrm{in}}$ prevents cross-tile write races).
+  \State $\nu \gets \|k\|_2$;\ $\mathrm{ok}_1 \gets (\nu \ge 10^{-12})$;\ $\hat{k} \gets \operatorname{where}(\mathrm{ok}_1, k / \max(\nu, 10^{-12}), 0)$;\ $\mathrm{ok}_0 \gets (\|k_{\mathrm{prev}}\|_2^2 > 0.5)$.
+  \State $\rho \gets \hat{k}^\top k_{\mathrm{prev}}$;\ $p \gets k_{\mathrm{prev}} - \rho\,\hat{k}$;\ $\xi \gets \operatorname{where}(\mathrm{ok}_1\wedge\mathrm{ok}_0,\ (\tau^2 + \|p\|_2^2)^{-1/2},\ 0)$;\ $u \gets \xi\,p$.
+  \State $s^2 \gets \|u\|_2^2$;\ $r \gets \frac{\mathrm{clamp}(\beta,0,1.999)}{2 - \mathrm{clamp}(\beta,0,1.999)}\cdot\mathrm{ok}_1$;\ $m \gets m\cdot\mathrm{ok}_1$;\ $\Delta \gets 1 + r + m^2 s^2$.
+  \State $w_1 \gets \frac{2}{\Delta}((r + m^2 s^2)\hat{k} + m u)$;\ $w_2 \gets \frac{2}{\Delta}(-m\hat{k} + m^2 u)$;\ $w_{\mathrm{write}} \gets \frac{2r}{\Delta}(\hat{k} + m u)$.
+  \State Load $S_{\mathrm{tile}} \gets S_{bh}^{\mathrm{in}}[0{:}d_k, v_{\mathrm{tile}}\mathrm{BV}{:}(v_{\mathrm{tile}}+1)\mathrm{BV}]$ ($\mathrm{FP32}$) and $v_{\mathrm{slice}}$; compute $z_1 \gets w_1^\top S_{\mathrm{tile}}$, $z_2 \gets w_2^\top S_{\mathrm{tile}}$.
+  \State $S_{\mathrm{new}} \gets e^{\log\gamma}(S_{\mathrm{tile}} - \hat{k}\otimes z_1 - u\otimes z_2) + w_{\mathrm{write}}\otimes v_{\mathrm{slice}}$;\ store $S_{\mathrm{new}} \to S_{bh}^{\mathrm{out}}$ and $q^\top S_{\mathrm{new}} \to o_{bh}$.
+  \If{$v_{\mathrm{tile}} == 0$} store $\hat{k} \to \hat{k}_{\mathrm{prev},bh}^{\mathrm{out}}$ (host ping-pongs $\mathrm{in}/\mathrm{out}$ pointers across autoregressive steps). \EndIf
+\EndProcedure
+\Procedure{CDA\_Triton\_PassB\_State\_Scan}{$K_{bh,0:N_c-1}, k_{\mathrm{first},bh,0:N_c-1}, Z_{0,bh,0:N_c-1}, H_{bh,0:N_c-1}, a_{bh,0:N_c-1}$}
+  \State Initialize $\mathrm{FP32}$ register tile $S_{\mathrm{tile}} \gets 0 \in \mathbb{R}^{d_k \times \mathrm{BV}}$ (splits $\widetilde{K}_c$ into $1$-row register GEMV on $k_{\mathrm{first},c}$ + power-of-two $[C, d_k]$ $\mathrm{BF16}$-operand/\,$\mathrm{FP32}$-accumulate Tensor Core \texttt{tl.dot} on $K_c$; K2 forward kernel checkpoints $S_{[c]}$ and $P_c$ from $S_0 = 0$, while general $S_{\mathrm{in}} \neq 0$ and $S_{\mathrm{final}}$ store add two HBM tile passes).
+  \For{$c = 0$ \textbf{to} $N_c - 1$}
+    \State Store $S_{\mathrm{tile}} \to S_{\mathrm{chk},c}$; compute $p_{\mathrm{prev}} \gets k_{\mathrm{first},c}^\top S_{\mathrm{tile}}$, $P_{\mathrm{curr}} \gets \texttt{tl.dot}(K_c, S_{\mathrm{tile}})$, and store $P_c \gets [p_{\mathrm{prev}}; P_{\mathrm{curr}}]$.
+    \State Update $S_{\mathrm{tile}} \gets a_c S_{\mathrm{tile}} + k_{\mathrm{first},c}\otimes Z_c[0,:] + \texttt{tl.dot}(K_c^\top, Z_c[1{:}C{+}1,:])$ where $Z_c = Z_{0,c} - H_c P_c$.
+  \EndFor
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!htbp]
+\caption{Two-Stage $\mathrm{RoPE}$-Preserving \texttt{LoLCATs-CDA} Foundation-Model Conversion}
+\label{alg:lolcats-fcm}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Pretrained $L$-layer $\mathrm{GQA}$ Transformer $\mathcal{M}_{\mathrm{ref}}$ ($\mathrm{BF16}$ frozen base on $40$--$96\text{ GiB}$ GPUs for $7\text{B}$/$8\text{B}$ and \texttt{Blackwell} $32.8\text{B}$ \texttt{GDN}; $4$-bit $\mathrm{NF4}$ base on $44.4\text{ GiB}$ \texttt{L40S} for $32.8\text{B}$ $\mathrm{CDA}$/\,\texttt{GLA}); retained full-attention anchor set $\mathcal{L}_{\mathrm{attn}}$ (stride-$4$: $\ell \bmod 4 = 3$; stride-$16$: $\ell \bmod 16 = 15$, forcing $\ell = L-1$ if empty); layerwise fit budget $N_{\mathrm{fit}}$, Stage-1 calibration set $\mathcal{D}_{\mathrm{S1}}$ and Stage-2 set $\mathcal{D}_{\mathrm{S2}}$.
+\Ensure Converted hybrid model $\mathcal{M}_{\mathrm{CDA}}$ with evaluation summaries and, when saved, adapter weights.
+\For{each linearized layer $\ell \notin \mathcal{L}_{\mathrm{attn}}$ (\textbf{Stage 1: Layerwise Pre-$\mathrm{O\_proj}$ Attention Transfer})}
+  \State Cache teacher hidden inputs $X_\ell$, post-$\mathrm{RoPE}$ $(Q_\ell^{\mathrm{RoPE}}, K_\ell^{\mathrm{RoPE}}, V_\ell)$, token weights $w$, and pre-$\mathrm{O\_proj}$ targets $T_\ell^\star$ on $\mathcal{D}_{\mathrm{S1}}$.
+  \State Initialize $\mathrm{CDA}$ wrapper (per-head linear Q/K maps with unit-normalized query, depthwise causal \texttt{Conv1d(k=4)}, value residual gate, and $g_{\mathrm{rot},\ell} = 0.12$; \texttt{GLA} baseline uses $\mathrm{ELU}{+}1$ feature map).
+  \For{step $= 1$ \textbf{to} $N_{\mathrm{fit}}$ (AdamW $\mathrm{lr} = 4\times 10^{-3}$ with cosine decay)}
+    \State Minimize token-weighted normalized MSE $+ 0.25\cdot(1 - \cos)$ between $\widehat{T}_\ell$ and $T_\ell^\star$.
+  \EndFor
+  \State Apply closed-form weighted ridge scale $\operatorname{clamp}\,\bigl(\frac{\sum w \widehat{T}_\ell T_\ell^\star}{\sum w \widehat{T}_\ell^2 + 10^{-5}},\, 0,\, 4\bigr)$ per head/channel.
+\EndFor
+\State \textbf{Stage 2 (End-to-End Cross-Layer $\mathrm{LoRA}$/\,$\mathrm{QLoRA}$ Alignment):}
+\State Attach rank-$16$ $\mathrm{LoRA}$ ($\alpha = 32$) to $(W_Q, W_K, W_V, W_O, W_{\mathrm{down}})$ across all $L$ layers and unfreeze wrapper parameters (excluding \texttt{out\_scale}) under AdamW with cosine decay and gradient clip $1.0$:
+\State \quad$\bullet$ \textbf{Protocol~A} (Table~\ref{tab:colab_8b_32b}): $L_{\mathrm{S1}}{=}256$, $L_{\mathrm{S2}}{=}384$, cached Top-$64$ renormalized $\mathrm{KL}$ ($0.65\,\mathrm{KL} + 0.35\,\mathrm{CE}$), evaluate in-memory and archive run metadata JSON.
+\State \quad$\bullet$ \textbf{Protocol~B} (Table~\ref{tab:app-katana-k1-k4}C): pure \texttt{WikiText-2} $L_{\mathrm{S1}}{=}512$, Wiki-only vs.\ multi-shot math+prose $L_{\mathrm{S2}}{=}768$, $65$-class tail-preserving $\mathrm{KL}$ ($0.75\,\mathrm{KL} + 0.25\,\mathrm{CE}$), save wrapper + $\mathrm{LoRA}$ checkpoint dictionary with $8$-logit forward checksum.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Projected cache at 65,536 tokens.} For $L$ layers with $A$ attention layers, $H$ query heads, $H_{\rm kv}$ KV heads and head width $d$, batch-one BF16 storage in bytes is $4NH_{\rm kv} d A +2Hd(d+1)(L-A)$. Divide by $2^{30}$ for GiB. Excludes weights, convolution buffers and workspace. The first two rows are hypothetical. The other geometries correspond to conversion schedules.}
+\label{tab:preset-ledger}
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Geometry & $L$ & $H/H_{\rm kv}$ & $d$ & $A/(L-A)$ & Full GiB & Hybrid GiB & Ratio \\
+\midrule
+125M & 12 & 12/12 & 64 & 1/11 & 2.250 & 0.189 & 11.93 \\
+350M & 24 & 8/8 & 128 & 1/23 & 6.000 & 0.256 & 23.47 \\
+\midrule
+OLMo-2-7B & 32 & 32/32 & 128 & 2/30 & 32.000 & 2.030 & 15.77 \\
+Qwen2.5-7B & 28 & 28/4 & 128 & 1/27 & 3.500 & 0.148 & 23.61 \\
+Qwen3-8B & 36 & 32/8 & 128 & 2/34 & 9.000 & 0.533 & 16.87 \\
+Qwen2.5-32B & 64 & 40/8 & 128 & 4/60 & 16.000 & 1.074 & 14.90 \\
+\bottomrule
+\end{tabular*}
+\end{table}

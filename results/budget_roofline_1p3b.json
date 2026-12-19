@@ -1,0 +1,65 @@
+{
+  "preset": "1.3B",
+  "dimensions": {
+    "n_layers": 24,
+    "d_model": 2048,
+    "n_heads": 16,
+    "d_head": 128,
+    "vocab_size": 32000
+  },
+  "axis1_iso_param": {
+    "transformer_ref_d_mlp": 5504,
+    "transformer_ref_total_params": 1279885312,
+    "unadjusted_candidate_total_params": 1383497728,
+    "unadjusted_inflation_pct": 8.1,
+    "recommended_iso_d_mlp": 4800,
+    "iso_adjusted_total_params": 1279688704,
+    "iso_param_delta_pct": -0.015
+  },
+  "axis2_state_and_cache_mb": {
+    "ctx_4096": {
+      "transformer_full_kv_mb": 768.0,
+      "hybrid_3_to_1_mb": 201.0,
+      "hybrid_7_to_1_mb": 106.5,
+      "hybrid_15_to_1_mb": 43.5,
+      "pure_recurrent_state_mb": 12.0,
+      "compression_pure_vs_full_x": 64.0
+    },
+    "ctx_32768": {
+      "transformer_full_kv_mb": 6144.0,
+      "hybrid_3_to_1_mb": 1545.0,
+      "hybrid_7_to_1_mb": 778.5,
+      "hybrid_15_to_1_mb": 267.5,
+      "pure_recurrent_state_mb": 12.0,
+      "compression_pure_vs_full_x": 512.0
+    },
+    "ctx_131072": {
+      "transformer_full_kv_mb": 24576.0,
+      "hybrid_3_to_1_mb": 6153.0,
+      "hybrid_7_to_1_mb": 3082.5,
+      "hybrid_15_to_1_mb": 1035.5,
+      "pure_recurrent_state_mb": 12.0,
+      "compression_pure_vs_full_x": 2048.0
+    }
+  },
+  "axis3_roofline": {
+    "kernel_flops_per_token_per_layer": 2686976,
+    "arithmetic_intensity_fused_scan_flops_per_byte": 162.73,
+    "arithmetic_intensity_chunk_sync_flops_per_byte": 109.33,
+    "onchip_sram_per_head_block_kb": 144.0,
+    "fp32_state_accumulator_kb": 64.0,
+    "register_spill_warning": false
+  },
+  "gpu_targets": {
+    "H100_SXM_80GB": {
+      "ridge_point_flops_per_byte": 295.2,
+      "regime_with_chunk_sync": "MEMORY_BOUND (Fuse Cross-Chunk State in SRAM!)",
+      "fits_sm_sram": true
+    },
+    "A100_SXM_80GB": {
+      "ridge_point_flops_per_byte": 156.0,
+      "regime_with_chunk_sync": "MEMORY_BOUND (Fuse Cross-Chunk State in SRAM!)",
+      "fits_sm_sram": true
+    }
+  }
+}

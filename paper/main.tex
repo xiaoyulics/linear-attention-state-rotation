@@ -1,0 +1,825 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[top=0.88in,bottom=0.88in,left=0.90in,right=0.90in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[unicode=true,colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\texttt#1{#1}%
+  \def\emph#1{#1}%
+  \def\textbf#1{#1}%
+  \def\bm#1{#1}%
+}
+
+\definecolor{ImpInk}{HTML}{181E25}
+\definecolor{ImpDisplay}{HTML}{0F172A}
+\definecolor{ImpMuted}{HTML}{475569}
+\definecolor{ImpRule}{HTML}{CBD5E1}
+\definecolor{ImpCoverBg}{HTML}{F8FAFC}
+\definecolor{ImpPetrol}{HTML}{0F4C5C}
+\definecolor{ImpTeal}{HTML}{115E59}
+\definecolor{ImpIndigo}{HTML}{3730A3}
+\definecolor{ImpAmber}{HTML}{92400E}
+\definecolor{ImpRose}{HTML}{9F1239}
+\definecolor{ImpThmBg}{HTML}{F0F7FA}
+\definecolor{ImpLemBg}{HTML}{F0FDFA}
+\definecolor{ImpDefBg}{HTML}{EEF2FF}
+\definecolor{ImpRemBg}{HTML}{FFFBEB}
+\definecolor{ImpProbBg}{HTML}{FFF1F2}
+
+\newtcolorbox{thmrestatementbox}{
+  enhanced, breakable, frame hidden,
+  colback=ImpThmBg,
+  borderline west={2.2pt}{0pt}{ImpPetrol},
+  arc=3pt, left=7pt, right=7pt, top=5pt, bottom=5pt,
+  before skip=6pt, after skip=6pt
+}
+
+\newtcolorbox{lemrestatementbox}{
+  enhanced, breakable, frame hidden,
+  colback=ImpLemBg,
+  borderline west={2.2pt}{0pt}{ImpTeal},
+  arc=3pt, left=7pt, right=7pt, top=5pt, bottom=5pt,
+  before skip=6pt, after skip=6pt
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sphere}{\mathbb{S}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Orth}{\mathrm{O}}
+\newcommand{\so}{\mathfrak{so}}
+\newcommand{\Diag}{\mathrm{Diag}}
+\newcommand{\opnorm}[1]{\left\|#1\right\|_{\mathrm{op}}}
+\newcommand{\fnorm}[1]{\left\|#1\right\|_{F}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}[theorem]{Example}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{openproblem}{Open Problem}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\setlength{\parskip}{0.22em}
+\setlength{\parindent}{0pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\sloppy
+
+\title{\textbf{Linear Attention Needs State Rotation}}
+
+\author{
+  \textbf{Xiaoyu Li}\\[2pt]
+  University of New South Wales\\
+  \texttt{xiaoyu.li2@unsw.edu.au}
+}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\hypersetup{pdftitle={Linear Attention Needs State Rotation},pdfauthor={Xiaoyu Li}}
+\begin{abstract}
+A memory stores a value at address $A$. Can one update make it readable at an orthogonal address $B$ without rereading it? A symmetric positive-semidefinite contraction transfers at most half the amplitude, while a reflection transfers all of it. Two values distinguish direction: to map independent centered unit-energy $(X,Y)$ to $(-Y,X)$ at zero mean squared error, a fixed linear contraction with an independent write must rotate their plane by a quarter-turn.
+
+Motivated by symmetric-plus-skew transport and Fitting damping in Arithmetic Tensor Geometry, \textbf{Cayley Delta Attention} (CDA) caches one previous key per head ($+0.78\%$ state at $d_v=128$), damps the two-key residual at $\tau=2^{-b/2}$ (capping BF16 key Jacobians at $\tau^{-1}\approx11.31$), and factors each step into a tilted delta step plus an $\mathrm{SO}(d_k)$ rotation. On eight-arm paired pointer transport, CDA reaches $79.3\%$ ($h=4$) and $53.1\%$ ($h=6$, zero-shot), ahead of DeltaProduct-2 ($68.5\%,39.8\%$) and reflection Gated DeltaNet (GDN; $40.1\%,14.7\%$); disabling query-path rotation drops $h=4$ accuracy to $8.2\%$, and off-path removal gives $99.9\%$.
+
+Key reuse halves the chunk solve ($8\times$ fewer inversion FLOPs); macro-chunk checkpointing runs $32$B-width steps at $128$K in $19.5$ GiB HBM on H100, and $1{,}024$-step Triton decode reaches $87.3$--$94.3\%$ of GDN speed. Across matched $125$M--$760$M H100 runs, width-scaled CDA leads sub-quadratic $350$M FineWeb-Edu ($57.32$ perplexity, $58.88$ at $16$K, vs.\ $57.61$ KDA, $57.80$ DeltaProduct-2, $58.16$ GDN), while zero-centered gates ($76.9^\circ$--$114.1^\circ$ median angles) lead sub-quadratic zero-shot Python perplexity at $350$M ($75.75$ vs.\ $123.20$ GDN) and $760$M ($230.82$ vs.\ $230.47$ Transformer++, $260.54$ KDA, $301.17$ GDN, $548.67$ GLA); gate-scaled $7$B--$32.8$B BF16 hybrids reach $20.0$--$21.8\%$ $4$-shot GSM8K ($3.9$--$5.5\times$ GLA).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Suppose a stream first says \emph{$A$ holds red} and later says \emph{$B$ takes the value of $A$}. Only the first statement contains the answer. A recurrent head that reads from fixed addresses must now make \emph{red} readable at $B$. If the directions for $A$ and $B$ are orthogonal, how much of the original signal can one update transfer (Figure~\ref{fig:overview}, left)?
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_whiteboard_sketchnote.pdf}
+  \caption{\textbf{Moving a value without rewriting it.} A bisector projection sends $(1,0)$ to $(1/2,1/2)$, leaving one quarter of the initial squared signal at $B$. The bars show the sharp bound on local orthonormal chains. A quarter-turn reaches $(0,1)$ and also sends $B$ to $-A$. The middle plot shows transverse sensitivity to the previous unit key for $d_k\ge3$. At right, chunk $c$ reads $S_{[c]}$ and emits $S_{[c+1]}$. Pass~C shows the WY readout with $\Lambda_c=\operatorname{Diag}(e^{\psi_c})$. Schur uses equivalent regrouped coefficients. Single-token decode bypasses the chunk passes. The state comparison assumes equal precision.}
+  \label{fig:architecture}
+  \label{fig:overview}
+\end{figure}
+
+\paragraph{One value admits a shortcut.}
+For a symmetric positive-semidefinite (PSD) contraction $T$, the eigenvalues of $T-I/2$ lie in $[-1/2,1/2]$. Thus $|B^\top T A|=|B^\top(T-I/2)A|\le 1/2$ for orthogonal unit addresses. This covers the homogeneous steps of DeltaNet, Longhorn and Gated DeltaNet (GDN) in their PSD ranges \citep{schlag2021linear,yang2024parallelizing,liu2024longhorn,yang2024gateddeltanet}. Allowing a negative eigenvalue changes the answer. Reflection across the bisector maps $A$ to $B$ exactly \citep{grazzi2024unlocking,siems2025deltaproduct}.
+
+\paragraph{Two values reveal direction.}
+Now require $A\mapsto B$ and $B\mapsto -A$ simultaneously. Symmetry forces the two cross-coefficients to agree, while the task requires opposite signs. For independent centered payloads of unit expected energy, every symmetric step incurs normalized mean squared error at least one. Among contractions, exact success forces a quarter-turn on this plane (Section~\ref{sec:thm1}). This is the sense in which rotation is necessary. Two reflections can realize the same action. The result concerns a fixed linear action on old memory, with no payload-dependent side channel. We impose additional locality conditions only for the multi-hop decay law. Learned query changes, extra updates and value rewrites can change these conclusions.
+
+\paragraph{Where the rotation acts.}
+Dense attention retains token-level keys and values \citep{dao2022flashattention,kwon2023pagedattention,shah2024flashattention3}. Recurrent heads compress the history into a matrix $S_t\in\mathbb R^{d_k\times d_v}$ \citep{gu2021s4,orvieto2023lru,dao2024transformers,yang2024gated,peng2025rwkv7,kimi2025kda}. Positional RoPE transforms queries and keys before access \citep{su2024roformer}. It can change their alignment, but a fixed positional map still admits worst-case orthogonal chains (Proposition~\ref{prop:rope-invariance}). Input-dependent phases \citep{movahedi2025selectiverope}, signed channel gates \citep{siems2026complexkda} and products of reflections \citep{siems2025deltaproduct} offer other ways to modify transport. Our design rotates the existing matrix in a plane selected by the previous and current keys.
+
+\paragraph{Structural drawbacks across prior linear attention families.}
+Grouping recurrent fast-weight layers (constant-size state per head) by how one token step transforms old memory $S_{t-1}$ exposes a structural trade-off across five existing classes (Table~\ref{tab:quotient}; derivations in Appendix~\ref{app:table1-derivations} and Appendix~\ref{app:related}):
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Class~I (Commutative diagonal decay --- \texttt{Additive LA}, \texttt{RetNet}, \texttt{Mamba-2}, \texttt{GLA}, \texttt{HGRN2}):} Scaling fixed coordinates independently ($T_t = \gamma_t I$ or $\operatorname{Diag}(g_t)$ with $g_{t,i}\in[0,1]$) gives zero transfer on coordinate-address chains ($\eta_h = 0$ on coordinate axes; $\eta_h \le 4^{-h}$ on general local orthonormal chains) and swap error $\mathcal{L}_{\mathrm{swap}} \ge 1$.
+  \item \textbf{Class~II (Contractive symmetric rank-$1$ $\mathrm{PSD}$ delta rules --- \texttt{DeltaNet}, \texttt{Longhorn}, \texttt{TTT-Linear}, \texttt{GDN}):} Symmetric $\mathrm{PSD}$ projections lose at least three quarters of squared signal energy per local orthogonal hop ($\eta_h \le 4^{-h}$ and dual-noise readout $\mathrm{SNR} = \Theta(4^{-h})$), fail two-value oriented swaps ($\mathcal{L}_{\mathrm{swap}} \ge 1$), and drop rank ($\det(I - \hat{k}_t\hat{k}_t^\top) = 0$) at full stale erasure $\beta_t = 1$.
+  \item \textbf{Class~III (Single reflections and axis-tied signed gates --- \texttt{Householder-Delta} $\beta_t \in (1,2]$, real signed \texttt{Complex KDA}):} A single reflection ($\beta_t > 1$, $\det < 0$) transfers \emph{one} ray ($\eta_1 = 1$ at $\beta_t=2$) yet remains symmetric, incurring $\mathcal{L}_{\mathrm{swap}} \ge 1$ on every two-slot oriented exchange. Combining a fixed coordinate sign flip with one delta reflection succeeds on coordinate planes but breaks orthogonal basis invariance on general content-selected planes.
+  \item \textbf{Class~IV (Nonsymmetric rank-$1$ updates on positive decay and second-order covariance states --- positive-gate \texttt{KDA}, \texttt{RWKV-7}, \texttt{GDN-2}, \texttt{MesaNet/RLS}):} Modifying positive diagonal decay $0 \preceq D \preceq I$ by any rank-$1$ term ($T_t = FD = D - \beta_t\hat{k}_t\hat{k}_t^\top D$ in positive-gate \texttt{KDA}, or $D + u_t v_t^\top$ in \texttt{RWKV-7}) cancels at most one singular value of $D - J$, leaving $\mathcal{L}_{\mathrm{swap}} \ge (3 - \sqrt{5})/4$ ($\ge 1$ when $D = I$, and $\eta_h \le 4^{-h}$ on coordinate addresses for positive-gate \texttt{KDA}), whereas \texttt{MesaNet/RLS} doubles matrix state storage and decode memory traffic ($4d_h^2$ $\mathrm{BF16}$ bytes per head) to maintain an auxiliary covariance matrix $H_t$.
+  \item \textbf{Class~V (Multi-factor intra-token reflection products --- \texttt{DeltaProduct-2}):} Composing two generalized Householder factors within one token can generate a planar rotation ($\mathcal{L}_{\mathrm{swap}} = 0$ attainable), but projects extra keys/values, increases per-token state-update arithmetic from $6d_h^2$ to $10d_h^2$ FLOPs, and entangles reflection with erasure across two sequential rank-$1$ updates.
+\end{itemize}
+
+\paragraph{Geometric motivation from Arithmetic Tensor Geometry.}
+Four structural analogies from OpenAI's arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} motivate our questions and operator design, while our damped residual, Schur solver, and every theorem proved below are self-contained real-matrix constructions (developed in Section~\ref{sec:atg-bridge} and Table~\ref{tab:atg-bridge}). First, \emph{Arithmetic Tensor Geometry} \citep{openai2026atg1} shows that full pairwise matrix flattening rank (`cut-rank`) does not guarantee multi-terminal shared-index capacity; analogously, in recurrent memory, storing a full-rank $d_k \times d_v$ matrix still suffers $4^{-h}$ multi-hop decay under local symmetric projections unless old key fibers are transported directionally onto new ones (Theorem~\ref{thm:multihop}). Second, \emph{Adelic Comparison for Tensors and Hodge Filtrations} \citep{openai2026atg2} introduces an oriented energy-plus-skew functional ($J = \mathcal{E} + \beta$) and \emph{Monodromy and Algebraic Relations Among Periods} \citep{openai2026atg3} tracks directional parallel-transport monodromy; motivated by this split, we pair symmetric key-value regression with a skew-symmetric two-key generator at the state midpoint to obtain a three-scalar Cayley update that factors into one tilted delta step followed by an $\mathrm{SO}(d_k)$ rotation (Theorem~\ref{thm:fcm}). Third, \citet[Theorem~2.1]{openai2026atg1} proves a two-error rank lower bound on finite grids $2^{-b}\mathbb{Z}$, while \citet{openai2026atg2,openai2026atg3} separate active and dormant Fitting scales across dyadic digit bands; in two-key recurrent heads, naive plane normalization exhibits a $(\sin\theta_t)^{-1}$ transverse derivative pole as $\theta_t \to 0$ (Theorem~\ref{thm:collinear}), motivating our damped residual denominator $\tau_{\mathrm{def}}(b) = 2^{-b/2}$ to cap normalized-key Jacobians at $\tau^{-1}$. Fourth, inspired by overlapping window generators \citep[Section~12]{openai2026atg3}, observing that $C$ consecutive causal two-key planes touch at most $C + 1$ keys lets us design a scalar-scan elimination that halves the chunkwise triangular solve from $2C$ to $C$ rows (Theorem~\ref{thm:complexity}).
+
+\paragraph{From an operator to a test.}
+Cayley Delta Attention (CDA) uses three scalar gates and caches one key per head. We damp the previous key's perpendicular residual to bound plane sensitivity near collinearity. The update factors exactly into a tilted delta step followed by a rotation (Theorem~\ref{thm:fcm}). This gives two tests. First, keep the delta step and the new write fixed and change only the rotation of old memory. Second, reuse the same key in adjacent steps and eliminate one coefficient per token from the chunk solve (Theorem~\ref{thm:complexity}). Section~\ref{sec:experiments} reports the resulting changes in accuracy and throughput.
+
+\paragraph{Does the behavior transfer?}
+The controlled task provides explicit source and destination tokens and withholds the payload on each link. Ordinary text provides neither guarantee. We therefore measure language modeling, head angles and text-based tracking separately. We also convert hybrid models with sparse full-attention layers \citep{lieber2024jamba,glorioso2024zamba,ren2024samba,minimax2025minimax01,qwen2025qwen3next,kimi2025kda}. The conversion results separate the cost of keeping state from the harder question of preserving behavior.
+
+\paragraph{Summary of contributions.}
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Local transfer and quantitative quarter-turn necessity (Section~\ref{sec:pathology}):} We prove tight single- and multi-hop $\mathrm{PSD}$ transfer bounds ($4^{-h}$ at zero skew), a closed-form dual-noise readout $\mathrm{SNR}$ optimum, and a sharp swap bound $\max\{\|TU-UJ\|_F^2,\|T^\top U-UJ^\top\|_F^2\}\le 4\sqrt{\mathcal L_{\mathrm{swap}}}$ forcing a quarter-turn at zero swap error (Theorem~\ref{thm:multihop}), alongside the undamped $(\sin\theta_t)^{-1}$ Jacobian pole (Theorem~\ref{thm:collinear}).
+  \item \textbf{Damped midpoint recurrence and Exact Rotation--Delta Factorization (Section~\ref{sec:method}):} With three scalars and one cached key per head, CDA admits a division-free rank-$2$ closed form, factors as $Q_t = R_t(I - b_t n_{-,t} n_{-,t}^\top)$ with $R_t \in \mathrm{SO}(d_k)$, satisfies an exact Frobenius state-energy balance, and caps normalized single- and two-key tangent Jacobians at $\tau^{-1}$ and $\sqrt{2}/\tau$ (Theorem~\ref{thm:fcm}, Proposition~\ref{prop:degeneration}).
+  \item \textbf{Shared $(C+1)$-key basis and $C\times C$ Schur chunk elimination (Section~\ref{sec:hardware}):} Exploiting adjacent key overlap keeps cross-chunk state products at $(6+4/C)d_k d_v$ FLOPs/token and eliminates current-key coefficients via a scalar scan to halve the triangular solve from $2C$ to $C$ rows ($8\times$ fewer triangular-inversion GEMM FLOPs; Theorem~\ref{thm:complexity}, Algorithm~\ref{alg:fcm}).
+  \item \textbf{Matched causal interventions, $128\text{K}$ $\mathrm{H100}$ scaling, and language-model boundaries (Sections~\ref{sec:experiments}--\ref{sec:boundaries}):} Across SHA256-matched eight-arm pointer transport and frozen rotation-factor replay ($79.3\% \to 8.2\%$ vs.\ $99.9\%$), $128\text{K}$-token macro-chunk-checkpointed Schur operator benchmarks ($19.47\text{ GiB}$ peak HBM at $32\text{B}$ layer width) and $1{,}024$-step $\mathrm{H100}$ Triton decode ($87.3$--$94.3\%$ of GDN), matched $125\text{M}$--$760\text{M}$ $\mathrm{H100}$ pretraining (\texttt{CDA-muP} reaching $57.32$ FineWeb-Edu and $58.88$ $16\text{K}$ perplexity at $350\text{M}$ and $85.89/89.66$ vs.\ $90.57/169.76$ Transformer++ at $760\text{M}$; \texttt{CDA-Sel} reaching $76.90^\circ$--$114.07^\circ$ median head angles and leading sub-quadratic zero-shot Python code perplexity at both $350\text{M}$ [$75.75$ vs.\ $123.20$ GDN, $226.59$ DeltaProduct-2] and $760\text{M}$ [$230.82$ vs.\ $260.54$ KDA, $301.17$ GDN, $548.67$ GLA, $1047.67$ DeltaProduct-2]), and gate-scaled $7\text{B}$--$32.8\text{B}$ $\mathrm{BF16}$ hybrid conversions reaching $21.1\%$, $21.8\%$, and $20.0\%$ $4$-shot GSM8K ($1{,}319$ items at $7\text{B}/8\text{B}$, $300$ at $32\text{B}$), we separate where state rotation is causally decisive from where multi-hop conversion boundaries remain.
+\end{enumerate}
+
+\section{Unified Fast-Weight Taxonomy, Incremental Fit, and Local Transport Bounds}
+\label{sec:pathology}
+
+\paragraph{Notation and Preliminaries.}
+Think of each column of a head's state matrix $S_t \in \mathbb{R}^{d_k \times d_v}$ as a vector of stored features indexed by key direction: reading with a unit query vector selects the component stored along that direction. We fix three non-overlapping notation rules throughout (four-group master ledger in Table~\ref{tab:master-notation}, Appendix~\ref{app:notation}):
+\begin{itemize}[leftmargin=1.6em,itemsep=2.5pt,topsep=3pt]
+  \item \textbf{Sequence Dimensions and Disjoint Indices:} Sequence length is $N \in \mathbb{N}$ and power-of-two chunk size is $C = 2^\ell$ ($\ell \ge 2$), with chunk count $N_c := \lceil N / C \rceil \in \mathbb{N}$ (when $N$ is not divisible by $C$, tail positions are right-padded with neutral decay $\gamma_t = 1$, zero write $\beta_t = m_t = 0$, and the true final register $\hat{k}_N$ saved before padding). Head key and value widths are $d_k, d_v \in \mathbb{N}$ ($d_h$ when $d_k = d_v$), and model width across $H$ heads is $D := H d_h$. Indices $t \in \{1,\dots,N\}$, $c \in \{0,\dots,N_c-1\}$, and $j \in \{1,\dots,h\}$ denote token steps, chunks, and pointer hops. Locally, $c$ also denotes the third candidate in Proposition~\ref{prop:profiler} and the stacked lag coefficients in Theorem~\ref{thm:complexity}.
+  \item \textbf{Extended Markov State and Piecewise Zero-Safe Unit Keys:} At token $t$, query, key, and value column vectors are $q_t, k_t \in \mathbb{R}^{d_k}$ and $v_t \in \mathbb{R}^{d_v}$ (chunk stacks $Q_c, K_c \in \mathbb{R}^{C \times d_k}$ and $V_c \in \mathbb{R}^{C \times d_v}$). With zero-key threshold $\varepsilon := 10^{-12}$, piecewise unit-normalized keys avoid $0/0$ evaluation via
+  \[
+    \hat{k}_t := \begin{cases} k_t / \|k_t\|_2, & \|k_t\|_2 \ge \varepsilon,\\ 0 \in \mathbb{R}^{d_k}, & \|k_t\|_2 < \varepsilon,\end{cases}
+  \]
+  with default initial state $(S_0, \hat{k}_0) = (0, 0)$ unless conditioned on $(S_{\mathrm{in}}, \hat{k}_{\mathrm{in}})$. Note the distinction between a \emph{zero key} ($\|k_t\|_2 < \varepsilon$, which applies pure decay $S_t = \gamma_t S_{t-1}$ and stores $\hat{k}_t = 0$) and a \emph{padding step} (which leaves $(S_{t-1}, \hat{k}_{t-1})$ unchanged). We write $S_{[c]}$ for the state entering chunk $c$.
+  \item \textbf{Matrix Norms, Orthogonal Groups, and Mantissa Scales:} $\|A\|_{\mathrm{op}} := \sigma_{\max}(A)$ denotes spectral norm and $\|A\|_F := (\sum_{i,l} A_{il}^2)^{1/2}$ denotes Frobenius norm. $\mathrm{O}(d_k) := \{Q \in \mathbb{R}^{d_k\times d_k} : Q^\top Q = I\}$ is the orthogonal group, $\mathrm{SO}(d_k) := \{Q \in \mathrm{O}(d_k) : \det Q = +1\}$ is the special orthogonal (pure rotation) group, and $\mathfrak{so}(d_k) := \{\Omega \in \mathbb{R}^{d_k\times d_k} : \Omega^\top = -\Omega\}$ is the space of skew-symmetric generators. A matrix $M \in \mathbb{R}^{d\times d}$ has positive-semidefinite ($\mathrm{PSD}$) symmetric part when $\operatorname{sym}(M) := \frac{1}{2}(M + M^\top) \succeq 0$. For a floating-point format with $b$ mantissa bits ($b = 7$ in $\mathrm{BF16}$, $b = 3$ in $\mathrm{FP8}$-E4M3, $b = 10$ in $\mathrm{FP16}$), grid spacing just above $1$ is $2^{-b}$.
+\end{itemize}
+
+\subsection{Bare Fast-Weight Recurrence and Closed-Form Incremental Subspace Fit}
+\label{sec:quotient}
+
+\paragraph{Freeze the gates.}
+For a single token update on one head, hold the incoming keys, values, and causal gates fixed. The memory update splits into a linear operator acting on what was already stored in $S_{t-1}$ and a rank-$1$ write supplied by the current token:
+
+\begin{definition}[First-Order Affine Fast-Weight Recurrence]
+  \label{def:quotient}
+  Fix causal side information at step $t$ (current input projections, scalar/diagonal gates, and at most one previous unit-key register $\hat{k}_{t-1} \in \mathbb{R}^{d_k}$, which cannot read historical values $v_{<t}$). Conditioned on these inputs, a \emph{single-write first-order matrix fast-weight head} updates $S_{t-1} \in \mathbb{R}^{d_k \times d_v}$ via
+  \begin{equation}
+    S_t = \mathcal{A}_t(S_{t-1}) + w_t^{\mathrm{write}} v_t^\top, \qquad o_t = S_t^\top q_t, \qquad (S_0, \hat{k}_0) = (S_{\mathrm{in}}, \hat{k}_{\mathrm{in}}),
+    \label{eq:bare_recurrence}
+  \end{equation}
+  where $\mathcal{A}_t: \mathbb{R}^{d_k \times d_v} \to \mathbb{R}^{d_k \times d_v}$ is linear in $S_{t-1}$ and $w_t^{\mathrm{write}} \in \mathbb{R}^{d_k}$ is the write address vector. Throughout our geometric transport analysis, we specialize to heads whose homogeneous update acts on the key dimension by left matrix multiplication, $\mathcal{A}_t(S) = T_t S$ ($T_t \in \mathbb{R}^{d_k \times d_k}$), holding address sequences and gates fixed when varying stored payloads.
+\end{definition}
+
+Table~\ref{tab:quotient} organizes twelve sub-quadratic sequence mechanisms into the five structural classes introduced in Section~\ref{sec:intro}, comparing the homogeneous transition $\mathcal{A}_t(S) = T_t S$, persistent $\mathrm{BF16}$ state bytes per head, rank-$1$ writes per token, and primary local transport drawback (row-by-row derivations in Appendix~\ref{app:table1-derivations}). Class~I recurrences scale coordinates diagonally (\texttt{Additive LA}, \texttt{RetNet}, \texttt{Mamba-2}, \texttt{GLA}, \texttt{HGRN2}). Class~II recurrences apply contractive symmetric rank-$1$ $\mathrm{PSD}$ erasures $I - \beta_t \hat{k}_t \hat{k}_t^\top$ (\texttt{DeltaNet}, \texttt{Longhorn}, \texttt{GDN}). Class~III permits negative eigenvalues via single Householder reflections ($\beta_t \in (1,2]$ \citep{grazzi2024unlocking}) or real signed channel gates (\texttt{Complex KDA} \citep{siems2026complexkda}, which pairs a fixed-axis coordinate reflection with a key reflection). Class~IV covers nonsymmetric rank-$1$ modifications of positive diagonal decay (positive-gate \texttt{KDA} \citep{kimi2025kda}, \texttt{RWKV-7} \citep{peng2025rwkv7}, \texttt{Gated DeltaNet-2} \citep{hatamizadeh2026gdn2}) and covariance-preconditioned \texttt{MesaNet/RLS} \citep{vonoswald2025mesanet}. Class~V (\texttt{DeltaProduct-2} \citep{siems2025deltaproduct}) composes two reflection-capable factors per token using extra key/value projections.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Five-class structural taxonomy of one-step actions on old memory.} The transition sends $S$ to $TS$. Write $d=d_k=d_v\ge2$, $D=\operatorname{Diag}(g)$, $P=\hat k\hat k^\top$ for a unit key and $F=I-\beta P$. Columns report BF16 state bytes per head, rank-one writes per token, and primary structural limitation under Theorem~\ref{thm:multihop} and Appendix~\ref{app:related} (auxiliary convolution caches excluded).}
+  \label{tab:quotient}
+  \scriptsize
+  \setlength{\tabcolsep}{2.0pt}\renewcommand{\arraystretch}{1.15}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lllrl@{}}
+    \toprule
+    Class \& Operator & $T$ & Gate / state & Bytes / W & Primary structural drawback \\
+    \midrule
+    I.\ Additive LA \citep{katharopoulos2020transformers} & $I$ & Unnormalized & $2d^2$ / $1$ & Unbounded $\|S_N\|_{\mathrm{op}}$; $\eta_h{=}0$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    I.\ RetNet / Mamba-2 \citep{sun2023retentive,dao2024transformers} & $\gamma I$ & $0<\gamma\le1$ & $2d^2$ / $1$ & Isotropic fade; $\eta_h{=}0$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    I.\ GLA / HGRN2 \citep{yang2024gated,qin2024hgrn2} & $D$ & $0<g_i\le1$ & $2d^2$ / $1$ & Coord.\ axes $\eta_h{=}0$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    II.\ DeltaNet \citep{schlag2021linear,yang2024parallelizing} & $F$ & $0\le\beta\le1$ & $2d^2$ / $1$ & $\eta_h\le4^{-h}$; $\det{=}0$ at $\beta{=}1$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    II.\ Longhorn \citep{liu2024longhorn} & $I-\frac{\eta kk^\top}{1+\eta\|k\|^2}$ & $\eta\ge0$ & $2d^2$ / $1$ & $\mathrm{PSD}$ contraction; $\eta_h\le4^{-h}$, $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    II.\ Gated DeltaNet \citep{yang2024gateddeltanet} & $\gamma F$ & $0\le\beta\le1$ & $2d^2$ / $1$ & $\eta_h\le4^{-h}$; $\mathrm{SNR}=\Theta(4^{-h})$; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    III.\ Householder \citep{grazzi2024unlocking} & $\gamma F$ & $1<\beta\le2$ & $2d^2$ / $1$ & Symmetric ($\det{<}0$); $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    III.\ Signed KDA \citep{siems2026complexkda} & $FD$ & $g_i\in[-1,1]$ & $2d^2$ / $1$ & Axis-tied sign flip; non-equivariant \\
+    \midrule
+    IV.\ KDA \citep{kimi2025kda} & $FD$ & $g_i,\beta\in(0,1]$ & $2d^2$ / $1$ & Rank-$1$ on $D$; $\mathcal{L}_{\mathrm{swap}}\ge(3{-}\sqrt{5})/4$ \\
+    IV.\ RWKV-7 \citep{peng2025rwkv7} & $D+ab^\top$ & $0\le g_i\le1$ & $2d^2$ / $1$ & Rank-$1$ bound $\mathcal{L}_{\mathrm{swap}}\ge(3{-}\sqrt{5})/4$ \\
+    IV.\ MesaNet / RLS \citep{vonoswald2025mesanet} & $I-H_t^{-1}kk^\top$ & Stores $H_t$ & $4d^2$ / $1$ & $2\times$ state bytes \& I/O; $\mathcal{L}_{\mathrm{swap}}\ge1$ \\
+    \midrule
+    V.\ DeltaProduct-2 \citep{siems2025deltaproduct} & $\gamma F_2 F_1$ & Two keys & $2d^2$ / $\le2$ & Extra K/V proj.; $10d^2$ state FLOPs \\
+    \midrule
+    \textbf{CDA (Ours)} & $\gamma(I{+}G)^{-1}(I{-}G)$ & Stores $\hat k_{t-1}$ & $2d(d{+}1)$ / $1$ & Attains $\eta_h{=}1, \mathcal{L}_{\mathrm{swap}}{=}0$; $6.06d^2$ FLOPs \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\paragraph{What does the third predictor add?}
+Suppose three heads produce different predictions $(g, d, c)$ for the same target $y^\star \in \mathbb{R}^{D_{\mathrm{obs}}}$. We first fit $y^\star$ using the additive head $g$ alone, then ask how much squared error disappears when we also allow the delta head $d$, followed by $\mathrm{CDA}$ $c$. A head receives credit only for the component of its output that earlier heads could not already reproduce (changing addition order can change that credit). On fixed orthonormal addresses $a_0,\ldots,a_h$ with $S_0=a_0v_\star^\top+Z_0$, let $z_j=Z_0^\top a_j$. The additive, difference-bisector and quarter-turn outputs without further writes are $g,d,c$ below. Noise with $\mathbb E[Z_0 Z_0^\top]=\rho I$ gives $\mathbb E\langle z_i,z_j\rangle=\rho\,\mathbf 1[i=j]$. We also require $\mathbb E\langle z_j,v_\star\rangle=0$. The fit uses one real coefficient per head across the population.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{proposition}[Concise Version --- Incremental fit. Full statement and proof in Appendix~\ref{app:proof_profiler}]
+\label{prop:profiler}
+Take $y^\star\ne0$ and $g,d,c$ in a real Hilbert space. Let $\Pi_i$ project orthogonally onto the span $\mathcal U_i$ of the first $i$ predictions in that order. For $y=y^\star/\|y^\star\|$,
+\begin{equation}
+ e(\mathcal U_1):=\|(I-\Pi_1)y\|^2
+ =\underbrace{\|(\Pi_2-\Pi_1)y\|^2}_{G_{d\mid g}}
+ +\underbrace{\|(\Pi_3-\Pi_2)y\|^2}_{G_{c\mid g,d}}
+ +\underbrace{\|(I-\Pi_3)y\|^2}_{e_{\mathrm{res}}}.
+ \label{eq:profiler}
+\end{equation}
+For integers $h\ge1$ take $y^\star=v_\star$ and $v_\star,z_0,\ldots,z_h$ pairwise orthogonal in $L^2$ with squared norms $1,\rho,\ldots,\rho$ ($\rho\ge0$). With $g=z_h$, $c=v_\star+z_0$, $d=2^{-h}(c+\sum_{j=1}^h2^{j-1}z_j)$, one has
+\begin{equation}
+ e(\mathcal U_1)=1,\quad G_{d\mid g}=\frac{1}{1+\rho(4^{h-1}+2)/3},\quad
+ G_{c\mid g,d}=\frac{1}{1+\rho}-G_{d\mid g},\quad e_{\mathrm{res}}=\frac{\rho}{1+\rho}.
+ \label{eq:pop_profiler}
+\end{equation}
+\end{proposition}
+\end{minipage}\par\smallskip
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_bottleneck_profiler.pdf}
+  \caption{\textbf{What a new predictor explains.} (a) Stacked FP64 fits in GLA, GDN, CDA order for $d_k=64$, $K_{\rm dist}=4$. Diamonds mark the population value $e_{\rm res}+G_{d\mid g}$. (b) Initial-only and terminal-only noise each have variance $1/16$ when present. Markers show $2{,}000$-trial estimates under initial noise, with bootstrap $95\%$ intervals for the bisector. The dual-noise optimum uses both sources. (c) Markers minimize the stated proxy at $2^{-b/2}$.}
+  \label{fig:profiler}
+\end{figure}
+
+Evaluating~\eqref{eq:profiler} via $\mathrm{FP64}$ rank-revealing SVD least squares (Table~\ref{tab:app-profiler}, Appendix~\ref{app:results}) gives a finite-sample check of~\eqref{eq:pop_profiler}. In the overwrite control, the two delta candidates use identical zero-rotation updates ($c = d$), verifying $G_{c\mid g,d} = 0$ by construction ($G_{d\mid g} = 0.5353$ at $d_h = 128$). On the $h$-hop pointer channel ($d_k = 64, K_{\mathrm{dist}} = 4$), marginal rotation gain $G_{c\mid g,d}$ closely matches the analytical prediction~\eqref{eq:pop_profiler} ($0.0\%$ at $h=1$, $21.4\%$ empirical vs.\ $21.4\%$ analytical at $h=3$, $52.6\%$ vs.\ $52.0\%$ at $h=4$, and $89.6\%$ vs.\ $89.6\%$ at $h=6$; Shapley average $(G_{c\mid g,d} + G_{c\mid g})/2 = 0.732$ at $h=4$ and $0.918$ at $h=6$).
+
+\subsection{Why Local Symmetric Updates Lose Signal and When Rotation Is Necessary}
+\label{sec:thm1}
+
+\paragraph{Three different tests.}
+Imagine the old address is horizontal and the new address is vertical. A symmetric $\mathrm{PSD}$ contraction can project a horizontal vector onto a $45^\circ$ line, reaching at most halfway up the vertical axis; a quarter-turn reaches the top. Allowing a reflection ($\beta_t = 2$) can move \emph{one} value perfectly, so to separate reflections from rotations we store \emph{two} independent values $(X, Y)$ and prescribe an oriented exchange $(-Y, X)$: a symmetric matrix cannot give the two cross-transfers opposite signs. Finally, shrinking a signal also shrinks noise already stored in $S_0$, whereas noise added at the final readout does not shrink; the distinction determines the optimal projection schedule.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Transfer, swap and SNR. Full statement and proof in Appendix~\ref{app:proof_thm1}]
+\label{thm:multihop}
+Fix orthonormal $a_0,\ldots,a_h\in\mathbb R^{d_k}$ ($h\in\mathbb N$, $h\ge1$), $U_j=[a_{j-1}\ a_j]$, $P_j=\operatorname{im}U_j$, $w=(T_h\cdots T_1)^\top a_h$ and $z(M)=(M_{21}-M_{12})/2$ for $M\in\mathbb R^{2\times2}$.
+\par\noindent\textup{(1)} Suppose each $T_j$ satisfies $\|T_j\|_{\mathrm{op}}\le1$, $\operatorname{sym}T_j\succeq0$ and preserves $P_j$, $P_j^\perp$ and $\operatorname{span}(a_0,\ldots,a_{j-2})$ ($\{0\}$ at $j=1$). For $M_j=U_j^\top T_jU_j$,
+\begin{equation}
+ \eta_h:=|w^\top a_0|^2=\prod_j|(M_j)_{21}|^2
+ \le\prod_j\bigl[1-(1-|z(M_j)|)^2/2\bigr]^2
+ \quad(\le 4^{-h}\ \text{if all }z(M_j)=0).
+ \label{eq:multihop_product}
+\end{equation}
+\noindent\textup{(2)} For fixed $T\in\mathbb R^{d_k\times d_k}$, set $U=U_1$, $M=U^\top T U$, $J=\left(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\right)$. Let $D=[X\ Y]^\top$ have independent centered rows of expected squared norm one, and let $B\in L^2$ be independent of $D$. Then
+\begin{equation}
+ \mathcal L_{\mathrm{swap}}:=\tfrac12\mathbb E\|U^\top(TUD+B)-JD\|_F^2
+ =(1-z(M))^2+\tfrac12\|\operatorname{sym} M\|_F^2+\tfrac12\mathbb E\|U^\top B\|_F^2.
+ \label{eq:oriented_swap}
+\end{equation}
+\noindent\textup{(3)} Read $(a_0V^\top+Z_0)^\top w+\zeta$ with mutually independent centered $V,Z_0,\zeta$ satisfying $\mathbb E\|V\|^2=1$, $\mathbb E Z_0Z_0^\top=\lambda I$, $\mathbb E\|\zeta\|^2=\nu$, $\lambda,\nu>0$. Over fixed $T_j=\gamma_j(I-\beta_j n_j n_j^\top)$ with $\gamma_j,\beta_j\in[0,1]$ and unit $n_j\in P_j$,
+\begin{equation}
+ \mathrm{SNR}_{\operatorname{sym}}^\star(h):=\max\frac{\eta_h}{\lambda\|w\|^2+\nu}
+ =\lambda^{-1}\tanh^2\left(2^{-h}\operatorname{arsinh}\sqrt{\lambda/\nu}\right).
+ \label{eq:dual_noise_snr}
+\end{equation}
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\paragraph{When exact transport forces a rotation.}
+In part~(2), assume also $\|T\|_{\mathrm{op}}\le1$. The identity gives $|1-z(M)|\le\sqrt{\mathcal L_{\mathrm{swap}}}$. As $\langle TU,UJ\rangle_F=2z(M)$ and $\|TU\|_F^2\le2$, expansion of the square, also for the transpose, gives
+\[
+ \max\,\bigl\{\|TU-UJ\|_F^2,\ \|T^\top U-UJ^\top\|_F^2\bigr\}
+ \le 4(1-z(M))\le 4\sqrt{\mathcal L_{\mathrm{swap}}}.
+\]
+At zero error the plane and its orthogonal complement are invariant, and the action on the plane is exactly $J$. The converse holds when $U^\top B=0$ almost surely. The constant and exponent are sharp. In dimension four take $U$ to be the first two coordinate vectors, $B=0$ and $T=\left(\begin{smallmatrix}zJ&-sI_2\\sI_2&-zJ\end{smallmatrix}\right)$ with $0\le z\le1$ and $s=\sqrt{1-z^2}$. Then $T$ is orthogonal, $M=zJ$, and both inequalities are equalities.
+
+
+\begin{remark}[Initial vs.\ Terminal Noise Boundary and Fixed Orthogonal $\mathrm{RoPE}$]
+  \label{rem:multihop}
+  The swap identity gives loss at least one for symmetric $M$ and zero for $M=J$, $B=0$. In part~(3), fixed $45^\circ$ difference bisectors with $\beta_j=\gamma_j=1$ give $4^{-h}/(\lambda D_h+\nu)$, $D_h=\|w\|^2=(1+2\cdot4^{-h})/3$. A sequence of quarter-turns gives $w=a_0$ and SNR $1/(\lambda+\nu)$. For $\lambda,\nu>0$ the optimum in part~(3) is $\Theta(4^{-h})$ at fixed noise levels. At $\lambda>0,\ \nu=0$ its supremum is $1/\lambda$, approached only at vanishing amplitude. A fixed positive amplitude floor instead becomes infeasible once $2^{-h}$ drops below it. Fixed orthogonal query-key pre-rotations retain a worst-case $4^{-h}$ ceiling for $d_k\ge2h+1$ (Proposition~\ref{prop:rope-invariance}).
+\end{remark}
+
+\subsection{Near-Collinear Sensitivity of Undamped Two-Key Plane Selection}
+\label{sec:thm2}
+
+\paragraph{Transverse perturbations.}
+Two nearly aligned or nearly opposite unit keys still span a plane in exact arithmetic, but their perpendicular residual $p_t := \hat{k}_{t-1} - (\hat{k}_t^\top \hat{k}_{t-1})\hat{k}_t$ has length $\|p_t\|_2 = \sin\theta_t \ll 1$. Normalizing $p_t / \|p_t\|_2$ makes the plane direction arbitrarily sensitive to sideways perturbations:
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Undamped plane. Full statement and proof in Appendix~\ref{app:proof_thm2}]
+\label{thm:collinear}
+Take $a=\hat k_t,b=\hat k_{t-1}\in\mathbb S^{d_k-1}$, $d_k\ge3$. For $\theta_t=\arccos(a^\top b)\in(0,\pi)$, set $p_t=(I-aa^\top)b$ and $u_t^{(0)}=p_t/\|p_t\|_2$. For fixed $a$, on $b^\perp$,
+\begin{equation}
+ D_bu_t^{(0)}=\frac{I-aa^\top-u_t^{(0)}(u_t^{(0)})^\top}{\sin\theta_t},
+ \qquad \|D_bu_t^{(0)}\|_{\mathrm{op}}=\frac1{\sin\theta_t}.
+ \label{eq:collinear_pole}
+\end{equation}
+The maximum is attained in every unit direction orthogonal to both keys. It diverges at either collinear limit.
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Local Sensitivity vs.\ End-to-End Training Gradients]
+  \label{rem:collinear}
+For $0<\sin\theta_t<2^{-7}$, the undamped tangent norm exceeds $128$. The post-RoPE Gram estimator fell below this residual threshold in four of eight checkpoints (Table~\ref{tab:app-fleet-audit}). A rounded zero cannot distinguish exact collinearity from a small nonzero angle. Section~\ref{sec:tier2} tests sensitivity to the residual formula and precision settings.
+\end{remark}
+
+\section{Cayley Delta Attention and Shared-Basis Chunk Parallelism}
+\label{sec:method}
+
+\subsection{Conceptual Bridge from Arithmetic Tensor Geometry to Recurrent Fast Weights}
+\label{sec:atg-bridge}
+
+Before writing down the recurrence, we make explicit how four structural ideas from OpenAI's December 2026 arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} motivate the questions in Section~\ref{sec:pathology} and each component of our operator in Sections~\ref{sec:variational}--\ref{sec:hardware}. That trilogy investigates multilinear tensor invariants, oriented energy functionals across binary digit bands, and period monodromy around degenerating fibers. Rather than importing algebraic-geometry machinery as black-box assumptions, we translate four structural phenomena from that program into self-contained real-matrix constructions and elementary linear-algebra theorems for recurrent sequence heads (Table~\ref{tab:atg-bridge}):
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2.5pt]
+  \item \textbf{Pairwise Cut-Rank Blindness vs.\ Multi-Hop Shared Bindings \citep{openai2026atg1}:} In \emph{Arithmetic Tensor Geometry}, two $k$-terminal tensors---for instance, a pairwise wire tensor built from $2\times 2$ matrix blocks and a three-terminal shared-index diagonal tensor $D_S(d) = \sum_{i=1}^d e_i^{\otimes 3}$---can share maximal bipartite matrix flattening rank $d$ across every two-way cut while differing substantially in multi-terminal shared-binding capacity. An analogous gap separates matrix rank from multi-hop transport in fast-weight memory: storing a full-rank state $S_t \in \mathbb{R}^{d_k \times d_v}$ gives maximal two-way flattening rank $d_k$ across any single past-write/future-query boundary, yet Theorem~\ref{thm:multihop}(1) and~(3) show that every chain of local symmetric $\mathrm{PSD}$ contractions (\texttt{DeltaNet}, \texttt{Longhorn}, \texttt{GDN}) loses at least three quarters of squared target energy per orthogonal hop ($\eta_h \le 4^{-h}$ and dual-noise readout $\mathrm{SNR} = \Theta(4^{-h})$) because symmetric projections dissipate half the amplitude at each $90^\circ$ address turn.
+  \item \textbf{Oriented Functional ($J = \mathcal{E} + \beta$) and Fiber Parallel-Transport Monodromy \citep{openai2026atg2,openai2026atg3}:} \emph{Adelic Comparison for Tensors and Hodge Filtrations} augments a symmetric energy functional $\mathcal{E}$ with an orientation-odd skew term $\beta$, while \emph{Monodromy and Algebraic Relations Among Periods} studies directional parallel transport around changing fibers. Theorem~\ref{thm:multihop}(2) and Appendix~\ref{app:related} prove that every symmetric projection, single Householder reflection, or rank-$1$ perturbation of positive diagonal decay incurs nonzero error on the two-value oriented exchange ($\mathcal{L}_{\mathrm{swap}} \ge (3-\sqrt{5})/4$ or $\ge 1$), and that $\mathcal{L}_{\mathrm{swap}} = 0$ under $\|T\|_{\mathrm{op}}\le 1$ forces an exact quarter-turn $J$ on the address plane. Motivated by pairing $\mathcal{E}$ with $\beta$, we couple symmetric key-value regression $\frac{1}{2}\|\bar{S}_t^\top \hat{k}_t - v_t\|_2^2$ with the skew-symmetric two-key plane generator $\Omega_t := \hat{k}_t u_t^\top - u_t \hat{k}_t^\top \in \mathfrak{so}(d_k)$ at the Crank--Nicolson midpoint $\bar{S}_t := \frac{1}{2}(S_t + \gamma_t S_{t-1})$, yielding a three-scalar Cayley transition that factors into one tilted rank-$1$ delta step followed by an exact $\mathrm{SO}(d_k)$ rotation $R_t$ (Theorem~\ref{thm:fcm}(2)).
+  \item \textbf{Two-Error Dyadic Grid Bounds and Fitting Active/Dormant Scale Splitting \citep{openai2026atg1,openai2026atg2,openai2026atg3}:} Over a $b$-bit dyadic grid $2^{-b}\mathbb{Z}$, \citet[Theorem~2.1]{openai2026atg1} proves a rank lower bound for two-error decompositions $Y = Z + G + E$, while \citet[Section~9]{openai2026atg3} and \citet[Section~E]{openai2026atg2} separate active and dormant Fitting scales across binary digit bands so sub-threshold modes do not destabilize coarse invariants. In two-key recurrent heads, Theorem~\ref{thm:collinear} shows that undamped Gram--Schmidt plane normalization has transverse derivative norm $(\sin\theta_t)^{-1}$, exceeding $2^b = 128$ in $\mathrm{BF16}$ ($b=7$) whenever $0 < \sin\theta_t < 2^{-7}$. Placing a positive scale $\tau_{\mathrm{def}}(b) = 2^{-b/2}$ inside the residual denominator~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau} smoothly tapers near-collinear key pairs into the dormant pure-delta regime ($u_t \to 0$) while capping single- and two-key normalized tangent Jacobians at $\tau^{-1} \approx 11.31$ and $\sqrt{2}/\tau = 16.00$ across the product of unit spheres (Theorem~\ref{thm:fcm}(4)).
+  \item \textbf{Overlapping Window Generators and Shared-Basis $C\times C$ Schur Elimination \citep{openai2026atg3}:} Just as overlapping window generators share boundary modes across adjacent intervals \citep[Section~12]{openai2026atg3}, consecutive causal two-key steps $(\hat{k}_{t-1}, \hat{k}_t)$ and $(\hat{k}_t, \hat{k}_{t+1})$ share the unit key $\hat{k}_t$. Across a chunk of $C$ tokens, all $C$ rank-$2$ updates ($2C$ rank-$1$ factors) therefore lie inside a shared $(C+1)$-key basis $\widetilde{K}_c$. Exploiting this overlap keeps cross-chunk state products at $(6 + 4/C)d_k d_v$ FLOPs/token and eliminates current-key rows via a parallel scalar affine scan before triangular inversion, reducing triangular-inversion GEMM FLOPs by $8\times$ from $(2C)\times(2C)$ to $C\times C$ (Theorem~\ref{thm:complexity}).
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Conceptual bridge from Arithmetic Tensor Geometry \citep{openai2026atg1,openai2026atg2,openai2026atg3} to Cayley Delta Attention.} Every statement in the right column is proved directly in Appendix~\ref{app:proofs} using elementary real linear algebra.}
+  \label{tab:atg-bridge}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.55cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{5.50cm}}
+    \toprule
+    Arithmetic tensor geometry concept & Fast-weight failure mode in prior linear attention & Self-contained $\mathrm{CDA}$ mechanism \& matrix theorem \\
+    \midrule
+    Pairwise flattening cut-rank blindness vs.\ multi-terminal shared diagonal bindings \citep{openai2026atg1} & Full-rank $d_k\times d_v$ state updated by local symmetric $\mathrm{PSD}$ contractions loses pointer energy at $4^{-h}$ ($\mathrm{SNR}=\Theta(4^{-h})$) & Local $\mathrm{PSD}$ product bound, closed-form dual-noise $\tanh^2$ $\mathrm{SNR}$, and quarter-turn necessity $\le 4\sqrt{\mathcal{L}_{\mathrm{swap}}}$ (Theorem~\ref{thm:multihop}) \\
+    \addlinespace[2.5pt]
+    Oriented functional $J = \mathcal{E} + \beta$ and fiber parallel-transport monodromy \citep{openai2026atg2,openai2026atg3} & Symmetric projections, single Householder reflections, and rank-$1$ perturbations fail two-slot oriented swaps ($\mathcal{L}_{\mathrm{swap}} \ge \frac{3-\sqrt{5}}{4}$ or $\ge 1$) & Three-scalar midpoint Cayley update~\eqref{eq:midpoint_law} and Exact Rotation--Delta Factorization $Q_t = R_t(I - b_t n_{-,t}n_{-,t}^\top)$ with $R_t \in \mathrm{SO}(d_k)$ (Theorem~\ref{thm:fcm}(1)--(3)) \\
+    \addlinespace[2.5pt]
+    Two-error finite-grid rank bounds on $2^{-b}\mathbb{Z}$ and Fitting active/dormant scale split \citep{openai2026atg1,openai2026atg2,openai2026atg3} & Undamped two-key Gram--Schmidt plane has $(\sin\theta_t)^{-1}$ transverse Jacobian pole under near-collinear bursts ($\theta_t \to 0$) & Pole theorem (Theorem~\ref{thm:collinear}), CDA damped residual $u_t$ at $\tau_{\mathrm{def}}(b)=2^{-b/2}$~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau}, and $\tau^{-1},\sqrt{2}/\tau$ sphere Jacobian caps (Theorem~\ref{thm:fcm}(4)) \\
+    \addlinespace[2.5pt]
+    Overlapping window generators across adjacent intervals \citep{openai2026atg3} & Naive rank-$2$ chunkwise WY requires $2C$ independent basis vectors and $(2C)\times(2C)$ triangular inversion & CDA shared $(C+1)$-key basis $\widetilde{K}_c$ ($(6+4/C)d_k d_v$ state FLOPs) and scalar-scan $C\times C$ Schur elimination~\eqref{eq:schur_1c} (Theorem~\ref{thm:complexity}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Damped Plane Construction and Three-Scalar Midpoint Cayley Update}
+\label{sec:variational}
+
+\paragraph{Damping the two-key residual.}
+Guided by principles~2 and~3 in Table~\ref{tab:atg-bridge}, we place a positive floor $\tau > 0$ inside the perpendicular-residual denominator so that an unreliable near-collinear residual contributes proportionally less to plane rotation, and the active subspace $\operatorname{span}(\hat k_t,u_t)$ has dimension at most two:
+\begin{equation}
+  \rho_t := \hat{k}_t^\top \hat{k}_{t-1}, \quad
+  p_t := \hat{k}_{t-1} - \rho_t \hat{k}_t, \quad
+  u_t := \mathbf{1}_{\mathrm{pair},t}\,\frac{p_t}{\sqrt{\tau^2 + \|p_t\|_2^2}}, \quad
+  s_t^2 := \|u_t\|_2^2 \in [0, 1),
+  \label{eq:fitting_u}
+\end{equation}
+where $\mathbf{1}_{\mathrm{pair},t} := \mathbf{1}[\|\hat{k}_t\|_2 > 0 \wedge \|\hat{k}_{t-1}\|_2 > 0]$ masks step $1$ under the default initialization $\hat{k}_0=0$ and any step involving an invalid key, giving $s_t^2 = \mathbf{1}_{\mathrm{pair},t}\,\|p_t\|_2^2 / (\tau^2 + \|p_t\|_2^2)$. By construction, $\hat{k}_t^\top u_t = 0$ everywhere, $\|u_t\|_2 \approx 1$ when $\|p_t\|_2 \gg \tau$, and $u_t \to 0$ smoothly as $\|p_t\|_2 \to 0$.
+
+To combine key-value writing with $2\text{D}$ plane rotation without trigonometric calls or matrix factorizations \citep{lezcano2019cheap}, form the midpoint $\bar{S}_t := \frac{1}{2}(S_t + \gamma_t S_{t-1})$ and skew-symmetric plane generator $\Omega_t := \hat{k}_t u_t^\top - u_t \hat{k}_t^\top \in \mathfrak{so}(d_k)$, and solve the midpoint linear matrix equation with an energy-neutral skew term, since $\langle\Omega_t\bar S_t,\bar S_t\rangle_F=0$.
+\begin{equation}
+  \lambda_t \bigl(S_t - \gamma_t S_{t-1}\bigr) = -\alpha_t \hat{k}_t\bigl(\bar{S}_t^\top \hat{k}_t - v_t\bigr)^\top - \omega_t \Omega_t \bar{S}_t
+  \;\Longleftrightarrow\;
+  (I + G_t) S_t = (I - G_t)\gamma_t S_{t-1} + 2 r_t \hat{k}_t v_t^\top,
+  \label{eq:midpoint_law}
+\end{equation}
+where $\lambda_t > 0, \alpha_t \ge 0, \omega_t \in \mathbb{R}$, and $G_t := r_t \hat{k}_t \hat{k}_t^\top + m_t(\hat{k}_t u_t^\top - u_t \hat{k}_t^\top)$ is governed by \textbf{three scalars per head and step}:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item $\gamma_t \in (0, 1]$: \textbf{scalar memory retention gate} fading old state;
+  \item $r_t := \frac{\alpha_t}{2\lambda_t} \ge 0$: \textbf{delta write/erasure rate}, parameterized via $\beta_t \in [0, 2)$ as $r_t = \frac{\beta_t}{2 - \beta_t}$ ($\beta_t = \frac{2r_t}{1+r_t}$);
+  \item $m_t := \frac{\omega_t}{2\lambda_t} \in \mathbb{R}$: \textbf{signed plane-rotation rate} choosing how far and which way to turn in $\operatorname{span}(\hat{k}_t, u_t)$.
+\end{itemize}
+Because $w^\top(I + G_t)w = \|w\|_2^2 + r_t(\hat{k}_t^\top w)^2 \ge \|w\|_2^2$ for all $w \in \mathbb{R}^{d_k}$, $I + G_t$ is invertible everywhere. We call~\eqref{eq:fitting_u}--\eqref{eq:midpoint_law} \textbf{Cayley Delta Attention} ($\mathrm{CDA}$).
+
+\paragraph{Choosing the Damping Scale $\tau$.}
+A larger $\tau$ limits normalized-key Jacobian sensitivity ($\le \tau^{-1}$), whereas a smaller $\tau$ keeps $\|u_t\|_2 = \delta_\perp / \sqrt{\tau^2 + \delta_\perp^2}$ closer to $1$ on informative key pairs of residual length $\delta_\perp := \|p_t\|_2$. Minimizing the analytical proxy $\mathcal{R}_b(\tau) := 2^{-b}/\tau + \tau$ yields our default scale
+\begin{equation}
+  \tau_{\mathrm{def}}(b) := \arg\min_{\tau > 0}\left(\frac{2^{-b}}{\tau} + \tau\right) = 2^{-b/2}
+  \quad\bigl(\mathrm{BF16}: 2^{-3.5} \approx 0.0884,\ \mathrm{FP8}: 2^{-1.5} \approx 0.3536\bigr).
+  \label{eq:minimax_tau}
+\end{equation}
+For $d_k\ge2$, fix $L>0$, $\delta\in(0,1)$ and $0<\delta_0\le1$. Require both single-key tangent Jacobians to have norm at most $L$ over \emph{all} unit pairs, and $1-\|u_t\|_2\le\delta$ only for $\delta_\perp\ge\delta_0$. The exact feasibility window is $1/L\le\tau\le\delta_0\sqrt{(1-\delta)^{-2}-1}$. The derivative reaches $1/\tau$ at coincidence and the largest allowed length loss occurs at $\delta_\perp=\delta_0$. At $\tau=2^{-3.5}$ and $\delta_0=0.28$, that loss is below $5\%$.
+
+\subsection{Closed Form, Exact Rotation--Delta Factorization, and Frobenius Energy Identity}
+\label{sec:thm3}
+
+\paragraph{Which address is updated?}
+After scalar decay the correction lies in the span of at most two directions, the current key $\hat{k}_t$ and the orthogonalized previous-key residual $u_t$. Solving for these two directions gives a direct geometric decomposition: $\mathrm{CDA}$ first performs a standard rank-$1$ delta update along a unit address $n_{-,t}$ tilted by $-m_t u_t$ with effective step size $b_t = \frac{2r_t}{\Delta_t} \in [0, 2)$, and then applies an exact $\mathrm{SO}(d_k)$ plane rotation $R_t$ turning $n_{-,t}$ onto $n_{+,t}$.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- CDA structure. Full statement and proof in Appendix~\ref{app:proof_thm3}]
+\label{thm:fcm}
+Use \eqref{eq:fitting_u}--\eqref{eq:midpoint_law} with $d_k\ge2$, $\tau>0$, $0<\gamma_t\le1$, $r_t\ge0$, $m_t\in\mathbb R$ and unit or zero keys. Set $r_t=m_t=0$ for $\hat k_t=0$. Write $x_t=m_t\|u_t\|_2$, $\ell_t=\sqrt{1+x_t^2}$, $\Delta_t=\ell_t^2+r_t$, $b_t=2r_t/\Delta_t$.
+\par\noindent\textup{(1)} With $E_t=[\hat k_t\ u_t]$ and $A_t=\frac2{\Delta_t}\left(\begin{smallmatrix}r_t+x_t^2&m_t\\-m_t&m_t^2\end{smallmatrix}\right)$, set $[w_{t,1}\ w_{t,2}]=E_t A_t^\top$. Then
+\begin{equation}
+ S_t=\gamma_t Q_tS_{t-1}+b_t(\hat k_t+m_tu_t)v_t^\top,\quad
+ Q_t=(I+G_t)^{-1}(I-G_t)=I-E_t A_t E_t^\top.
+ \label{eq:fcm_closed}
+\end{equation}
+\noindent\textup{(2)} Put $n_{\pm,t}=(\hat k_t\pm m_t u_t)/\ell_t$ and $R_t=(I+m_t\Omega_t)^{-1}(I-m_t\Omega_t)$. Then
+\begin{gather}
+ Q_t=R_t(I-b_t n_{-,t}n_{-,t}^\top),\qquad R_t\in\mathrm{SO}(d_k),\quad R_t n_{-,t}=n_{+,t},\quad \|Q_t\|_{\mathrm{op}}=1,
+ \label{eq:polar_factorization}\\
+ \|S_t\|_F^2-\gamma_t^2\|S_{t-1}\|_F^2=r_t\|v_t\|_2^2-4r_t\|\bar S_t^\top\hat k_t-v_t/2\|_2^2.
+ \label{eq:energy_identity}
+\end{gather}
+\noindent\textup{(3)} For two unit keys with $\rho_t>-1$, taking $(\gamma_t,r_t,m_t)=(1,0,-\sqrt{\tau^2+1-\rho_t^2}/(1+\rho_t))$ gives $Q_t\hat k_{t-1}=\hat k_t$.
+\textup{(4)} On the product of unit spheres the single and joint tangent derivatives of $u_t$ have operator norms at most $1/\tau$ and $\sqrt{2}/\tau$, respectively.
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Rotation-Factor Replay and Single-Step Quarter-Turn Gate Threshold]
+  \label{rem:fcm}
+  Combining~\eqref{eq:fcm_closed} and~\eqref{eq:polar_factorization} gives $S_t=R_t[\gamma_t(I-b_t n_{-,t}n_{-,t}^\top)S_{t-1}+b_t n_{-,t}(\ell_t v_t)^\top]$. Replay replaces $R_t$ by $I$ or $R_t^\top$ only on the old-state term, fixing the tilted delta step and the post-rotation write. For orthogonal unit keys, $r_t=0$, $\gamma_t=1$, exact forward transfer requires $m_t=-\sqrt{1+\tau^2}$. Thus $m_t=c_{\max}g_{\mathrm{rot}}\tanh(s)$ with finite $s$ and $c_{\max}>0$ can realize that turn only if $c_{\max}|g_{\mathrm{rot}}|>\sqrt{1+\tau^2}$.
+\end{remark}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{proposition}[Concise Version --- Baseline limits. Full statement and proof in Appendix~\ref{app:proof_prop1}]
+\label{prop:degeneration}
+Fix $N\ge1$, $\varepsilon>0$, $\tau>0$ and $(q_t,k_t,v_t,\gamma_t,\omega_t)_{t=1}^N$ with $0<\gamma_t\le1$, $\omega_t\in\mathbb R$, $\kappa_t=\|k_t\|_2\notin(0,\varepsilon)$. Use the exact gates of \eqref{eq:midpoint_law}, zeroing $r_t,m_t$ at $\kappa_t=0$.
+\textup{(i)} For $m_t=0$ and $r_t\ge0$, the step is Gated DeltaNet with $\beta_t=2r_t/(1+r_t)$,
+\[
+ S_t=\gamma_t S_{t-1}+\beta_t\hat k_t(v_t-\gamma_t S_{t-1}^\top\hat k_t)^\top .
+\]
+For Longhorn take $\gamma_t=1$, $r_t=\eta_t\kappa_t^2/(2+\eta_t\kappa_t^2)$, $\eta_t\ge0$, and replace $v_t$ by $v_t/\kappa_t$ for $\kappa_t>0$ (identity at zero).
+\textup{(ii)} For $S_0=L_0=0$, $L_t=\gamma_tL_{t-1}+k_tv_t^\top$, and $(r_t,m_t)=(\kappa_t,\omega_t)/(2\lambda)$ on nonzero keys, $\max_{t\le N}\|\lambda S_t^\top q_t-L_t^\top q_t\|_2=O_N(\lambda^{-1})$ as $\lambda\to\infty$.
+\end{proposition}
+\end{minipage}\par\smallskip
+
+\subsection{Shared-Basis \texorpdfstring{$(2C)\times(2C)$ and $C\times C$}{(2C)x(2C) and CxC} Schur Chunk Solvers and GPU Kernels}
+\label{sec:hardware}
+
+\paragraph{Two uses of one repeated key.}
+At step $1$, the active plane uses keys $0$ and $1$; at step $2$, key $1$ is reused with key $2$. After $C$ steps, the chunk has used at most $C + 1$ keys $\widetilde{K}_c := [\hat{k}_{c,0}; \dots; \hat{k}_{c,C}] \in \mathbb{R}^{(C+1)\times d_k}$ ($t \in \{1,\dots,C\}$). We exploit this overlap twice: first to project incoming state $S_{[c]}$ onto $\widetilde{K}_c$ once ($P_c = \widetilde{K}_c S_{[c]}$), and second to eliminate the active current-key coefficients $a_t$ via a two-term scalar scan before the triangular solve, leaving a single $C\times C$ unit lower-triangular system for the finished lag-key coefficients $c_t$. The three state products $\widetilde K_c S_{[c]}$, $\widetilde K_c^\top(\cdot)$ and $Q_c S_{[c]}$ cost $(6+4/C)d_kd_v$ GEMM FLOPs per token in either solver. Appendix~\ref{app:proof_thm4} gives the coefficients.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Chunk solvers. Full statement and proof in Appendix~\ref{app:proof_thm4}]
+\label{thm:complexity}
+Fix $C=2^\ell$ steps of~\eqref{eq:fcm_closed} in real arithmetic ($\ell\ge2$ integral, $d_k\ge2$, $\tau>0$, $0<\gamma_t\le1$, $r_t\ge0$, $m_t\in\mathbb R$). All keys including the boundary are unit or zero, with $r_t=m_t=0$ at zero current keys. Both solves are exact.
+\par\noindent\textup{(1)} Stacking coefficients on $(\hat k_t,u_t)$ yields a block lower triangular system of order $2C$ with $I_2$ diagonal blocks.
+\par\noindent\textup{(2)} Regroup by key into lag and current rows $c,a\in\mathbb R^{C\times d_v}$ satisfying $c=F_{\mathrm{lag}}+L_fc+B_{\mathrm{sub}}a$ and $a=G_{\mathrm{act}}+L_gc+A_{\mathrm{sub}}a$. Here $L_f$ is strictly lower triangular, $L_g$ lower triangular, and $A_{\mathrm{sub}},B_{\mathrm{sub}}$ supported on the first subdiagonal. Hence $H_{\mathrm{scan}}=(I-A_{\mathrm{sub}})^{-1}$ acts by a scalar affine scan and
+\begin{equation}
+ (I-L_f-B_{\mathrm{sub}}H_{\mathrm{scan}}L_g)c=F_{\mathrm{lag}}+B_{\mathrm{sub}}H_{\mathrm{scan}}G_{\mathrm{act}},
+ \qquad a=H_{\mathrm{scan}}(G_{\mathrm{act}}+L_gc).
+ \label{eq:schur_1c}
+\end{equation}
+The $C$-row system is unit lower triangular. Dense block doubling from analytic tiles of orders $4$ and $2$ costs $\tfrac{16}3(C^2-4)$ and $\tfrac23(C^2-4)$ inversion GEMM FLOPs per token, respectively ($2$ per MAC, excluding scans and assembly).
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Throughput of \texttt{WY-2C} and \texttt{Schur-1C}]
+  \label{rem:schur-crossover}
+  In the \texttt{A100} sweep, \texttt{Schur-1C} improved operator-level forward-plus-backward throughput over \texttt{WY-2C} by $2.5\%$--$3.2\%$ at $C=32$ and $13.7\%$--$17.8\%$ at $C=64$ across three geometries with fixed gates (Section~\ref{sec:tier3}). The $8\times$ arithmetic ratio applies only to triangular inversion. The timed implementations also differ in residual evaluation and Gram dimensions.
+\end{remark}
+
+\begin{algorithm}[t]
+\caption{$(C+1)$-Key Shared-Basis Chunkwise $\mathrm{CDA}$ Prefill ($(2C)$-WY and $1C$-Schur Branches) and Fused Decode}
+\label{alg:fcm}
+\footnotesize
+\begin{algorithmic}[1]
+\Require $(Q, K, V) \in \mathbb{R}^{N \times d_k} \times \mathbb{R}^{N \times d_k} \times \mathbb{R}^{N \times d_v}$; gates $(\gamma, \beta, m) \in (0,1]^N \times [0,2)^N \times \mathbb{R}^N$; initial state $(S_{\mathrm{in}}, \hat{k}_{\mathrm{in}}) \in \mathbb{R}^{d_k\times d_v}\times(\{0\}\cup\mathbb S^{d_k-1})$; chunk size $C=2^\ell$ ($\ell\ge2$); solver $\mathrm{mode} \in \{\text{WY-2C}, \text{Schur-1C}\}$; $\tau = 2^{-b/2}$, $\varepsilon = 10^{-12}$.
+\Ensure Causal outputs $O \in \mathbb{R}^{N \times d_v}$, final state $S_N \in \mathbb{R}^{d_k \times d_v}$, and final unit-or-zero key register $\hat{k}_N \in \mathbb{R}^{d_k}$.
+\State \textbf{Piecewise Normalize \& Map:} For $t=1..N$, set $\gamma_t\gets\max(\gamma_t,\varepsilon)$. If $\|k_t\|_2 \ge \varepsilon$ set $\hat{k}_t \gets k_t / \|k_t\|_2$, $r_t \gets \frac{\min(\beta_t, 1.999)}{2 - \min(\beta_t, 1.999)}$, $\mathrm{ok}_t \gets 1$; else set $\hat{k}_t \gets 0$, $r_t \gets 0$, $m_t \gets 0$, $\mathrm{ok}_t \gets 0$. Record $\hat{k}_{\mathrm{final}} \gets \hat{k}_N$; set $\hat{k}_0 \gets \hat{k}_{\mathrm{in}}$, $\mathrm{ok}_0 \gets \mathbf{1}[\|\hat{k}_{\mathrm{in}}\|_2^2 > 0.5]$.
+\If{$N > 1$ \textbf{(Right-pad tail to $N_c = \lceil N/C\rceil$ chunks with $q{=}k{=}v{=}0, \gamma{=}1, r{=}m{=}0, \mathrm{ok}{=}0$)}}
+  \ForAll{chunks $c \in \{0, \dots, N_c-1\}$ \textbf{in parallel} (\textbf{Pass A: Intra-Chunk Solve})}
+    \State Form $\widetilde{K}_c \gets [\hat{k}_{cC}; \hat{k}_{cC+1}; \dots; \hat{k}_{(c+1)C}] \in \mathbb{R}^{(C+1)\times d_k}$ and $\psi_{c,t} \gets \sum_{s=1}^t \log\gamma_{cC+s}$ ($t \in \{1,\dots,C\}$).
+    \State Explicit $\mathrm{FP32}$ residuals: $\rho_{c,t} \gets \hat{k}_{cC+t}^\top \hat{k}_{cC+t-1}$,\ $p_{c,t} \gets \hat{k}_{cC+t-1} - \rho_{c,t}\hat{k}_{cC+t}$,\ $\delta_{\perp,c,t}^2 \gets \|p_{c,t}\|_2^2$.
+    \State $\xi_{c,t} \gets \mathbf{1}[\mathrm{ok}_{cC+t}\wedge\mathrm{ok}_{cC+t-1}] / \sqrt{\tau^2 + \delta_{\perp,c,t}^2}$;\quad $s_{c,t}^2 \gets \xi_{c,t}^2 \delta_{\perp,c,t}^2$;\quad $\Delta_{c,t} \gets 1 + r_{c,t} + m_{c,t}^2 s_{c,t}^2$.
+    \State Compute Gram tiles (omit the last column of $G_{c,\mathrm{kk}}$ for Schur) $G_{c,\mathrm{kk}} \gets \widetilde{K}_c \widetilde{K}_c^\top \in \mathbb{R}^{(C+1)\times(C+1)}$ and $G_{c,\mathrm{qk}} \gets Q_c \widetilde{K}_c^\top \in \mathbb{R}^{C \times (C+1)}$.
+    \If{$\mathrm{mode} = \text{WY-2C}$}
+      \State Assemble $(L_c, B_c, F_c, T_c, J_c)$ per Appendix~\ref{app:proof_thm4}; invert $W_c \gets (I_{2C} + L_c)^{-1}$ in $\ell - 1$ doubling stages.
+      \State Store $U_{B,c} \gets W_c B_c$,\ $U_{F,c} \gets W_c F_c$,\ $Z_{0,c} \gets T_c U_{B,c} \in \mathbb{R}^{(C+1)\times d_v}$,\ $H_c \gets T_c U_{F,c} \in \mathbb{R}^{(C+1)\times(C+1)}$.
+    \Else \textbf{ ($\mathrm{mode} = \text{Schur-1C}$)}
+      \State Assemble $(L_f, L_g, A_{\mathrm{sub}}, B_{\mathrm{sub}}, [F_v, F_K], [G_v, G_K])$ per~\eqref{eq:schur_1c} and Appendix~\ref{app:proof_thm4}; scan $H_{\mathrm{scan}} \gets (I_C - A_{\mathrm{sub}})^{-1}$.
+      \State Invert $M_{\mathrm{inv}} \gets (I_C - L_f - B_{\mathrm{sub}} H_{\mathrm{scan}} L_g)^{-1}$ in $\ell - 1$ stages; compute $[c_v, c_K] \gets M_{\mathrm{inv}}([F_v, F_K] + B_{\mathrm{sub}} H_{\mathrm{scan}}[G_v, G_K])$ and $[a_v, a_K] \gets H_{\mathrm{scan}}([G_v, G_K] + L_g[c_v, c_K])$.
+      \State Pack $Z_{0,c} \gets [(d_{c,Ci} c_{v,i})_{i=1}^C;\, a_{v,C}] \in \mathbb{R}^{(C+1)\times d_v}$ and $H_c \gets -[(d_{c,Ci} c_{K,i})_{i=1}^C;\, a_{K,C}] \in \mathbb{R}^{(C+1)\times(C+1)}$.
+    \EndIf
+  \EndFor
+  \State Initialize $S_{[0]} \gets S_{\mathrm{in}}$ in $\mathrm{FP32}$ (\textbf{Pass B: Shared Cross-Chunk State Scan}).
+  \For{$c = 0$ \textbf{to} $N_c - 1$}
+    \State $P_c \gets \widetilde{K}_c S_{[c]} \in \mathbb{R}^{(C+1)\times d_v}$;\quad $S_{[c+1]} \gets e^{\psi_{c,C}} S_{[c]} + \widetilde{K}_c^\top(Z_{0,c} - H_c P_c)$.
+  \EndFor
+  \ForAll{chunks $c \in \{0, \dots, N_c-1\}$ \textbf{in parallel} (\textbf{Pass C: Parallel Intra-Chunk Readout})}
+    \If{$\mathrm{mode} = \text{WY-2C}$}
+      \State $Y_c \gets U_{B,c} - U_{F,c} P_c$;\quad $O_c \gets \operatorname{Diag}(e^{\psi_c})(Q_c S_{[c]}) + J_c Y_c$.
+    \Else
+      \State $c_{\mathrm{act}} \gets c_v + c_K P_c$;\ $a_{\mathrm{act}} \gets a_v + a_K P_c$;\ $O_{c,t} \gets e^{\psi_{c,t}} q_{c,t}^\top S_{[c]} + \sum_{i\le t} d_{c,ti}(G_{c,\mathrm{qk}})_{t,i-1} c_{\mathrm{act},i} + (G_{c,\mathrm{qk}})_{t,t} a_{\mathrm{act},t}$.
+    \EndIf
+  \EndFor
+  \State \Return $(O_{1:N},\ S_{[N_c]},\ \hat{k}_{\mathrm{final}})$.
+\Else \textbf{ ($N = 1$ Single-Launch Fused GPU Decode with Double-Buffered Key Register)}
+  \State Compute $\rho_1 \gets \hat{k}_1^\top \hat{k}_{\mathrm{in}}$, $p_1 \gets \hat{k}_{\mathrm{in}} - \rho_1 \hat{k}_1$, $u_1 \gets (\mathrm{ok}_1\wedge\mathrm{ok}_0)\, p_1 / \sqrt{\tau^2 + \|p_1\|_2^2}$, and $\Delta_1 \gets 1 + r_1 + m_1^2\|u_1\|_2^2$.
+  \State Stream $\mathrm{BV}$-column tiles of $S_{\mathrm{in}}$: compute $S_1$ via~\eqref{eq:fcm_closed}, accumulate $o_1 \gets S_1^\top q_1$, and write $(o_1, S_1, \hat{k}_{\mathrm{final}})$.
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:fcm} separates the \texttt{WY-2C} and \texttt{Schur-1C} branches while sharing Pass~B identically (analytical \texttt{WY-2C} backward VJP and Schur transpose solve are given in Appendix~\ref{app:algorithms}). Table~\ref{tab:hardware_ledger} reports exact dense-GEMM arithmetic for both analytical sparse-$F_c$ and executed dense PyTorch paths ($1$ MAC $= 2$ FLOPs), persistent state bytes, logical single-step decode I/O per head (both under full-$\mathrm{FP32}$ scalar gates and under our executed K2 mixed-dtype gates where $\log\gamma_t$ is $\mathrm{FP32}$ and $\beta_t, m_t$ are $\mathrm{BF16}$), and $\mathrm{FP32}$ state-tile accumulator bytes ($128\times 64\times 4 = 32\text{ KiB}$).
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Analytical costs per layer and cache for 24 layers.} The base width is $d=128$, with eight heads. State products are in units of $d^2$ FLOPs per head and token. The core column counts millions of GEMM FLOPs per token across all heads, excluding projections and convolution. Decode bytes per head show mixed and all-FP32 gates where both are listed. The last column counts FP32 state tiles at value width 64.}
+  \label{tab:hardware_ledger}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+    \toprule
+    Recurrence & $C$ & State & Core & BF16 MiB & Decode bytes & Tile KiB \\
+    \midrule
+    Additive GLA & 64 & 4 & 0.786 & 6.000 & 66,564 & 32 \\
+    GLA, width $2d$ & 64 & 16 & 2.621 & 24.000 & 264,196 & 64 \\
+    Gated DeltaNet & 64 & 6 & 1.464 & 6.000 & 66,566 / 66,568 & 32 \\
+    DeltaProduct, $R=2$ & 32 & 10 & 2.141 / 2.927 & 6.000 & 67,080 / 67,084 & 32 \\
+    MesaNet / RLS & 64 & $\ge12$ & $>2.800$ & 12.000 & 132,104 & 64 \\
+    \midrule
+    CDA, WY & 32 & 6.125 & 1.582 / 1.649 & 6.047 & 67,080 / 67,084 & 32 \\
+    CDA, WY & 64 & 6.0625 & 2.692 & 6.047 & 67,080 / 67,084 & 32 \\
+    CDA, Schur & 64 & 6.0625 & 2.010 & 6.047 & 67,080 / 67,084 & 32 \\
+    \bottomrule
+  \end{tabular*}
+  \par\smallskip{\raggedright DeltaProduct core counts use the analytical and doubled-length paths.
+  WY at $C=32$ uses sparse and dense $F_c$. A multiply-add counts as two FLOPs.
+  The CDA key adds 256 persistent BF16 bytes per head and 512 bytes when held in FP32.
+  The Schur count includes the dense Gram products.\par}
+\end{table}
+
+\section{Experiments}
+\label{sec:experiments}
+
+Three tests separate the ability to rotate from the benefit of doing so. We fit an operator to a prescribed swap, intervene on trained pointer models, then check whether the behavior survives web pretraining or model conversion. We measure kernel cost separately. We first checked the implementations at non-divisible and multi-chunk lengths ($N\in\{67,96,256\}$). Maximum absolute discrepancies between automatically differentiated output VJPs and a sequential FP64 reference were below $6.61\times10^{-13}$ for WY and $2.58\times10^{-12}$ for Schur at $N\in\{67,96\}$, and $4.55\times 10^{-13}$ ($N=67$) or $3.27\times 10^{-13}$ ($N=256$, $C=32$, macro-stride~$2$) across all six inputs $(Q,K,V,\gamma,\beta,m)$ on $\mathrm{H100}$. With BF16 inputs, the largest relative $\ell_2$ errors were $1.67\times10^{-3}$ (outputs) and $2.52\times10^{-3}$ (VJPs) in the fixed-gate audit, and $4.83\times 10^{-3}$ (outputs) and $4.99\times 10^{-3}$ (six-input VJPs) in the $\mathrm{H100}$ six-input audit.
+
+\subsection{Does a trained pointer model use the rotation?}
+\label{sec:tier1}
+
+Each input contains four root writes, four distractor writes and four
+interleaved chains. Each edge consumes a source token and a destination
+token, both with zero value input. Within each pair, swapping two source
+tokens changes the answer while preserving the token multiset and query.
+A deterministic predictor invariant to this swap cannot answer both
+members correctly. We evaluate all arms on the same 256 held-out pairs
+per depth, reporting the mean and population standard deviation over
+three runs. Independent uniform guesses succeed on both members with
+probability $1/16$ among four roots and $1/256$ among all 16 values.
+The budget is 750 steps from scratch with uniform training depths $h\in\{1,2,3,4\}$, initialization seed set strictly before model construction, and cryptographically verified identical minibatch SHA256 digests across all eight arms for every seed (\texttt{results/astra\_r4\_mech\_matched.json}; an earlier mixed-schedule checkpoint archive \texttt{astra\_w4\_mech\_ckda.json} where five arms reused curriculum-warmed runs showed the same qualitative ordering at $h\le4$ and slightly higher six-hop two-factor extrapolation).
+
+The probe maps 48 variable names into 24 dimensions. Learned keys need not be orthogonal, and each edge consumes two updates. Theorem~\ref{thm:multihop} therefore motivates this probe without bounding its accuracy.
+
+For the pointer task, GLA uses scalar decay and an $\mathrm{ELU}+1$
+feature map. KDA floors each sigmoid decay at $0.70$.
+Our signed KDA control (Complex KDA variant) uses real diagonal $\tanh$ gates followed by one
+delta step. The reflection-enabled GDN, signed KDA and two-factor
+DeltaProduct variants use $\beta=1.995\,\sigma(\cdot)$.
+CDA uses $\beta=1.6\,\sigma(\cdot)$ and $m=2.5\tanh(\cdot)$.
+All delta baselines receive a learned two-token key mixture at
+destinations. CDA uses the preceding key directly. DeltaProduct uses
+a second key only at destinations, with zero second value input.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_katana_astra.pdf}
+  \caption{\textbf{Which rotations affect the answer?} Each point reports four-choice accuracy on pairs requiring both answers correct ($256$ pairs per depth, three matched-minibatch runs, bands or bars of one SD). (a) Eight arms trained from scratch on identical minibatch streams over depths $1$--$4$; shading in (a,b) marks held-out depths $6,8$. Signed KDA uses real gates. (b) At $h=4$, disabling old-state rotation on the query path lowers CDA from $79.30\%$ to $8.21\%$, while disabling it on the three other paths gives $99.87\%$. (c) At $h=6$, disabling any single query-chain hop collapses accuracy to $5.34$--$6.64\%$ (guessing baseline $6.25\%$).}
+  \label{fig:katana_astra}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Swap error and matched-minibatch paired accuracy.} Swap NMSE comes from a separate two-slot fit with $10{,}000$ held-out samples. Parameters refer to the pointer model. The next six columns show four-choice paired accuracy in percent (mean $\pm$ population SD across three from-scratch runs sharing identical minibatch SHA256 streams). The last gives 16-class paired means at $h=4$ and $6$. Depths $6$ and $8$ were held out. Signed KDA denotes the real signed-gate control, and nearest energy selects one spectator at each depth.}
+\label{tab:mechanistic_paired_vt}
+\scriptsize\setlength{\tabcolsep}{3.4pt}\renewcommand{\arraystretch}{1.17}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Arm & Params & Swap & $h=1$ & $2$ & $3$ & $4$ & $6$ & $8$ & 16-way \\
+\midrule
+GLA & 3180 & 1.001591 & $0.00{\pm}0.00$ & $0.00{\pm}0.00$ & $0.00{\pm}0.00$ & $0.00{\pm}0.00$ & $0.00{\pm}0.00$ & $0.00{\pm}0.00$ & 0.00/0.00 \\
+GDN-PSD & 3228 & 1.001434 & $43.10{\pm}2.08$ & $10.16{\pm}1.99$ & $3.26{\pm}0.92$ & $1.56{\pm}0.55$ & $1.95{\pm}0.32$ & $1.04{\pm}0.18$ & 0.78/1.17 \\
+KDA & 4470 & 0.693966 & $41.41{\pm}2.92$ & $10.55{\pm}2.23$ & $3.12{\pm}0.85$ & $1.82{\pm}0.97$ & $1.69{\pm}0.49$ & $1.17{\pm}0.32$ & 0.65/0.91 \\
+2-step PSD & 4482 & 0.692854 & $90.49{\pm}0.37$ & $64.97{\pm}6.76$ & $32.16{\pm}5.67$ & $14.58{\pm}2.58$ & $5.34{\pm}1.75$ & $3.12{\pm}0.32$ & 10.03/3.12 \\
+Signed KDA & 4470 & 0.001729 & $94.53{\pm}0.84$ & $82.29{\pm}2.66$ & $59.25{\pm}3.80$ & $38.67{\pm}4.78$ & $15.23{\pm}1.91$ & $5.21{\pm}1.02$ & 28.52/9.64 \\
+GDN-Refl & 3228 & 1.001496 & $94.79{\pm}0.74$ & $82.29{\pm}2.44$ & $59.77{\pm}2.78$ & $40.11{\pm}3.86$ & $14.71{\pm}1.64$ & $5.08{\pm}0.84$ & 29.17/9.64 \\
+DeltaProduct-2 & 4482 & 0.000453 & $98.57{\pm}0.97$ & $92.84{\pm}1.60$ & $82.68{\pm}3.70$ & $68.49{\pm}1.47$ & $39.84{\pm}2.61$ & $22.92{\pm}2.79$ & 64.19/34.51 \\
+\rowcolor{blue!6}
+CDA & 3234 & 0.000054 & $\mathbf{99.48{\pm}0.49}$ & $\mathbf{97.92{\pm}0.80}$ & $\mathbf{89.58{\pm}1.87}$ & $\mathbf{79.30{\pm}1.69}$ & $\mathbf{53.13{\pm}2.83}$ & $\mathbf{28.25{\pm}1.58}$ & $\mathbf{73.70/39.19}$ \\
+\midrule\multicolumn{10}{@{}l}{\emph{Frozen CDA replay. Interventions act on old memory except in the first row.}}\\
+\multicolumn{3}{@{}l}{Write rotation off} & $99.61{\pm}0.55$ & $97.66{\pm}0.84$ & $89.58{\pm}1.64$ & $79.29{\pm}1.66$ & $53.39{\pm}2.71$ & $28.12{\pm}1.60$ & 73.96/39.32 \\
+\multicolumn{3}{@{}l}{One spectator off} & $99.74{\pm}0.37$ & $99.22{\pm}0.32$ & $96.48{\pm}1.99$ & $89.19{\pm}2.08$ & $70.70{\pm}1.28$ & $47.92{\pm}1.87$ & 86.07/60.03 \\
+\multicolumn{3}{@{}l}{Nearest energy off} & $99.61{\pm}0.32$ & $98.96{\pm}0.18$ & $95.18{\pm}1.21$ & $89.19{\pm}0.80$ & $71.22{\pm}0.81$ & $45.83{\pm}0.66$ & 86.20/58.07 \\
+\multicolumn{3}{@{}l}{All spectators off} & $99.87{\pm}0.18$ & $100.00{\pm}0.00$ & $100.00{\pm}0.00$ & $99.87{\pm}0.18$ & $99.09{\pm}0.66$ & $94.66{\pm}1.12$ & 99.48/98.31 \\
+\multicolumn{3}{@{}l}{Query path off} & $6.25{\pm}0.84$ & $7.68{\pm}1.29$ & $9.50{\pm}1.33$ & $8.21{\pm}1.94$ & $8.33{\pm}0.81$ & $7.68{\pm}0.97$ & 3.00/3.13 \\
+\multicolumn{3}{@{}l}{Query transposed} & $0.00{\pm}0.00$ & $97.14{\pm}0.37$ & $0.00{\pm}0.00$ & $79.69{\pm}3.60$ & $58.46{\pm}0.81$ & $32.03{\pm}1.15$ & 72.40/43.36 \\
+\bottomrule
+\end{tabular}}\par
+\end{table}
+
+\paragraph{A fitted swap and a learned sequence are different tests.}
+The oriented swap is an isolated operator fit with the active basis
+provided. After 500 optimization steps, held-out normalized MSE on
+10,000 fresh pairs was $0.000054$ for CDA, $0.000453$ for two
+reflection-enabled factors and $0.001729$ for the signed diagonal
+control, while every symmetric single-step family remained at $1.0014$--$1.0016\ge1$. These fits use a separate parameterization from the pointer task.
+
+On the matched-minibatch sequence task (Figure~\ref{fig:katana_astra}, Table~\ref{tab:mechanistic_paired_vt}), at four, six and eight hops, paired four-choice accuracy was
+$79.30/53.13/28.25\%$ for CDA ($3{,}234$ parameters, no short convolution) versus $68.49/39.84/22.92\%$ for
+two-factor DeltaProduct ($4{,}482$ parameters), $40.11/14.71/5.08\%$ for reflection-enabled GDN, and $38.67/15.23/5.21\%$ for signed KDA. Under identical from-scratch minibatches, CDA achieved the highest mean accuracy across all six tested depths on both four-choice and $16$-class paired metrics.
+
+\paragraph{Which rotations carry the answer?}
+On frozen CDA checkpoints, removing old-state rotation at the four
+queried destinations reduced paired accuracy from $79.30\%$ to
+$8.21\%$. Removing it at four destinations on one unqueried chain
+gave $89.19\%$, matching the $89.19\%$ obtained when selecting the off-path edge with the nearest rotation
+increment norm at each level. Removing rotation at
+all twelve off-path destinations gave $99.87\%$ ($100.00\%$ at depths $2$ and $3$). These interventions
+use the true path of each example. They measure interference under
+oracle routing and do not supply an inference-time routing rule.
+At six hops, disabling rotation on all three other chains gives $99.09\%$, whereas disabling just one queried edge collapses accuracy to $5.34$--$6.64\%$ across edge positions.
+
+\paragraph{A directional check.}
+Transposing the old-state rotation gave $0\%$ at both tested odd
+depths ($1,3$) and $97.14/79.69/58.46/32.03\%$ at even depths
+($2,4,6,8$). A chain of pure quarter-turns predicts a factor
+$(-1)^h$ under reversal. For $P=I-b_tn_{-,t}n_{-,t}^\top$ in the oriented plane with
+$Pe_1=(a,q)^\top$, the transfer is
+$e_2^\top R_{\pm\phi}Pe_1=\pm a\sin\phi+q\cos\phi$.
+The observed pattern therefore supports a directional mechanism
+without imposing an exact parity law on trained heads.
+
+Figure~\ref{fig:tier1} tests other settings, including a permutation task with three learned substeps per symbol and a fixed-point state-rounding probe. Table~\ref{tab:collinear_verify} checks the normalized-key derivatives directly. The undamped direction is undefined at exact collinearity, where the damped map remains differentiable on the unit spheres.
+
+\subsection{What angles does a web-trained model use?}
+\label{sec:tier2}
+
+For next-token prediction on FineWeb-Edu \citep{penedo2024fineweb} we match token budgets within each size class, adjust feed-forward widths $d_{\mathrm{mlp}}$ to match total parameters, and run all comparisons on identical $\mathrm{NVIDIA}$ $\mathrm{H100}$-$80\mathrm{GB}$ GPUs under a deterministic per-step minibatch RNG (first-$16$-step start-array \texttt{SHA256} prefix \texttt{ffd95572588fcd1bbdcc} verified across completed runs; \texttt{results/modal/m1\_h100\_pretrain.json}). To compare gate capacity, initialization bias, and width scaling, we evaluate four bundled CDA gate configurations $m_t = c_{\max} g_i \tanh(s_{\mathrm{in}}\, w_{m,i}^\top x_t + b_{m,i})$ sharing identical $d_{\mathrm{mlp}}$ and minibatch order: restrained gain (\textbf{CDA-Small}, $c_{\max}=2.0, g_0=0.05, b_{m,0}\in[-0.5,0.5], \sigma_w=0.02, s_{\mathrm{in}}=1$), nonzero-bias high gain (\textbf{CDA-Biased}, $c_{\max}=2.5, g_0=0.75, b_{m,0}\in[-0.5,0.5], \sigma_w=0.02, s_{\mathrm{in}}=1$), zero-centered quarter-turn capacity (\textbf{CDA-Sel}, $c_{\max}=2.5, g_0=1.0, b_{m,0}=0, \sigma_w=0.005, s_{\mathrm{in}}=1$), and width-scaled zero-centered readout (\textbf{CDA-muP}, $c_{\max}=2.5, g_0=1.0, b_{m,0}=0, \sigma_w=0.02, s_{\mathrm{in}}=d_{\mathrm{model}}^{-1/2}$). Every checkpoint is also evaluated zero-shot on a held-out $1.8\text{M}$-token real Python code corpus to test cross-domain state-tracking transfer (Table~\ref{tab:tier2}, Figure~\ref{fig:h100_scaling}a; earlier multi-device records appear in Table~\ref{tab:app-katana-k1-k4}A).
+
+\begin{table}[t]
+  \centering
+\caption{\textbf{Matched-$\mathrm{H100}$ FineWeb-Edu, $16\text{K}$ length extrapolation, and zero-shot Python code perplexity across $125\text{M}$, $350\text{M}$, and $760\text{M}$} (lower is better; deterministic per-step minibatch RNG with first-$16$-step \texttt{SHA256} \texttt{ffd95572588fcd1bbdcc} verified across all completed runs). The $125\text{M}$ class ($123.17$--$123.95\text{M}$ parameters, $12\times 64$ heads, $144$ total) and $350\text{M}$ class ($354.14$--$356.09\text{M}$ parameters, $8\times 128$ heads, $192$ total) train for $2{,}500$ steps ($81.92\text{M}$ tokens); the $760\text{M}$ class ($755.16$--$758.26\text{M}$ parameters, $12\times 128$ heads, $288$ total) trains for $1{,}250$ steps ($40.96\text{M}$ tokens). Boldface marks the best full-attention and best sub-quadratic entry per column.}
+  \label{tab:tier2}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}\renewcommand{\arraystretch}{1.16}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{$125\text{M}$ ($2.5\text{k}$ steps, $81.9\text{M}$ tok)} & \multicolumn{3}{c}{$350\text{M}$ ($2.5\text{k}$ steps, $81.9\text{M}$ tok)} & \multicolumn{3}{c}{$760\text{M}$ ($1.25\text{k}$ steps, $41.0\text{M}$ tok)} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+    Model & Web & 16K & Py (0-sh) & Web & 16K & Py (0-sh) & Web & 16K & Py (0-sh) \\
+    \midrule
+    Transformer++ & \textbf{61.38} & 237.71 & \textbf{46.71} & \textbf{55.60} & 135.73 & \textbf{65.61} & 90.57 & 169.76 & \textbf{230.47} \\
+    \rowcolor{blue!6}
+    \textbf{CDA-muP ($d_{\mathrm{model}}^{-1/2}$)} & 67.08 & 69.07 & 263.93 & \textbf{57.32} & \textbf{58.88} & 94.01 & 85.89 & 89.66 & 371.57 \\
+    KDA & 65.19 & 67.39 & \textbf{79.57} & 57.61 & 59.13 & 125.78 & 82.39 & \textbf{86.26} & 260.54 \\
+    DeltaProduct-2 & 66.02 & 68.49 & 281.28 & 57.80 & 60.02 & 226.59 & 83.00 & 87.10 & 1047.67 \\
+    Gated DeltaNet & \textbf{64.73} & \textbf{66.83} & 131.92 & 58.16 & 59.76 & 123.20 & 83.77 & 87.45 & 301.17 \\
+    \rowcolor{blue!6}
+    \textbf{CDA-Sel ($b_0{=}0$)} & 65.50 & 67.69 & 93.35 & 58.20 & 59.64 & \textbf{75.75} & 91.20 & 95.16 & \textbf{230.82} \\
+    CDA-Small ($g_0{=}0.05$) & 66.05 & 68.39 & 94.82 & 58.54 & 60.37 & 94.31 & --- & --- & --- \\
+    GLA & 70.54 & 74.06 & 302.31 & 63.28 & 66.38 & 317.81 & \textbf{81.77} & 86.32 & 548.67 \\
+    CDA-Biased ($b_0{\neq}0$) & 80.42 & 83.50 & 174.14 & --- & --- & --- & --- & --- & --- \\
+    \bottomrule
+  \end{tabular*}
+  \par\smallskip{\raggedright\scriptsize Parameter-matched $d_{\mathrm{mlp}}$ widths at $125\text{M}/350\text{M}/760\text{M}$: Transformer++ $2048/2752/4096$, CDA variants $1760/2400/3552$, GDN \& GLA $1792/2400/3584$, KDA $1536/2048/3072$, DeltaProduct-2 $1248/1728/2528$. At $350\text{M}$ step $1{,}250/2{,}000$, \textbf{CDA-muP} reaches $78.67/60.74$ FineWeb-Edu (vs.\ $78.84/61.08$ KDA, $79.44/61.33$ DeltaProduct-2, $79.97/61.66$ GDN, $80.65/59.85$ Transformer++), while step-$2{,}000$ \textbf{CDA-Sel} reaches $72.15$ zero-shot Python perplexity (below Transformer++ at $76.93$). Undamped CDA ($\tau=10^{-12}$) fails at step~$1$ in separate $\mathrm{BF16}$ stress runs (Table~\ref{tab:app-katana-k1-k4}A).\par}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig9_h100_scaling.pdf}
+  \caption{\textbf{Matched-$\mathrm{H100}$ language, operator-memory, and math-reasoning scaling.} (a) At $350\text{M}$ and $2{,}500$ steps ($81.92\text{M}$ FineWeb-Edu tokens), width-scaled \texttt{CDA-muP} achieves the lowest FineWeb-Edu perplexity among all sub-quadratic arms ($57.32$, $58.88$ at $16\text{K}$), while zero-centered \texttt{CDA-Sel} reduces zero-shot Python code perplexity to $75.75$ (vs.\ $123.20$ GDN, $125.78$ KDA, $226.59$ DeltaProduct-2; $72.15$ vs.\ $76.93$ Transformer++ at step $2{,}000$). (b) Operator-level six-input forward/backward peak HBM at $32\text{B}$ layer width ($H=40, d_h=128$): macro-chunk-checkpointed \texttt{Schur-1C} (\texttt{Ckpt-8}, every $512$ tokens) cuts $64\text{K}$ peak HBM from $73.68$ to $9.73\text{ GiB}$ and runs at $128\text{K}$ in $19.47\text{ GiB}$. (c) Four-shot strict exact-match accuracy ($1{,}000$-resample $95\%$ bootstrap CIs) on the full $1{,}319$-problem GSM8K test set for $7\text{B}/8\text{B}$ $\mathrm{BF16}$ hybrids ($3{:}1$ ratio) and $300$ problems for $32\text{B}$ $\mathrm{BF16}$ hybrids across restrained-gain \texttt{CDA-Small} ($g_0=0.12$) and width-scaled \texttt{CDA-muP} ($d_{\mathrm{model}}^{-1/2}$).}
+  \label{fig:h100_scaling}
+\end{figure}
+
+\paragraph{Comparing gate capacity, initialization bias, and cross-domain code transfer.}
+Table~\ref{tab:tier2} and Table~\ref{tab:app-heads} clarify why earlier small-gain checkpoints exhibited tiny angles. At $125\text{M}$, initializing $g_0 = 0.05$ (\textbf{CDA-Small}) leaves $\max_{l,i}|c_{\max} g_{l,i}| = 0.1225 < \sqrt{1+\tau^2} \approx 1.004$: across all $144$ heads on four $512$-token windows ($2{,}044$ adjacent pairs per head), the median head mean angle is $2.51^\circ$ ($0.0\%$ of tokens $\ge 45^\circ$), yielding FineWeb-Edu perplexity $66.05$ ($68.39$ at $16\text{K}$). Conversely, combining large gain with nonzero bias (\textbf{CDA-Biased}, $g_0 = 0.75, b_{m,0}\in[-0.5,0.5]$) rotates $91.74\%$ of ordinary web tokens by at least $45^\circ$ (median $103.55^\circ$) and raises perplexity to $80.42$.
+
+Zero-centering the bias with smaller initial projection weights and full gain (\textbf{CDA-Sel}, $b_{m,0}=0, \sigma_w=0.005, c_{\max} g_0 = 2.5$) starts near the identity transport ($R_t \approx I$) during linear learning-rate warmup while keeping quarter-turn capacity open ($\max|c_{\max} g_{l,i}| = 2.4336 > \sqrt{1+\tau^2}$). Across $125\text{M}$, $350\text{M}$, and $760\text{M}$, median head angles of \textbf{CDA-Sel} increase monotonically with model scale ($76.90^\circ \to 107.61^\circ \to 114.07^\circ$ on web prose and $73.54^\circ \to 102.11^\circ \to 111.05^\circ$ on Python code, with quarter-turn steps $|m_t|\ge\sqrt{1+\tau^2}$ rising from $42.53\%$ to $72.27\%$ and $83.14\%$; Table~\ref{tab:app-heads}). At $125\text{M}$ ($2{,}500$ steps), \textbf{CDA-Sel} lowers FineWeb-Edu perplexity to $65.50$ ($67.69$ at $16\text{K}$, ahead of two-factor DeltaProduct-2 at $66.02/68.49$ and CDA-Small at $66.05/68.39$) and zero-shot Python code perplexity to $93.35$ (vs.\ $131.92$ GDN and $281.28$ DeltaProduct-2). At $350\text{M}$ ($d_{\mathrm{model}}=1024$, $2{,}500$ steps), width-scaled zero-centered \textbf{CDA-muP} ($5.68^\circ$ median head angle, $53.99^\circ$ token $99$th percentile) achieves the lowest FineWeb-Edu perplexity among all sub-quadratic architectures at every checkpoint ($78.67 \to 60.74 \to 57.32$, and $58.88$ at $16\text{K}$---ahead of KDA at $57.61/59.13$, DeltaProduct-2 at $57.80/60.02$, GDN at $58.16/59.76$, and GLA at $63.28/66.38$), while unscaled zero-centered \textbf{CDA-Sel} matches GDN on FineWeb-Edu ($58.20$ vs.\ $58.16$, $59.64$ vs.\ $59.76$ at $16\text{K}$) and achieves the lowest zero-shot Python code perplexity among all recurrent arms ($72.15$ vs.\ $76.93$ Transformer++ at step $2{,}000$; $75.75$ at step $2{,}500$, vs.\ $94.01$ CDA-muP, $94.31$ CDA-Small, $123.20$ GDN, $125.78$ KDA, and $226.59$ DeltaProduct-2). At $760\text{M}$ ($d_{\mathrm{model}}=1536$, $288$ heads) under the shorter $1{,}250$-step ($40.96\text{M}$-token) budget, recurrent decay converges faster on web prose than full-attention Transformer++ ($90.57$ and $169.76$ at $16\text{K}$, versus $85.89/89.66$ for \textbf{CDA-muP}, $83.77/87.45$ for GDN, $83.00/87.10$ for DeltaProduct-2, $82.39/86.26$ for KDA, and $81.77/86.32$ for GLA), yet diagonal-decay GLA and two-factor DeltaProduct-2 degrade to $548.67$ and $1047.67$ on zero-shot Python code whereas \textbf{CDA-Sel} again leads all sub-quadratic arms at $230.82$ (matching full-attention Transformer++ at $230.47$, vs.\ $260.54$ KDA, $301.17$ GDN, and $371.57$ CDA-muP). On the mixed corpus combining $72\%$ FineWeb-Edu, $18\%$ Python code, and $10\%$ disjoint variable-assignment traces (\texttt{SHA256} \texttt{baa341fb139914888afb}; Table~\ref{tab:app-katana-k1-k4}A), width-scaled \textbf{CDA-muP} and restrained-gain CDA-Small eliminate unnormalized high-gain CDA-Sel's synthetic-trace prose penalty ($98.87/8.84$ at $125\text{M}$ and $84.03/6.99$ at $350\text{M}$, though $350\text{M}$ CDA-Sel reaches the highest two-hop paired code tracking at $1.56\%$, dropping to $0.00\%$ without old-state rotation) and achieve the lowest in-domain Python code perplexity among sub-quadratic arms at $350\text{M}$ (\textbf{CDA-muP} $67.77/6.43$ [$6.427$] and CDA-Small $67.37/6.44$ [$6.439$], ahead of GDN $66.96/6.44$ [$6.444$], KDA $67.21/6.64$, GDN-Refl $69.13/6.75$, DeltaProduct-2 $68.07/7.20$, and GLA $73.02/8.83$).
+
+\paragraph{Which numerical failure does damping prevent?}
+The A100 factorial uses a six-layer, width-288 synthetic stress
+model with repeated tokens. At $\tau=10^{-12}$ the unclamped
+Gram expression failed at the first reciprocal square root.
+Explicit residuals delayed failure to the backward pass at step 3.
+Both outcomes persisted across the two TF32 settings. All four
+damped cells completed 120 steps.
+Separately, the 10,000-step language runs used clamped Gram
+residuals for CDA. Final validation perplexity was 84.044 for
+CDA, 76.659 for GDN and 86.890 for GLA.
+These observations concern the tested implementations. The bound on $u_t$ alone gives no global training guarantee.
+
+\subsection{Operator throughput and memory}
+\label{sec:tier3}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_systems_and_conversion.pdf}
+  \caption{\textbf{Kernel speed and conversion quality.} (a) Lines and bands show the median and range over $H=8,32,40$ at each batch size, including $256$-step A100 and $1{,}024$-step equal-initial-state H100 stateful rollouts. (b) Bars normalize A100 forward-plus-backward throughput to GDN; labels give Schur's gain over WY at $C=64$. (c) Stage-2 stride-$4$ WikiText-2 perplexity across OLMo-2-7B, Qwen2.5-7B, Qwen3-8B-Base, Qwen2.5-32B NF4 (L40S), and matched-$\mathrm{BF16}$ Qwen2.5-32B ($2\times\mathrm{H100}/\mathrm{H200}$).}
+  \label{fig:systems_conversion}
+\end{figure}
+
+\paragraph{How much of the arithmetic saving reaches the operator?}
+Halving the triangular system size reduces its inversion work by
+a factor of eight. At $N=4096$ on A100 with fixed gates, Schur improved median
+operator forward-plus-backward throughput over WY by
+$2.5$--$3.2\%$ at $C=32$ and $13.7$--$17.8\%$ at $C=64$,
+reaching $69.3$--$73.6\%$ of GDN throughput (Figure~\ref{fig:systems_conversion}b, $(B,H)=(2,8),(1,32),(1,40)$, width $128$ per head; forward-only gains at $C=64$ were $0.4\%$, $11.5\%$ and $12.0\%$).
+Repeating the $N=4096$ benchmark on an $\mathrm{NVIDIA}$ $\mathrm{H100}$-$80\mathrm{GB}$ with \emph{all six inputs} $(Q, K, V, \gamma, \beta, m)$ differentiated (\texttt{results/modal/m3\_h100\_roofline.json}; $\mathrm{FP64}$ six-input VJP maximum discrepancy $4.55\times 10^{-13}$ at non-divisible $N=67$ and $3.27\times 10^{-13}$ at $N=256$), \texttt{Schur-1C} at $C=64$ still outperformed \texttt{WY-2C} across all three layer geometries ($+9.65\%$ at $350\text{M}$ width, $+3.63\%$ at $8\text{B}$ width, and $+4.69\%$ at $32\text{B}$ width), reaching $77.6\%$, $67.2\%$, and $71.4\%$ of five-input-differentiated $\mathrm{GDN}$ throughput ($196.2\text{k}$, $67.1\text{k}$, and $59.0\text{k}$ tok/s).
+
+\paragraph{Decode and long-context training memory up to $128\text{K}$ tokens.}
+At equal precision one extra key costs $1/d_v$ of recurrent matrix storage. Across 36 single-step kernel comparisons on A100, L40S and H200, CDA throughput was $74.8$--$100.8\%$ of GDN (pooled median $87.5\%$). In 12 A100 rollouts of 256 stateful steps the median was $86.6\%$ (Figure~\ref{fig:systems_conversion}a). Under equal non-zero $\mathrm{BF16}$ initial states on $\mathrm{H100}$-$80\mathrm{GB}$ across $256$-step and $1{,}024$-step stateful CUDA Triton rollouts ($H \in \{8, 32, 40\}$, $B \in \{1, 8, 16, 64, 128, 256\}$), $\mathrm{CDA}$ sustained $86.5\%$--$94.3\%$ of $\mathrm{GDN}$ throughput ($87.3\%$--$94.3\%$ at $1{,}024$ steps, reaching $4.49\text{M}$, $1.22\text{M}$, and $0.983\text{M}$ tok/s at $B=256$).
+
+For operator-level training benchmarks, uncheckpointed $64\text{K}$-token backward passes with all six input gradients peaked at $73.68\text{ GiB}$ for \texttt{WY-2C} and $71.47\text{ GiB}$ for \texttt{Schur-1C} versus $38.85\text{ GiB}$ for $\mathrm{GDN}$ at $32\text{B}$ layer width ($H=40, d_h=128$) on $\mathrm{H100}$, and exceeded $80\text{ GiB}$ at $128\text{K}$ tokens (Table~\ref{tab:app-datacenter-roofline}). Checkpointing only macro-block boundary states $(S_{[c]}, \hat{k}_{cC})$ every eight chunks ($512$ tokens) while recomputing local intra-chunk \texttt{Schur-1C} factors during backward preserves exact six-input $\mathrm{FP64}$ gradients ($3.27\times 10^{-13}$ max error at $N=256, C=32$, macro-stride~$2$) and reduces operator-level peak memory: at $32\text{B}$ layer width on $\mathrm{H100}$, macro-chunk-checkpointed \texttt{Schur-1C} cuts $64\text{K}$ peak allocation by $7.57\times$ ($9.73\text{ GiB}$ vs.\ $73.68\text{ GiB}$) while raising $64\text{K}$ median throughput to $21.59\text{k}$ tok/s ($2.34\times$ uncheckpointed \texttt{WY-2C} and $2.07\times$ uncheckpointed $\mathrm{GDN}$), and runs at $131{,}072$ ($128\text{K}$) tokens in $19.47\text{ GiB}$ peak operator HBM at $22.14\text{k}$ tok/s (versus $77.68\text{ GiB}$ and $5.38\text{k}$ tok/s for uncheckpointed $\mathrm{GDN}$).
+
+\subsection{What survives hybrid conversion?}
+\label{sec:tier4}
+
+Across eight checkpoints, we first ask how often consecutive keys approach collinearity (Table~\ref{tab:app-fleet-audit}). The post-RoPE Gram estimate fell below $2^{-7}$ in four of eight
+checkpoints. Its minimum rounded to zero for OLMo-2, where the
+estimator cannot resolve exact collinearity. On the calibration
+activations, CDA reduced reconstruction error relative to GDN
+in five of eight checkpoints. Signed reductions ranged from
+$-1.47\%$ to $+4.40\%$.
+
+We next adapt the two-stage attention-transfer and low-rank adaptation recipe of \citet{zhang2025lolcats} to hybrid models. We retain selected full-attention layers, fit each replacement to teacher activations, then distill through the stack (Algorithm~\ref{alg:lolcats-fcm}). Protocol~A evaluates up to 16 filtered 512-token segments per validation corpus. Figure~\ref{fig:foundation_8b_32b} reports a separate layerwise transfer experiment.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Stage-2 hybrid conversion perplexity (WikiText-2 / FineWeb-Edu).} Protocol~A ($7\text{B}/8\text{B}$ $\mathrm{BF16}$ and $32\text{B}$ $\mathrm{NF4}$) uses $100$ Stage-1 and $180$ Stage-2 updates ($g_0=0.12$). The matched $32\text{B}$ $\mathrm{BF16}$ block runs all operators on $2\times\mathrm{H100}/\mathrm{H200}$ GPUs under identical calibration sequences ($120$ Stage-1 and $240$ Stage-2 updates; GDN lists reflection-enabled \texttt{GDN-Refl} [with \texttt{GDN-PSD} at $6.88/10.42$ and $10.29/18.91$], and CDA lists width-scaled \texttt{CDA-muP} [with restrained-gain \texttt{CDA-Small} at $6.87/11.23$ and $7.83/11.86$]). Cache includes full-attention KV and CDA state at $64\text{K}$, batch one. Table~\ref{tab:app-katana-k1-k4}B--C gives full Stage-1$\to$Stage-2 progressions and $1{,}319$-item GSM8K results.}
+\label{tab:colab_8b_32b}
+\footnotesize\setlength{\tabcolsep}{3.4pt}\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Backbone & Lin/Attn & GiB & Ratio & Teacher & GLA & GDN & CDA \\
+\midrule
+OLMo-2-7B BF16 & 24/8 & 8.024 & 3.99 & 5.87/9.28 & 16.12/26.70 & 11.18/19.39 & 11.34/19.45 \\
+OLMo-2-7B BF16 & 30/2 & 2.030 & 15.77 & 5.87/9.28 & 30.27/51.03 & 12.97/24.05 & 13.04/24.44 \\
+\midrule
+Qwen2.5-7B BF16 & 21/7 & 0.893 & 3.92 & 6.92/9.35 & 10.70/17.96 & 9.02/14.53 & 8.76/14.02 \\
+Qwen2.5-7B BF16 & 27/1 & 0.148 & 23.61 & 6.92/9.35 & 21.52/38.54 & 12.47/20.12 & 12.12/19.93 \\
+\midrule
+Qwen3-8B BF16 & 27/9 & 2.277 & 3.95 & 6.96/9.77 & 12.68/21.63 & 10.89/19.77 & 11.45/17.16 \\
+Qwen3-8B BF16 & 34/2 & 0.533 & 16.87 & 6.96/9.77 & 29.72/53.97 & 16.29/25.80 & 17.02/23.54 \\
+\midrule
+Qwen2.5-32B NF4 & 48/16 & 4.059 & 3.94 & 5.87/7.10 & 8.81/16.55 & --- & 7.37/11.59 \\
+Qwen2.5-32B NF4 & 60/4 & 1.074 & 14.90 & 5.87/7.10 & --- & --- & 9.22/14.91 \\
+\midrule
+Qwen2.5-32B BF16 & 48/16 & 4.059 & 3.94 & 5.72/7.54 & 7.43/12.50 & 6.82/10.44 & 6.91/10.43 \\
+Qwen2.5-32B BF16 & 60/4 & 1.074 & 14.90 & 5.72/7.54 & 10.02/18.22 & 7.70/12.00 & 7.71/11.91 \\
+\bottomrule
+\end{tabular*}\par
+\end{table}
+
+
+\paragraph{Backbone trade-offs and width-scaled readout resolution at $7\text{B}$--$32.8\text{B}$.}
+Under restrained gate initialization ($g_0=0.12$, Protocol~A), CDA had lower perplexity than GDN in five of six $\mathrm{BF16}$ WikiText-2 and three of six FineWeb-Edu comparisons after Stage-1 transfer, and beat GDN after Stage-2 distillation on both Qwen2.5-7B ratios ($8.76/14.02$ vs.\ $9.02/14.53$ at $21/7$; $12.12/19.93$ vs.\ $12.47/20.12$ at $27/1$) as well as Qwen3-8B-Base FineWeb-Edu ($17.16$ vs.\ $19.77$ at $27/9$; $23.54$ vs.\ $25.80$ at $34/2$). Extending all three $\mathrm{BF16}$ backbones on $\mathrm{H100}$ (\textbf{Protocol~M2}, \texttt{results/modal/m2\_h100\_foundation.json}; Table~\ref{tab:app-katana-k1-k4}C) isolates and resolves a width-scaling pathology during unwarmed Stage-1 $\mathrm{AdamW}$ ($\eta = 4\times 10^{-3}$): because one $\mathrm{AdamW}$ step shifts an unnormalized $d_{\mathrm{model}}$-wide inner product $w_m^\top h_t$ by up to $O(\eta d_{\mathrm{model}}) \approx 20$ at $32\text{B}$ ($d_{\mathrm{model}}=5120$), unscaled high-gain gates ($g_0 \in \{0.75, 1.0\}$) saturate immediately ($7.85/13.24$ at $48/16$ and $11.07/19.90$ at $60/4$ on Qwen2.5-32B). Both predicted remedies eliminate this saturation: on Qwen2.5-7B, restrained-gain \texttt{CDA-Small} ($g_0=0.12$) achieves the lowest Stage-2 perplexity on every metric and ratio ($8.10/12.90$ at $21/7$ and $9.43/15.16$ at $30/2$, ahead of \texttt{GDN-PSD} at $8.16/12.92$ and $9.44/15.24$), while $d_{\mathrm{model}}^{-1/2}$-scaled zero-centered \texttt{CDA-muP} reaches $8.24/12.98$; on matched-$\mathrm{BF16}$ Qwen2.5-32B, \texttt{CDA-Small} ($11.73\to 6.87$ at $48/16$; $18.99\to 7.83$ and $11.86$ FineWeb-Edu at $60/4$) and \texttt{CDA-muP} ($12.70\to 6.91/10.43$ at $48/16$; $21.44\to 7.71/11.91$ at $60/4$) match reflection-enabled \texttt{GDN-Refl} ($6.82/10.44$ and $7.70/12.00$) while outperforming \texttt{GDN-PSD} ($10.29/18.91$) and GLA ($10.02/18.22$) at $60/4$.
+
+\paragraph{Official $1{,}319$-question GSM8K evaluation via $O(1)$ stateful hybrid decode.}
+Replacing naive $O(N^2)$ full-prefix recomputation with an exact $O(1)$ stateful hybrid decode cache (recurrent matrix $S_t$, previous unit key $\hat{k}_{t-1}$, and four-tap depthwise-convolution ring buffer, verified to $\le 3.55\times 10^{-15}$ in $\mathrm{FP64}$ and $\ge 0.9995$ three-step $\mathrm{BF16}$ logit cosine at runtime) enables greedy evaluation on the \emph{full $1{,}319$-problem} GSM8K test set for $7\text{B}/8\text{B}$ hybrids and a $300$-problem subset at $32\text{B}$ (Figure~\ref{fig:h100_scaling}c, Table~\ref{tab:app-katana-k1-k4}C). At $3{:}1$ $\mathrm{BF16}$ replacement, full-attention teachers score $80.52\%$ ($4$-shot) and $23.20\%$ ($0$-shot) on Qwen2.5-7B, $85.75\%$ and $46.25\%$ on Qwen3-8B-Base, and $83.00\%$ ($300$-item $4$-shot) on Qwen2.5-32B. Across all three backbones, gate-controlled CDA hybrids reach $3.9$--$5.5\times$ the mathematical accuracy of diagonal-decay GLA and rank first on Qwen3-8B-Base and Qwen2.5-32B: on Qwen2.5-7B ($1{,}319$ items), \texttt{CDA-muP} reaches $21.08\%$ $[18.95, 23.43]$ $4$-shot and $29.26\%$ $[26.76, 31.69]$ $0$-shot (ahead of \texttt{GDN-PSD} at $20.24\%/28.20\%$, close to \texttt{GDN-Refl} at $21.99\%/29.42\%$, vs.\ GLA at $5.08\%/9.63\%$); on Qwen3-8B-Base ($1{,}319$ items), \texttt{CDA-Small} ranks first at $21.76\%$ $[19.63, 23.96]$ $4$-shot (ahead of \texttt{GDN-PSD} at $20.55\%$, \texttt{GDN-Refl} at $18.20\%$, and GLA at $4.47\%$); and on matched-$\mathrm{BF16}$ Qwen2.5-32B ($300$ items), \texttt{CDA-Small} ($20.00\%$ $[15.67, 24.33]$) and \texttt{CDA-muP} ($18.33\%$ $[14.00, 22.67]$) take the top two positions ahead of \texttt{GDN-Refl} ($16.67\%$), \texttt{GDN-PSD} ($15.00\%$), unscaled high-gain CDA ($5.33$--$6.00\%$), and GLA ($3.67\%$).
+
+\paragraph{Does the operator result carry over to free text and Python code?}
+We evaluate paired multiset-matched variable tracking ($96$ pairs per depth) in both natural-language text and Python assignment chains under \texttt{stateful\_disjoint} calibration, which mixes prose, GSM8K math, and strictly disjoint \texttt{node\_00..47} multi-hop traces during Stage-2 distillation. Full-attention $\mathrm{BF16}$ teachers solve single-hop and two-hop tracking reliably (Qwen2.5-32B: $92.71\%/66.67\%/40.62\%/11.46\%$ on text and $100.0\%/86.46\%/40.62\%/16.67\%$ on Python code at $h=1,2,3,4$; Qwen2.5-7B: $63.54\%/26.04\%$ text and $89.58\%/23.96\%$ code at $h=1,2$; Qwen3-8B-Base: $70.83\%/26.04\%$ text and $76.04\%/38.54\%$ code at $h=1,2$). Whereas earlier prose-calibrated hybrids scored $0/96$ across all depths, \texttt{stateful\_disjoint} distillation recovers higher one-hop Python code tracking for \texttt{CDA-muP} ($10.42\%$) and \texttt{CDA-Small} ($9.38\%$) on Qwen2.5-7B than for \texttt{GDN-PSD}/\texttt{GDN-Refl} ($6.25\%$) or GLA ($3.12\%$)---with frozen surgical replay on $7\text{B}$ \texttt{CDA-muP} dropping $h=3$ code tracking from $6.25\%$ to $0.00\%$ under both $R_t\mapsto I$ and $R_t\mapsto R_t^\top$---while $h \ge 2$ paired accuracy across all $400$-step hybrids remains at $0.00$--$2.08\%$ at $3{:}1$. Short post-hoc distillation thus recovers local fluency and single-chain arithmetic far earlier than multi-hop graph extraction across converted recurrent layers.
+
+\paragraph{Synthesis.}
+Three regimes emerge across our experiments. First, when pointer chains or from-scratch pretraining allow warmed zero-centered rotation (\texttt{CDA-Sel}), heads learn large quarter-turn-capable angles ($76.90^\circ$ median on $125\text{M}$ web text), causally carry multi-hop answers ($79.30\% \to 8.21\%$ when removed on-path vs.\ $99.87\%$ when removed off-path), and lower $350\text{M}$ step-$2{,}000$ zero-shot Python code perplexity to $72.15$ (vs.\ $139.78$ for GDN). Second, checkpointing macro-chunk boundaries every $512$ tokens keeps $128\text{K}$-token operator-level $\mathrm{H100}$ peak HBM at $19.47\text{ GiB}$ at $32\text{B}$ layer width while preserving $87.3$--$94.3\%$ of GDN stateful decode speed. Third, in unwarmed post-hoc conversion of $7\text{B}$--$32.8\text{B}$ checkpoints, $d_{\mathrm{model}}^{-1/2}$ readout scaling (\texttt{CDA-muP}) and restrained initial gain (\texttt{CDA-Small}) eliminate wide-layer gate saturation to reach $20.00$--$21.76\%$ $4$-shot GSM8K across $7\text{B}/8\text{B}/32.8\text{B}$, whereas $400$-step distillation still leaves multi-hop text/code variable tracking largely unrecovered, motivating longer stateful continual pretraining.
+
+\section{Information-Theoretic Boundaries and Deployment Guidance}
+\label{sec:boundaries}
+
+\paragraph{How much can be remembered?}
+One CDA layer stores $H d_k(d_v+1)$ numbers plus $B_{\mathrm{aux}}$ bits of auxiliary history, including any short convolution. Let $\mathcal S_t$ be the joint state of $L_{\mathrm{lin}}$ such layers at a fixed time, with $b_{\mathrm{tot}}$ bits per entry and no other channel carrying the prefix. For a uniform message $U$ among $M_{\mathrm{msg}}$ possibilities, any decoder using this state alone obeys
+
+\begin{equation}
+  \operatorname{\mathbb{P}}\,\bigl(\widehat{U}(\mathcal{S}_t) = U\bigr) \le \min\,\Bigl(1,\, \frac{2^{B_{\mathrm{state}}}}{M_{\mathrm{msg}}}\Bigr),
+  \qquad B_{\mathrm{state}} = L_{\mathrm{lin}}\,\bigl[H d_k(d_v + 1) b_{\mathrm{tot}} + B_{\mathrm{aux}}\bigr]\text{ bits}.
+  \label{eq:pigeonhole}
+\end{equation}
+Indeed, for each state $s$, summing $\Pr(s\mid U=u)\Pr(\widehat U=u\mid s)$ over $u$ gives at most one. Sum over at most $2^{B_{\mathrm{state}}}$ states and divide by $M_{\mathrm{msg}}$. Rotation changes where information is accessible. It does not add state bits. The residual $\rho/(1+\rho)$ in Proposition~\ref{prop:profiler} measures a different effect, interference under a specified linear fit.
+
+\paragraph{When are the addresses available?}
+A single CDA step selects its plane from adjacent keys. If a source direction lies outside their span, the component perpendicular to that span undergoes scalar decay alone. A convolution or an earlier layer can make a nearby key encode an older source. Without that routing, extra intervening tokens can break the assumed correspondence between a link and an update (Open Problem~\ref{prob:clause-bridging}). Full-attention layers restore direct access to earlier tokens at a cache cost that grows with sequence length.
+
+\par\penalty-300\paragraph{Deployment checks.}
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
+\item \textbf{Start with a behavioral test.} If names change while payloads are withheld, compare paired accuracy with GDN and a two-key control. Include intervening tokens and unrelated chains. Measure the effect of disabling rotation on the frozen model. Report oracle masks separately from interventions that are available at inference.
+\item \textbf{Check gate initialization, numerical range, and memory separately.} Initialize $w_m$ near zero with zero bias ($b_{m,0}=0$) under learning-rate warmup (or restrain initial gate gain / scale $w_m^\top x_t$ by $d_{\mathrm{model}}^{-1/2}$ in unwarmed post-hoc Stage-1 transfer) so stationary tokens begin near $R_t\approx I$ while retaining $|m_t|\le 2.5>\sqrt{1+\tau^2}$ quarter-turn capacity. For BF16 inputs, use explicit FP32 residuals and $\tau=2^{-3.5}$. Log $|m_t|s_t$, gradient norms, and any nonfinite values. Benchmark Schur at $C=64$ with all six input gradients, and enable macro-chunk boundary checkpointing (every $8$ chunks $=512$ tokens) for $32\text{K}$--$128\text{K}$ operator steps ($19.47\text{ GiB}$ operator-level peak HBM at $32\text{B}$ layer width on $\mathrm{H100}$). Fixed-point state rounding does not validate native FP8 inversion.
+\item \textbf{Budget anchors before converting.} At batch one and equal BF16 storage, the projected cache in bytes for $A$ full-attention layers out of $L$ is $4NH_{\rm kv}d_h A+2H d_h(d_h+1)(L-A)$. This excludes weights, auxiliary buffers and workspace. At $64$K the projected savings span factors of $3.9$ to $23.6$ (Tables~\ref{tab:colab_8b_32b} and~\ref{tab:preset-ledger}). These estimates do not test behavior at $64$K. Compare with the original teacher at the same precision, including paired text tracking and long prompts, before reducing the number of anchors.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+A reflection can move a single stored value perfectly. The distinguishing test is to move two independent values in opposite signed directions. Under fixed orthogonal readout and an independent write, a contraction that solves this task exactly must rotate the address plane by a quarter-turn. CDA implements this action with one previous key per head. Reusing that key also lets the chunk solver eliminate one row per token.
+
+The intervention and scaling results clarify when that capability is used and where open problems remain. On four-hop pointer inputs, removing rotations from the queried path costs $71.09$ percentage points ($79.30\%\to8.21\%$), while removing them from off-path chains gains $20.57$ points ($79.30\%\to99.87\%$). Across matched $125\text{M}$--$760\text{M}$ $\mathrm{H100}$ pretraining, width-scaled zero-centered gates (\texttt{CDA-muP}) reach the lowest FineWeb-Edu perplexity among sub-quadratic arms at $350\text{M}$ ($57.32$, $58.88$ at $16\text{K}$) and $85.89$ ($89.66$ at $16\text{K}$, ahead of Transformer++ at $90.57/169.76$) at $760\text{M}$, while unscaled zero-centered gates (\texttt{CDA-Sel}) reach $76.90^\circ$--$114.07^\circ$ median head angles and the lowest zero-shot Python code perplexity among sub-quadratic arms at both $350\text{M}$ ($75.75$ vs.\ $123.20$ GDN and $226.59$ DeltaProduct-2; $72.15$ vs.\ $76.93$ Transformer++ at step $2{,}000$) and $760\text{M}$ ($230.82$, matching Transformer++ at $230.47$, vs.\ $260.54$ KDA, $301.17$ GDN, $548.67$ GLA, and $1047.67$ DeltaProduct-2), while width-scaled \texttt{CDA-muP} also leads sub-quadratic $350\text{M}$ in-domain Python perplexity on mixed web, code, and variable-state streams ($6.43$ vs.\ $6.44$ GDN, $6.64$ KDA, $7.20$ DeltaProduct-2, $8.83$ GLA), and macro-chunk boundary checkpointing runs $32\text{B}$-width operator steps at $128\text{K}$ tokens in $19.47\text{ GiB}$ peak HBM. In post-hoc conversion of $7\text{B}$--$32.8\text{B}$ $\mathrm{BF16}$ models, $d_{\mathrm{model}}^{-1/2}$ readout scaling and restrained initial gain ($g_0=0.12$) eliminate wide-layer gate saturation to reach $21.08\%$, $21.76\%$, and $20.00\%$ $4$-shot GSM8K across $7\text{B}$, $8\text{B}$, and $32.8\text{B}$ ($3.9$--$5.5\times$ GLA), while recovering single-chain arithmetic far earlier than multi-hop text or code variable tracking. Closing that multi-hop conversion gap while preserving shared-key scan speed defines the next stage of work.
+
+\label{end-of-main}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{appendix_proofs}
+
+\end{document}

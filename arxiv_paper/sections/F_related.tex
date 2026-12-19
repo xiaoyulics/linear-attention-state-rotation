@@ -1,0 +1,67 @@
+\section{Extended Related Work}
+\label{app:related}
+
+Section~\ref{sec:atg-bridge} and Table~\ref{tab:atg-bridge} detail the four structural analogies connecting OpenAI's arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} to Cayley Delta Attention. Below we situate CDA relative to orthogonal recurrent networks, multi-reflection sequence layers, rank-one asymmetric modifications of diagonal decay, hybrid foundation-model conversion recipes, and low-precision query-key normalization, summarized in Table~\ref{tab:related-axes}.
+
+\subsection{Structured State Spaces, Orthogonal RNNs, and Rotational Linear Attention}
+Orthogonal recurrent networks use norm-preserving transforms on vector states \citep{arjovsky2016unitary,lezcano2019cheap}. State-space models exploit structured transitions \citep{gu2021s4,orvieto2023lru,gu2023mamba,dao2024transformers}. Complexity results for restricted recurrent architectures depend on the depth, precision and computational model \citep{merrill2024illusion,sarrof2024expressive}. The single-step inequalities here use real arithmetic and fixed addresses.
+
+There are several ways to produce a planar rotation. DeltaProduct \citep{siems2025deltaproduct} composes multiple generalized Householder steps within a token. At the reflection endpoints two such factors suffice. Our pointer control projects a second key and uses it at destinations, whereas the language-model comparison projects a second key and a second value. We report their costs separately. KDA \citep{kimi2025kda} combines a delta factor with channel decay. Complex KDA \citep{siems2026complexkda} permits signed real gates. At the ideal endpoints a coordinate sign flip and a key reflection can realize the prescribed swap on a coordinate plane. The control in Table~\ref{tab:mechanistic_paired_vt} uses a particular real gate parameterization. Its accuracy does not bound the architecture's expressivity.
+
+Selective RoPE \citep{movahedi2025selectiverope} changes query and key phases, and Gated DeltaNet-2 \citep{hatamizadeh2026gdn2} separates erasure from writing. CDA selects the active plane from adjacent keys, couples rotation to a tilted write and shares the repeated key across chunk coefficients. This combination permits the frozen-factor intervention and the elimination in~\eqref{eq:schur_1c}.
+
+\subsection{Fast-Weight Programmers, Delta Rules, and Rank-One Oriented-Swap Lower Bounds}
+Viewing unnormalized linear attention \citep{katharopoulos2020transformers} as a fast-weight memory \citep{schlag2021linear} motivated gated additive recurrences (\texttt{RetNet} \citep{sun2023retentive}, \texttt{GLA} \citep{yang2024gated}, \texttt{HGRN2} \citep{qin2024hgrn2}, \texttt{Based} \citep{arora2024based}, \texttt{GSA} \citep{zhang2024gsa}, \texttt{Rodimus} \citep{he2024rodimus}, \texttt{Log-Linear Attention} \citep{guo2025loglinear}) and delta-rule updates (\texttt{DeltaNet} \citep{yang2024parallelizing}, \texttt{Gated DeltaNet} \citep{yang2024gateddeltanet}, \texttt{RWKV-6/7} \citep{peng2023rwkv,peng2024eagle,peng2025rwkv7}, \texttt{Kimi Linear} \citep{kimi2025kda}). Test-time training and online regression formulations---\texttt{TTT-Linear} \citep{sun2024learning}, \texttt{Longhorn} \citep{liu2024longhorn}, \texttt{Titans} \citep{behrouz2025titans}, and second-order \texttt{MesaNet} \citep{vonoswald2025mesanet}---include updates motivated by regression losses such as $\frac{1}{2}\|S^\top k_t - v_t\|_2^2$. Notably, even when a single-step transition modifies $\gamma_t I$ by an \emph{asymmetric} rank-$1$ matrix $T = \gamma_t I - u_t w_t^\top$ (as in single-key preconditioned RLS \texttt{MesaNet}, where $u_t = H_t^{-1} k_t$, or \texttt{RWKV-7} at unit diagonal), its restriction $M = U^\top T U = \gamma_t I_2 - \tilde{u}\tilde{w}^\top$ to any orthonormal plane $U \in \mathbb{R}^{d_k \times 2}$ satisfies
+\[
+  \mathcal{L}_{\mathrm{swap}}(T, B) \;\ge\; \tfrac{1}{2}\|M - J\|_F^2 \;=\; \tfrac{1}{2}\bigl\|(\gamma_t I_2 - J) - \tilde{u}\tilde{w}^\top\bigr\|_F^2 \;\ge\; \tfrac{1}{2}\sigma_2(\gamma_t I_2 - J)^2 \;=\; \tfrac{1}{2}(1 + \gamma_t^2) \;\ge\; \tfrac{1}{2}
+\]
+(and $\ge 1$ whenever $\gamma_t = 1$), because $\gamma_t I_2 - J$ has two equal singular values $\sqrt{1 + \gamma_t^2}$ and a rank-$1$ matrix $\tilde{u}\tilde{w}^\top$ can cancel at most one of them. Achieving $\mathcal{L}_{\mathrm{swap}} = 0$ at $\gamma_t = 1$ therefore requires at least a rank-$2$ perturbation of the identity, which $\mathrm{CDA}$ supplies in one step when $Q_t$ is a quarter-turn on the plane.
+
+\paragraph{A rank-one correction to a positive channel decay.}
+Under the swap assumptions of Theorem~\ref{thm:multihop}(2), consider any fixed $T=D+uv^\top$ with $0\preceq D\preceq I$ symmetric. Then
+\[
+ \mathcal L_{\mathrm{swap}}(T,B)\ \ge\ \frac{3-\sqrt5}{4}.
+\]
+This also covers positive diagonal decay with an unrestricted rank-one correction. The bound is sharp for this enlarged class.
+
+\begin{proof}
+Let $A=U^\top DU$. The compression $U^\top uv^\top U$ has rank at most one, so it annihilates a unit vector, giving
+$2\mathcal L_{\mathrm{swap}}\ge\|U^\top T U-J\|_F^2\ge\sigma_{\min}(A-J)^2$.
+Diagonalize $A$ by an oriented orthogonal change of coordinates, which preserves $J$. For eigenvalues $1\ge x\ge y\ge0$,
+\[
+ \sigma_{\min}(A-J)
+ =\frac{\sqrt{(x+y)^2+4}-(x-y)}{2}
+ \ge\frac{\sqrt5-1}{2}.
+\]
+The expression decreases in $x$ and increases in $y$, so its minimum is at $(1,0)$. With $D=U\operatorname{Diag}(1,0)U^\top$ and $B=0$, choose the rank-one correction in the plane to cancel the leading singular term of $A-J$. This attains equality.
+\end{proof}
+
+\subsection{Hybrid Foundation Models and Post-Pretraining Attention Linearization}
+Associative recall and variable-tracking benchmarks (\texttt{Zoology} \citep{arora2023zoology}, \texttt{RULER} \citep{hsieh2024ruler}, \texttt{BABILong} \citep{kuratov2024babilong}) motivated hybrid attention-recurrence backbones (\texttt{Jamba} \citep{lieber2024jamba}, \texttt{Zamba} \citep{glorioso2024zamba}, \texttt{Samba} \citep{ren2024samba}, \texttt{Hymba} \citep{dong2024hymba}, \texttt{MiniMax-01} \citep{minimax2025minimax01}, \texttt{Qwen3-Next} \citep{qwen2025qwen3next}) as well as post-pretraining attention-to-linear conversion recipes (\texttt{MOHAWK} \citep{bick2024mohawk}, \texttt{Mamba-in-Llama} \citep{wang2024mambainllama}, \texttt{LoLCATs} \citep{zhang2025lolcats}). Our multi-family $7\text{B}$--$32.8\text{B}$ conversions quantify both two-stage perplexity recovery and the sensitivity of $0$-shot vs.\ $4$-shot mathematical reasoning to calibration distribution.
+
+\subsection{Low-Precision Conditioning and Query-Key Normalization}
+Large-scale $\mathrm{BF16}$ and $\mathrm{FP8}$ instabilities \citep{sun2024massive,wortsman2023instabilities,micikevicius2022fp8} motivated query-key normalization ($\mathrm{QK}$-$\mathrm{RMSNorm}$ \citep{henry2020qknorm,zhang2019root,qwen2025qwen3,olmo2025olmo2}). While positive per-key scalar rescaling leaves normalized key angles invariant, checkpoints trained with $\mathrm{QK}$-$\mathrm{RMSNorm}$ and learned per-coordinate gains exhibit nonzero though rare post-$\mathrm{RoPE}$ consecutive-key residual estimates below $2^{-7}$ on natural text and code ($0.0015$--$0.0084\%$ in four of eight checkpoints; Table~\ref{tab:app-fleet-audit}), motivating a sensitivity check when a recurrence normalizes the residual. This observational comparison does not isolate the effect of normalization.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{One-step oriented exchange under the assumptions of Theorem~\ref{thm:multihop}.} Set $\gamma_t=1$. Reflection and signed-gate constructions permit endpoint gates. Table~\ref{tab:mechanistic_paired_vt} reports fitted errors and separate paired-accuracy measurements. See Table~\ref{tab:hardware_ledger} for arithmetic.}
+  \label{tab:related-axes}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll@{}}
+    \toprule
+    Transition & Swap NMSE & Scope of the statement \\
+    \midrule
+    Real diagonal & $\ge1$ & Symmetric in any orthonormal basis \\
+    Symmetric PSD delta & $\ge1$ & Local squared transfer at most $1/4$ \\
+    Single reflection & $\ge1$ & Can transfer one value exactly \\
+    Signed diagonal then delta & $0$ at the boundary & Coordinate plane, signed gate and reflection \\
+    Two reflections & $0$ attainable & Two normals in the requested plane \\
+    Rank-one change to $I$ & $\ge1$ & Includes an asymmetric change \\
+    $D+uv^\top$, $0\preceq D\preceq I$ & $\ge(3-\sqrt5)/4$ & Unrestricted rank-one correction \\
+    Undamped Cayley & $0$ attainable & Orthogonal keys, singular at collinearity \\
+    Damped CDA & $0$ attainable & Orthogonal keys, $r_t=0$, $m_t=-\sqrt{1+\tau^2}$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table}

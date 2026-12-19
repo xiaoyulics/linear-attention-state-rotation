@@ -1,0 +1,353 @@
+{
+  "model_id": "Qwen/Qwen2.5-7B",
+  "kind": "fcm",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "teacher_0_to_1": {
+    "wikitext2_test_ppl": 7.631,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 79.17,
+        "paired_both_acc": {
+          "mean": 62.5,
+          "ci95_low": 53.1,
+          "ci95_high": 71.88,
+          "half_width": 9.39
+        },
+        "signed_logit_margin": 1.1556
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 52.08,
+        "paired_both_acc": {
+          "mean": 29.17,
+          "ci95_low": 20.83,
+          "ci95_high": 38.54,
+          "half_width": 8.85
+        },
+        "signed_logit_margin": 0.6657
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 25.52,
+        "paired_both_acc": {
+          "mean": 2.08,
+          "ci95_low": 0.0,
+          "ci95_high": 5.21,
+          "half_width": 2.6
+        },
+        "signed_logit_margin": 0.0016
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 35.0,
+        "ci95_low": 24.97,
+        "ci95_high": 45.0,
+        "half_width": 10.02
+      },
+      "loose_last_number": {
+        "mean": 62.5,
+        "ci95_low": 52.5,
+        "ci95_high": 72.5,
+        "half_width": 10.0
+      },
+      "teacher_correct_retention_pct": null,
+      "stop_reasons": {
+        "answer": 32,
+        "new_question": 0,
+        "eos": 18,
+        "max_tokens": 30
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 87.5,
+        "ci95_low": 80.0,
+        "ci95_high": 93.75,
+        "half_width": 6.88
+      },
+      "loose_last_number": {
+        "mean": 87.5,
+        "ci95_low": 80.0,
+        "ci95_high": 93.75,
+        "half_width": 6.88
+      },
+      "teacher_correct_retention_pct": null,
+      "stop_reasons": {
+        "answer": 78,
+        "new_question": 0,
+        "eos": 0,
+        "max_tokens": 2
+      }
+    }
+  },
+  "stage1_3_to_1": {
+    "checkpoint": "<cluster_scratch>",
+    "wikitext2_test_ppl": 16.438,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 30.73,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": 0.0044
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 25.52,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": 0.0039
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 27.08,
+        "paired_both_acc": {
+          "mean": 1.04,
+          "ci95_low": 0.0,
+          "ci95_high": 3.12,
+          "half_width": 1.56
+        },
+        "signed_logit_margin": 0.0026
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 2.5,
+        "ci95_low": 0.0,
+        "ci95_high": 6.25,
+        "half_width": 3.12
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 6,
+        "eos": 45,
+        "max_tokens": 29
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 2.5,
+        "ci95_low": 0.0,
+        "ci95_high": 6.25,
+        "half_width": 3.12
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 0,
+        "eos": 9,
+        "max_tokens": 71
+      }
+    }
+  },
+  "stage2_3_to_1_wiki_only_calib": {
+    "checkpoint": "<cluster_scratch>",
+    "wikitext2_test_ppl": 9.337,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 27.6,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0124
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 25.52,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0052
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 26.04,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": 0.0003
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 11.25,
+        "ci95_low": 5.0,
+        "ci95_high": 18.75,
+        "half_width": 6.88
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 31,
+        "eos": 20,
+        "max_tokens": 29
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "half_width": 0.0
+      },
+      "loose_last_number": {
+        "mean": 5.0,
+        "ci95_low": 1.25,
+        "ci95_high": 10.0,
+        "half_width": 4.38
+      },
+      "teacher_correct_retention_pct": 0.0,
+      "stop_reasons": {
+        "answer": 0,
+        "new_question": 30,
+        "eos": 16,
+        "max_tokens": 34
+      }
+    }
+  },
+  "stage2_3_to_1_multishot_L768_calib": {
+    "checkpoint": "<cluster_scratch>",
+    "wikitext2_test_ppl": 9.769,
+    "paired_vt": {
+      "1hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 26.56,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0109
+      },
+      "2hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 26.56,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": -0.0016
+      },
+      "4hop": {
+        "num_valid_pairs": 96,
+        "single_acc_pct": 23.44,
+        "paired_both_acc": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "half_width": 0.0
+        },
+        "signed_logit_margin": 0.0008
+      }
+    },
+    "gsm8k_0shot": {
+      "n_shots": 0,
+      "num_problems": 80,
+      "prompt_len_median": 79,
+      "strict_exact_match": {
+        "mean": 26.25,
+        "ci95_low": 16.25,
+        "ci95_high": 36.25,
+        "half_width": 10.0
+      },
+      "loose_last_number": {
+        "mean": 30.0,
+        "ci95_low": 20.0,
+        "ci95_high": 40.0,
+        "half_width": 10.0
+      },
+      "teacher_correct_retention_pct": 25.0,
+      "stop_reasons": {
+        "answer": 54,
+        "new_question": 4,
+        "eos": 2,
+        "max_tokens": 20
+      }
+    },
+    "gsm8k_4shot": {
+      "n_shots": 4,
+      "num_problems": 80,
+      "prompt_len_median": 490,
+      "strict_exact_match": {
+        "mean": 11.25,
+        "ci95_low": 5.0,
+        "ci95_high": 18.75,
+        "half_width": 6.88
+      },
+      "loose_last_number": {
+        "mean": 11.25,
+        "ci95_low": 5.0,
+        "ci95_high": 18.75,
+        "half_width": 6.88
+      },
+      "teacher_correct_retention_pct": 11.43,
+      "stop_reasons": {
+        "answer": 72,
+        "new_question": 3,
+        "eos": 0,
+        "max_tokens": 5
+      }
+    }
+  },
+  "status": "completed"
+}

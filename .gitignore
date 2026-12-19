@@ -1,0 +1,33 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local Backups & Scratch Syncs
+backup_*/
+results/modal/vol_sync/
+HARNESS_STATE.json
+
+# Large Raw Datasets & Checkpoints
+data/*.bin
+data/*.npy
+data/*.pt
+data/*.safetensors
+*.ckpt
+
+# LaTeX Build Intermediates (keep main.pdf & main.bbl for convenience/arXiv)
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# macOS / Editor
+.DS_Store
+.vscode/
+.idea/

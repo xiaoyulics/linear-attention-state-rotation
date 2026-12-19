@@ -1,0 +1,71 @@
+{
+  "scale": "350M",
+  "arch": "fcm",
+  "crutch_free": false,
+  "seed": 2026,
+  "gpu": "NVIDIA L40S",
+  "n_layers": 24,
+  "d_model": 1024,
+  "n_heads": 8,
+  "d_head": 128,
+  "d_mlp": 2400,
+  "params": 355300096,
+  "ref_attn_params": 355124224,
+  "param_delta_pct": 0.0495,
+  "seq_len": 1024,
+  "tokens_per_step": 32768,
+  "total_steps": 2500,
+  "status": "running",
+  "history": [
+    {
+      "step": 250,
+      "tokens_seen": 8192000,
+      "approx_tflops_cum": 17463.71,
+      "train_loss": 5.56839,
+      "grad_norm": 0.4721,
+      "wall_sec": 1297.2,
+      "val_nll": 5.66739,
+      "val_ppl": 289.28
+    },
+    {
+      "step": 500,
+      "tokens_seen": 16384000,
+      "approx_tflops_cum": 34927.42,
+      "train_loss": 5.04295,
+      "grad_norm": 0.4559,
+      "wall_sec": 2606.0,
+      "val_nll": 5.05723,
+      "val_ppl": 157.155
+    },
+    {
+      "step": 750,
+      "tokens_seen": 24576000,
+      "approx_tflops_cum": 52391.13,
+      "train_loss": 4.69601,
+      "grad_norm": 0.4166,
+      "wall_sec": 3840.8,
+      "val_nll": 4.74992,
+      "val_ppl": 115.575
+    },
+    {
+      "step": 1000,
+      "tokens_seen": 32768000,
+      "approx_tflops_cum": 69854.84,
+      "train_loss": 4.61332,
+      "grad_norm": 0.4,
+      "wall_sec": 5058.9,
+      "val_nll": 4.53059,
+      "val_ppl": 92.813
+    },
+    {
+      "step": 1250,
+      "tokens_seen": 40960000,
+      "approx_tflops_cum": 87318.55,
+      "train_loss": 4.35406,
+      "grad_norm": 0.3854,
+      "wall_sec": 6293.0,
+      "val_nll": 4.36772,
+      "val_ppl": 78.864
+    }
+  ]
+}

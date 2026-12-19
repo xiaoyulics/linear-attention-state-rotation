@@ -1,0 +1,134 @@
+{
+  "scale": "350M",
+  "arch": "attn",
+  "crutch_free": false,
+  "seed": 2026,
+  "gpu": "NVIDIA L40S",
+  "n_layers": 24,
+  "d_model": 1024,
+  "n_heads": 8,
+  "d_head": 128,
+  "d_mlp": 2752,
+  "params": 355124224,
+  "ref_attn_params": 355124224,
+  "param_delta_pct": 0.0,
+  "seq_len": 1024,
+  "tokens_per_step": 32768,
+  "total_steps": 2500,
+  "status": "completed",
+  "history": [
+    {
+      "step": 250,
+      "tokens_seen": 8192000,
+      "approx_tflops_cum": 17455.07,
+      "train_loss": 5.73287,
+      "grad_norm": 0.598,
+      "wall_sec": 327.5,
+      "val_nll": 5.80505,
+      "val_ppl": 331.972
+    },
+    {
+      "step": 500,
+      "tokens_seen": 16384000,
+      "approx_tflops_cum": 34910.13,
+      "train_loss": 5.21939,
+      "grad_norm": 0.5458,
+      "wall_sec": 638.4,
+      "val_nll": 5.22195,
+      "val_ppl": 185.296
+    },
+    {
+      "step": 750,
+      "tokens_seen": 24576000,
+      "approx_tflops_cum": 52365.2,
+      "train_loss": 4.83727,
+      "grad_norm": 1.075,
+      "wall_sec": 949.3,
+      "val_nll": 4.85135,
+      "val_ppl": 127.913
+    },
+    {
+      "step": 1000,
+      "tokens_seen": 32768000,
+      "approx_tflops_cum": 69820.26,
+      "train_loss": 4.65829,
+      "grad_norm": 0.4095,
+      "wall_sec": 1260.3,
+      "val_nll": 4.58439,
+      "val_ppl": 97.943
+    },
+    {
+      "step": 1250,
+      "tokens_seen": 40960000,
+      "approx_tflops_cum": 87275.33,
+      "train_loss": 4.41433,
+      "grad_norm": 0.4312,
+      "wall_sec": 1571.1,
+      "val_nll": 4.41396,
+      "val_ppl": 82.596
+    },
+    {
+      "step": 1500,
+      "tokens_seen": 49152000,
+      "approx_tflops_cum": 104730.4,
+      "train_loss": 4.29922,
+      "grad_norm": 0.394,
+      "wall_sec": 1882.0,
+      "val_nll": 4.28166,
+      "val_ppl": 72.361
+    },
+    {
+      "step": 1750,
+      "tokens_seen": 57344000,
+      "approx_tflops_cum": 122185.46,
+      "train_loss": 4.10932,
+      "grad_norm": 0.3825,
+      "wall_sec": 2204.1,
+      "val_nll": 4.18177,
+      "val_ppl": 65.481
+    },
+    {
+      "step": 2000,
+      "tokens_seen": 65536000,
+      "approx_tflops_cum": 139640.53,
+      "train_loss": 4.02799,
+      "grad_norm": 0.4804,
+      "wall_sec": 2515.1,
+      "val_nll": 4.10797,
+      "val_ppl": 60.823
+    },
+    {
+      "step": 2250,
+      "tokens_seen": 73728000,
+      "approx_tflops_cum": 157095.59,
+      "train_loss": 4.08769,
+      "grad_norm": 0.4021,
+      "wall_sec": 2826.1,
+      "val_nll": 4.05965,
+      "val_ppl": 57.954
+    },
+    {
+      "step": 2500,
+      "tokens_seen": 81920000,
+      "approx_tflops_cum": 174550.66,
+      "train_loss": 3.99725,
+      "grad_norm": 0.3876,
+      "wall_sec": 3150.6,
+      "val_nll": 4.028,
+      "val_ppl": 56.149,
+      "freq_stratified_ppl": {
+        "top_1k_frequent": 16.066,
+        "mid_1k_to_10k": 266.42,
+        "rare_gt_10k": 2045.219
+      }
+    }
+  ],
+  "length_extrapolation_ppl": {
+    "N=1024": 54.102,
+    "N=2048": 60.711,
+    "N=4096": 92.049,
+    "N=8192": 100.537,
+    "N=16384": 143.691
+  },
+  "total_wall_sec": 3155.3
+}

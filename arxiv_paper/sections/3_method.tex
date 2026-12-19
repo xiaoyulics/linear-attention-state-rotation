@@ -1,0 +1,218 @@
+\section{Cayley Delta Attention and Shared-Basis Chunk Parallelism}
+\label{sec:method}
+
+\subsection{Conceptual Bridge from Arithmetic Tensor Geometry to Recurrent Fast Weights}
+\label{sec:atg-bridge}
+
+Before writing down the recurrence, we make explicit how four structural ideas from OpenAI's December 2026 arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} motivate the questions in Section~\ref{sec:pathology} and each component of our operator in Sections~\ref{sec:variational}--\ref{sec:hardware}. That trilogy investigates multilinear tensor invariants, oriented energy functionals across binary digit bands, and period monodromy around degenerating fibers. Rather than importing algebraic-geometry machinery as black-box assumptions, we translate four structural phenomena from that program into self-contained real-matrix constructions and elementary linear-algebra theorems for recurrent sequence heads (Table~\ref{tab:atg-bridge}):
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2.5pt]
+  \item \textbf{Pairwise Cut-Rank Blindness vs.\ Multi-Hop Shared Bindings \citep{openai2026atg1}:} In \emph{Arithmetic Tensor Geometry}, two $k$-terminal tensors---for instance, a pairwise wire tensor built from $2\times 2$ matrix blocks and a three-terminal shared-index diagonal tensor $D_S(d) = \sum_{i=1}^d e_i^{\otimes 3}$---can share maximal bipartite matrix flattening rank $d$ across every two-way cut while differing substantially in multi-terminal shared-binding capacity. An analogous gap separates matrix rank from multi-hop transport in fast-weight memory: storing a full-rank state $S_t \in \mathbb{R}^{d_k \times d_v}$ gives maximal two-way flattening rank $d_k$ across any single past-write/future-query boundary, yet Theorem~\ref{thm:multihop}(1) and~(3) show that every chain of local symmetric $\mathrm{PSD}$ contractions (\texttt{DeltaNet}, \texttt{Longhorn}, \texttt{GDN}) loses at least three quarters of squared target energy per orthogonal hop ($\eta_h \le 4^{-h}$ and dual-noise readout $\mathrm{SNR} = \Theta(4^{-h})$) because symmetric projections dissipate half the amplitude at each $90^\circ$ address turn.
+  \item \textbf{Oriented Functional ($J = \mathcal{E} + \beta$) and Fiber Parallel-Transport Monodromy \citep{openai2026atg2,openai2026atg3}:} \emph{Adelic Comparison for Tensors and Hodge Filtrations} augments a symmetric energy functional $\mathcal{E}$ with an orientation-odd skew term $\beta$, while \emph{Monodromy and Algebraic Relations Among Periods} studies directional parallel transport around changing fibers. Theorem~\ref{thm:multihop}(2) and Appendix~\ref{app:related} prove that every symmetric projection, single Householder reflection, or rank-$1$ perturbation of positive diagonal decay incurs nonzero error on the two-value oriented exchange ($\mathcal{L}_{\mathrm{swap}} \ge (3-\sqrt{5})/4$ or $\ge 1$), and that $\mathcal{L}_{\mathrm{swap}} = 0$ under $\|T\|_{\mathrm{op}}\le 1$ forces an exact quarter-turn $J$ on the address plane. Motivated by pairing $\mathcal{E}$ with $\beta$, we couple symmetric key-value regression $\frac{1}{2}\|\bar{S}_t^\top \hat{k}_t - v_t\|_2^2$ with the skew-symmetric two-key plane generator $\Omega_t := \hat{k}_t u_t^\top - u_t \hat{k}_t^\top \in \mathfrak{so}(d_k)$ at the Crank--Nicolson midpoint $\bar{S}_t := \frac{1}{2}(S_t + \gamma_t S_{t-1})$, yielding a three-scalar Cayley transition that factors into one tilted rank-$1$ delta step followed by an exact $\mathrm{SO}(d_k)$ rotation $R_t$ (Theorem~\ref{thm:fcm}(2)).
+  \item \textbf{Two-Error Dyadic Grid Bounds and Fitting Active/Dormant Scale Splitting \citep{openai2026atg1,openai2026atg2,openai2026atg3}:} Over a $b$-bit dyadic grid $2^{-b}\mathbb{Z}$, \citet[Theorem~2.1]{openai2026atg1} proves a rank lower bound for two-error decompositions $Y = Z + G + E$, while \citet[Section~9]{openai2026atg3} and \citet[Section~E]{openai2026atg2} separate active and dormant Fitting scales across binary digit bands so sub-threshold modes do not destabilize coarse invariants. In two-key recurrent heads, Theorem~\ref{thm:collinear} shows that undamped Gram--Schmidt plane normalization has transverse derivative norm $(\sin\theta_t)^{-1}$, exceeding $2^b = 128$ in $\mathrm{BF16}$ ($b=7$) whenever $0 < \sin\theta_t < 2^{-7}$. Placing a positive scale $\tau_{\mathrm{def}}(b) = 2^{-b/2}$ inside the residual denominator~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau} smoothly tapers near-collinear key pairs into the dormant pure-delta regime ($u_t \to 0$) while capping single- and two-key normalized tangent Jacobians at $\tau^{-1} \approx 11.31$ and $\sqrt{2}/\tau = 16.00$ across the product of unit spheres (Theorem~\ref{thm:fcm}(4)).
+  \item \textbf{Overlapping Window Generators and Shared-Basis $C\times C$ Schur Elimination \citep{openai2026atg3}:} Just as overlapping window generators share boundary modes across adjacent intervals \citep[Section~12]{openai2026atg3}, consecutive causal two-key steps $(\hat{k}_{t-1}, \hat{k}_t)$ and $(\hat{k}_t, \hat{k}_{t+1})$ share the unit key $\hat{k}_t$. Across a chunk of $C$ tokens, all $C$ rank-$2$ updates ($2C$ rank-$1$ factors) therefore lie inside a shared $(C+1)$-key basis $\widetilde{K}_c$. Exploiting this overlap keeps cross-chunk state products at $(6 + 4/C)d_k d_v$ FLOPs/token and eliminates current-key rows via a parallel scalar affine scan before triangular inversion, reducing triangular-inversion GEMM FLOPs by $8\times$ from $(2C)\times(2C)$ to $C\times C$ (Theorem~\ref{thm:complexity}).
+\end{enumerate}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{Conceptual bridge from Arithmetic Tensor Geometry \citep{openai2026atg1,openai2026atg2,openai2026atg3} to Cayley Delta Attention.} Every statement in the right column is proved directly in Appendix~\ref{app:proofs} using elementary real linear algebra.}
+  \label{tab:atg-bridge}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.55cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{5.50cm}}
+    \toprule
+    Arithmetic tensor geometry concept & Fast-weight failure mode in prior linear attention & Self-contained $\mathrm{CDA}$ mechanism \& matrix theorem \\
+    \midrule
+    Pairwise flattening cut-rank blindness vs.\ multi-terminal shared diagonal bindings \citep{openai2026atg1} & Full-rank $d_k\times d_v$ state updated by local symmetric $\mathrm{PSD}$ contractions loses pointer energy at $4^{-h}$ ($\mathrm{SNR}=\Theta(4^{-h})$) & Local $\mathrm{PSD}$ product bound, closed-form dual-noise $\tanh^2$ $\mathrm{SNR}$, and quarter-turn necessity $\le 4\sqrt{\mathcal{L}_{\mathrm{swap}}}$ (Theorem~\ref{thm:multihop}) \\
+    \addlinespace[2.5pt]
+    Oriented functional $J = \mathcal{E} + \beta$ and fiber parallel-transport monodromy \citep{openai2026atg2,openai2026atg3} & Symmetric projections, single Householder reflections, and rank-$1$ perturbations fail two-slot oriented swaps ($\mathcal{L}_{\mathrm{swap}} \ge \frac{3-\sqrt{5}}{4}$ or $\ge 1$) & Three-scalar midpoint Cayley update~\eqref{eq:midpoint_law} and Exact Rotation--Delta Factorization $Q_t = R_t(I - b_t n_{-,t}n_{-,t}^\top)$ with $R_t \in \mathrm{SO}(d_k)$ (Theorem~\ref{thm:fcm}(1)--(3)) \\
+    \addlinespace[2.5pt]
+    Two-error finite-grid rank bounds on $2^{-b}\mathbb{Z}$ and Fitting active/dormant scale split \citep{openai2026atg1,openai2026atg2,openai2026atg3} & Undamped two-key Gram--Schmidt plane has $(\sin\theta_t)^{-1}$ transverse Jacobian pole under near-collinear bursts ($\theta_t \to 0$) & Pole theorem (Theorem~\ref{thm:collinear}), CDA damped residual $u_t$ at $\tau_{\mathrm{def}}(b)=2^{-b/2}$~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau}, and $\tau^{-1},\sqrt{2}/\tau$ sphere Jacobian caps (Theorem~\ref{thm:fcm}(4)) \\
+    \addlinespace[2.5pt]
+    Overlapping window generators across adjacent intervals \citep{openai2026atg3} & Naive rank-$2$ chunkwise WY requires $2C$ independent basis vectors and $(2C)\times(2C)$ triangular inversion & CDA shared $(C+1)$-key basis $\widetilde{K}_c$ ($(6+4/C)d_k d_v$ state FLOPs) and scalar-scan $C\times C$ Schur elimination~\eqref{eq:schur_1c} (Theorem~\ref{thm:complexity}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Damped Plane Construction and Three-Scalar Midpoint Cayley Update}
+\label{sec:variational}
+
+\paragraph{Damping the two-key residual.}
+Guided by principles~2 and~3 in Table~\ref{tab:atg-bridge}, we place a positive floor $\tau > 0$ inside the perpendicular-residual denominator so that an unreliable near-collinear residual contributes proportionally less to plane rotation, and the active subspace $\operatorname{span}(\hat k_t,u_t)$ has dimension at most two:
+\begin{equation}
+  \rho_t := \hat{k}_t^\top \hat{k}_{t-1}, \quad
+  p_t := \hat{k}_{t-1} - \rho_t \hat{k}_t, \quad
+  u_t := \mathbf{1}_{\mathrm{pair},t}\,\frac{p_t}{\sqrt{\tau^2 + \|p_t\|_2^2}}, \quad
+  s_t^2 := \|u_t\|_2^2 \in [0, 1),
+  \label{eq:fitting_u}
+\end{equation}
+where $\mathbf{1}_{\mathrm{pair},t} := \mathbf{1}[\|\hat{k}_t\|_2 > 0 \wedge \|\hat{k}_{t-1}\|_2 > 0]$ masks step $1$ under the default initialization $\hat{k}_0=0$ and any step involving an invalid key, giving $s_t^2 = \mathbf{1}_{\mathrm{pair},t}\,\|p_t\|_2^2 / (\tau^2 + \|p_t\|_2^2)$. By construction, $\hat{k}_t^\top u_t = 0$ everywhere, $\|u_t\|_2 \approx 1$ when $\|p_t\|_2 \gg \tau$, and $u_t \to 0$ smoothly as $\|p_t\|_2 \to 0$.
+
+To combine key-value writing with $2\text{D}$ plane rotation without trigonometric calls or matrix factorizations \citep{lezcano2019cheap}, form the midpoint $\bar{S}_t := \frac{1}{2}(S_t + \gamma_t S_{t-1})$ and skew-symmetric plane generator $\Omega_t := \hat{k}_t u_t^\top - u_t \hat{k}_t^\top \in \mathfrak{so}(d_k)$, and solve the midpoint linear matrix equation with an energy-neutral skew term, since $\langle\Omega_t\bar S_t,\bar S_t\rangle_F=0$.
+\begin{equation}
+  \lambda_t \bigl(S_t - \gamma_t S_{t-1}\bigr) = -\alpha_t \hat{k}_t\bigl(\bar{S}_t^\top \hat{k}_t - v_t\bigr)^\top - \omega_t \Omega_t \bar{S}_t
+  \;\Longleftrightarrow\;
+  (I + G_t) S_t = (I - G_t)\gamma_t S_{t-1} + 2 r_t \hat{k}_t v_t^\top,
+  \label{eq:midpoint_law}
+\end{equation}
+where $\lambda_t > 0, \alpha_t \ge 0, \omega_t \in \mathbb{R}$, and $G_t := r_t \hat{k}_t \hat{k}_t^\top + m_t(\hat{k}_t u_t^\top - u_t \hat{k}_t^\top)$ is governed by \textbf{three scalars per head and step}:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
+  \item $\gamma_t \in (0, 1]$: \textbf{scalar memory retention gate} fading old state;
+  \item $r_t := \frac{\alpha_t}{2\lambda_t} \ge 0$: \textbf{delta write/erasure rate}, parameterized via $\beta_t \in [0, 2)$ as $r_t = \frac{\beta_t}{2 - \beta_t}$ ($\beta_t = \frac{2r_t}{1+r_t}$);
+  \item $m_t := \frac{\omega_t}{2\lambda_t} \in \mathbb{R}$: \textbf{signed plane-rotation rate} choosing how far and which way to turn in $\operatorname{span}(\hat{k}_t, u_t)$.
+\end{itemize}
+Because $w^\top(I + G_t)w = \|w\|_2^2 + r_t(\hat{k}_t^\top w)^2 \ge \|w\|_2^2$ for all $w \in \mathbb{R}^{d_k}$, $I + G_t$ is invertible everywhere. We call~\eqref{eq:fitting_u}--\eqref{eq:midpoint_law} \textbf{Cayley Delta Attention} ($\mathrm{CDA}$).
+
+\paragraph{Choosing the Damping Scale $\tau$.}
+A larger $\tau$ limits normalized-key Jacobian sensitivity ($\le \tau^{-1}$), whereas a smaller $\tau$ keeps $\|u_t\|_2 = \delta_\perp / \sqrt{\tau^2 + \delta_\perp^2}$ closer to $1$ on informative key pairs of residual length $\delta_\perp := \|p_t\|_2$. Minimizing the analytical proxy $\mathcal{R}_b(\tau) := 2^{-b}/\tau + \tau$ yields our default scale
+\begin{equation}
+  \tau_{\mathrm{def}}(b) := \arg\min_{\tau > 0}\left(\frac{2^{-b}}{\tau} + \tau\right) = 2^{-b/2}
+  \quad\bigl(\mathrm{BF16}: 2^{-3.5} \approx 0.0884,\ \mathrm{FP8}: 2^{-1.5} \approx 0.3536\bigr).
+  \label{eq:minimax_tau}
+\end{equation}
+For $d_k\ge2$, fix $L>0$, $\delta\in(0,1)$ and $0<\delta_0\le1$. Require both single-key tangent Jacobians to have norm at most $L$ over \emph{all} unit pairs, and $1-\|u_t\|_2\le\delta$ only for $\delta_\perp\ge\delta_0$. The exact feasibility window is $1/L\le\tau\le\delta_0\sqrt{(1-\delta)^{-2}-1}$. The derivative reaches $1/\tau$ at coincidence and the largest allowed length loss occurs at $\delta_\perp=\delta_0$. At $\tau=2^{-3.5}$ and $\delta_0=0.28$, that loss is below $5\%$.
+
+\subsection{Closed Form, Exact Rotation--Delta Factorization, and Frobenius Energy Identity}
+\label{sec:thm3}
+
+\paragraph{Which address is updated?}
+After scalar decay the correction lies in the span of at most two directions, the current key $\hat{k}_t$ and the orthogonalized previous-key residual $u_t$. Solving for these two directions gives a direct geometric decomposition: $\mathrm{CDA}$ first performs a standard rank-$1$ delta update along a unit address $n_{-,t}$ tilted by $-m_t u_t$ with effective step size $b_t = \frac{2r_t}{\Delta_t} \in [0, 2)$, and then applies an exact $\mathrm{SO}(d_k)$ plane rotation $R_t$ turning $n_{-,t}$ onto $n_{+,t}$.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- CDA structure. Full statement and proof in Appendix~\ref{app:proof_thm3}]
+\label{thm:fcm}
+Use \eqref{eq:fitting_u}--\eqref{eq:midpoint_law} with $d_k\ge2$, $\tau>0$, $0<\gamma_t\le1$, $r_t\ge0$, $m_t\in\mathbb R$ and unit or zero keys. Set $r_t=m_t=0$ for $\hat k_t=0$. Write $x_t=m_t\|u_t\|_2$, $\ell_t=\sqrt{1+x_t^2}$, $\Delta_t=\ell_t^2+r_t$, $b_t=2r_t/\Delta_t$.
+\par\noindent\textup{(1)} With $E_t=[\hat k_t\ u_t]$ and $A_t=\frac2{\Delta_t}\left(\begin{smallmatrix}r_t+x_t^2&m_t\\-m_t&m_t^2\end{smallmatrix}\right)$, set $[w_{t,1}\ w_{t,2}]=E_t A_t^\top$. Then
+\begin{equation}
+ S_t=\gamma_t Q_tS_{t-1}+b_t(\hat k_t+m_tu_t)v_t^\top,\quad
+ Q_t=(I+G_t)^{-1}(I-G_t)=I-E_t A_t E_t^\top.
+ \label{eq:fcm_closed}
+\end{equation}
+\noindent\textup{(2)} Put $n_{\pm,t}=(\hat k_t\pm m_t u_t)/\ell_t$ and $R_t=(I+m_t\Omega_t)^{-1}(I-m_t\Omega_t)$. Then
+\begin{gather}
+ Q_t=R_t(I-b_t n_{-,t}n_{-,t}^\top),\qquad R_t\in\mathrm{SO}(d_k),\quad R_t n_{-,t}=n_{+,t},\quad \|Q_t\|_{\mathrm{op}}=1,
+ \label{eq:polar_factorization}\\
+ \|S_t\|_F^2-\gamma_t^2\|S_{t-1}\|_F^2=r_t\|v_t\|_2^2-4r_t\|\bar S_t^\top\hat k_t-v_t/2\|_2^2.
+ \label{eq:energy_identity}
+\end{gather}
+\noindent\textup{(3)} For two unit keys with $\rho_t>-1$, taking $(\gamma_t,r_t,m_t)=(1,0,-\sqrt{\tau^2+1-\rho_t^2}/(1+\rho_t))$ gives $Q_t\hat k_{t-1}=\hat k_t$.
+\textup{(4)} On the product of unit spheres the single and joint tangent derivatives of $u_t$ have operator norms at most $1/\tau$ and $\sqrt{2}/\tau$, respectively.
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Rotation-Factor Replay and Single-Step Quarter-Turn Gate Threshold]
+  \label{rem:fcm}
+  Combining~\eqref{eq:fcm_closed} and~\eqref{eq:polar_factorization} gives $S_t=R_t[\gamma_t(I-b_t n_{-,t}n_{-,t}^\top)S_{t-1}+b_t n_{-,t}(\ell_t v_t)^\top]$. Replay replaces $R_t$ by $I$ or $R_t^\top$ only on the old-state term, fixing the tilted delta step and the post-rotation write. For orthogonal unit keys, $r_t=0$, $\gamma_t=1$, exact forward transfer requires $m_t=-\sqrt{1+\tau^2}$. Thus $m_t=c_{\max}g_{\mathrm{rot}}\tanh(s)$ with finite $s$ and $c_{\max}>0$ can realize that turn only if $c_{\max}|g_{\mathrm{rot}}|>\sqrt{1+\tau^2}$.
+\end{remark}
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{proposition}[Concise Version --- Baseline limits. Full statement and proof in Appendix~\ref{app:proof_prop1}]
+\label{prop:degeneration}
+Fix $N\ge1$, $\varepsilon>0$, $\tau>0$ and $(q_t,k_t,v_t,\gamma_t,\omega_t)_{t=1}^N$ with $0<\gamma_t\le1$, $\omega_t\in\mathbb R$, $\kappa_t=\|k_t\|_2\notin(0,\varepsilon)$. Use the exact gates of \eqref{eq:midpoint_law}, zeroing $r_t,m_t$ at $\kappa_t=0$.
+\textup{(i)} For $m_t=0$ and $r_t\ge0$, the step is Gated DeltaNet with $\beta_t=2r_t/(1+r_t)$,
+\[
+ S_t=\gamma_t S_{t-1}+\beta_t\hat k_t(v_t-\gamma_t S_{t-1}^\top\hat k_t)^\top .
+\]
+For Longhorn take $\gamma_t=1$, $r_t=\eta_t\kappa_t^2/(2+\eta_t\kappa_t^2)$, $\eta_t\ge0$, and replace $v_t$ by $v_t/\kappa_t$ for $\kappa_t>0$ (identity at zero).
+\textup{(ii)} For $S_0=L_0=0$, $L_t=\gamma_tL_{t-1}+k_tv_t^\top$, and $(r_t,m_t)=(\kappa_t,\omega_t)/(2\lambda)$ on nonzero keys, $\max_{t\le N}\|\lambda S_t^\top q_t-L_t^\top q_t\|_2=O_N(\lambda^{-1})$ as $\lambda\to\infty$.
+\end{proposition}
+\end{minipage}\par\smallskip
+
+\subsection{Shared-Basis \texorpdfstring{$(2C)\times(2C)$ and $C\times C$}{(2C)x(2C) and CxC} Schur Chunk Solvers and GPU Kernels}
+\label{sec:hardware}
+
+\paragraph{Two uses of one repeated key.}
+At step $1$, the active plane uses keys $0$ and $1$; at step $2$, key $1$ is reused with key $2$. After $C$ steps, the chunk has used at most $C + 1$ keys $\widetilde{K}_c := [\hat{k}_{c,0}; \dots; \hat{k}_{c,C}] \in \mathbb{R}^{(C+1)\times d_k}$ ($t \in \{1,\dots,C\}$). We exploit this overlap twice: first to project incoming state $S_{[c]}$ onto $\widetilde{K}_c$ once ($P_c = \widetilde{K}_c S_{[c]}$), and second to eliminate the active current-key coefficients $a_t$ via a two-term scalar scan before the triangular solve, leaving a single $C\times C$ unit lower-triangular system for the finished lag-key coefficients $c_t$. The three state products $\widetilde K_c S_{[c]}$, $\widetilde K_c^\top(\cdot)$ and $Q_c S_{[c]}$ cost $(6+4/C)d_kd_v$ GEMM FLOPs per token in either solver. Appendix~\ref{app:proof_thm4} gives the coefficients.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}\tcbset{breakable/.default=false}
+\begin{theorem}[Concise Version --- Chunk solvers. Full statement and proof in Appendix~\ref{app:proof_thm4}]
+\label{thm:complexity}
+Fix $C=2^\ell$ steps of~\eqref{eq:fcm_closed} in real arithmetic ($\ell\ge2$ integral, $d_k\ge2$, $\tau>0$, $0<\gamma_t\le1$, $r_t\ge0$, $m_t\in\mathbb R$). All keys including the boundary are unit or zero, with $r_t=m_t=0$ at zero current keys. Both solves are exact.
+\par\noindent\textup{(1)} Stacking coefficients on $(\hat k_t,u_t)$ yields a block lower triangular system of order $2C$ with $I_2$ diagonal blocks.
+\par\noindent\textup{(2)} Regroup by key into lag and current rows $c,a\in\mathbb R^{C\times d_v}$ satisfying $c=F_{\mathrm{lag}}+L_fc+B_{\mathrm{sub}}a$ and $a=G_{\mathrm{act}}+L_gc+A_{\mathrm{sub}}a$. Here $L_f$ is strictly lower triangular, $L_g$ lower triangular, and $A_{\mathrm{sub}},B_{\mathrm{sub}}$ supported on the first subdiagonal. Hence $H_{\mathrm{scan}}=(I-A_{\mathrm{sub}})^{-1}$ acts by a scalar affine scan and
+\begin{equation}
+ (I-L_f-B_{\mathrm{sub}}H_{\mathrm{scan}}L_g)c=F_{\mathrm{lag}}+B_{\mathrm{sub}}H_{\mathrm{scan}}G_{\mathrm{act}},
+ \qquad a=H_{\mathrm{scan}}(G_{\mathrm{act}}+L_gc).
+ \label{eq:schur_1c}
+\end{equation}
+The $C$-row system is unit lower triangular. Dense block doubling from analytic tiles of orders $4$ and $2$ costs $\tfrac{16}3(C^2-4)$ and $\tfrac23(C^2-4)$ inversion GEMM FLOPs per token, respectively ($2$ per MAC, excluding scans and assembly).
+\end{theorem}
+\end{minipage}\par\smallskip
+
+\begin{remark}[Throughput of \texttt{WY-2C} and \texttt{Schur-1C}]
+  \label{rem:schur-crossover}
+  In the \texttt{A100} sweep, \texttt{Schur-1C} improved operator-level forward-plus-backward throughput over \texttt{WY-2C} by $2.5\%$--$3.2\%$ at $C=32$ and $13.7\%$--$17.8\%$ at $C=64$ across three geometries with fixed gates (Section~\ref{sec:tier3}). The $8\times$ arithmetic ratio applies only to triangular inversion. The timed implementations also differ in residual evaluation and Gram dimensions.
+\end{remark}
+
+\begin{algorithm}[!htbp]
+\caption{$(C+1)$-Key Shared-Basis Chunkwise $\mathrm{CDA}$ Prefill ($(2C)$-WY and $1C$-Schur Branches) and Fused Decode}
+\label{alg:fcm}
+\footnotesize
+\begin{algorithmic}[1]
+\Require $(Q, K, V) \in \mathbb{R}^{N \times d_k} \times \mathbb{R}^{N \times d_k} \times \mathbb{R}^{N \times d_v}$; gates $(\gamma, \beta, m) \in (0,1]^N \times [0,2)^N \times \mathbb{R}^N$; initial state $(S_{\mathrm{in}}, \hat{k}_{\mathrm{in}}) \in \mathbb{R}^{d_k\times d_v}\times(\{0\}\cup\mathbb S^{d_k-1})$; chunk size $C=2^\ell$ ($\ell\ge2$); solver $\mathrm{mode} \in \{\text{WY-2C}, \text{Schur-1C}\}$; $\tau = 2^{-b/2}$, $\varepsilon = 10^{-12}$.
+\Ensure Causal outputs $O \in \mathbb{R}^{N \times d_v}$, final state $S_N \in \mathbb{R}^{d_k \times d_v}$, and final unit-or-zero key register $\hat{k}_N \in \mathbb{R}^{d_k}$.
+\State \textbf{Piecewise Normalize \& Map:} For $t=1..N$, set $\gamma_t\gets\max(\gamma_t,\varepsilon)$. If $\|k_t\|_2 \ge \varepsilon$ set $\hat{k}_t \gets k_t / \|k_t\|_2$, $r_t \gets \frac{\min(\beta_t, 1.999)}{2 - \min(\beta_t, 1.999)}$, $\mathrm{ok}_t \gets 1$; else set $\hat{k}_t \gets 0$, $r_t \gets 0$, $m_t \gets 0$, $\mathrm{ok}_t \gets 0$. Record $\hat{k}_{\mathrm{final}} \gets \hat{k}_N$; set $\hat{k}_0 \gets \hat{k}_{\mathrm{in}}$, $\mathrm{ok}_0 \gets \mathbf{1}[\|\hat{k}_{\mathrm{in}}\|_2^2 > 0.5]$.
+\If{$N > 1$ \textbf{(Right-pad tail to $N_c = \lceil N/C\rceil$ chunks with $q{=}k{=}v{=}0, \gamma{=}1, r{=}m{=}0, \mathrm{ok}{=}0$)}}
+  \ForAll{chunks $c \in \{0, \dots, N_c-1\}$ \textbf{in parallel} (\textbf{Pass A: Intra-Chunk Solve})}
+    \State Form $\widetilde{K}_c \gets [\hat{k}_{cC}; \hat{k}_{cC+1}; \dots; \hat{k}_{(c+1)C}] \in \mathbb{R}^{(C+1)\times d_k}$ and $\psi_{c,t} \gets \sum_{s=1}^t \log\gamma_{cC+s}$ ($t \in \{1,\dots,C\}$).
+    \State Explicit $\mathrm{FP32}$ residuals: $\rho_{c,t} \gets \hat{k}_{cC+t}^\top \hat{k}_{cC+t-1}$,\ $p_{c,t} \gets \hat{k}_{cC+t-1} - \rho_{c,t}\hat{k}_{cC+t}$,\ $\delta_{\perp,c,t}^2 \gets \|p_{c,t}\|_2^2$.
+    \State $\xi_{c,t} \gets \mathbf{1}[\mathrm{ok}_{cC+t}\wedge\mathrm{ok}_{cC+t-1}] / \sqrt{\tau^2 + \delta_{\perp,c,t}^2}$;\quad $s_{c,t}^2 \gets \xi_{c,t}^2 \delta_{\perp,c,t}^2$;\quad $\Delta_{c,t} \gets 1 + r_{c,t} + m_{c,t}^2 s_{c,t}^2$.
+    \State Compute Gram tiles (omit the last column of $G_{c,\mathrm{kk}}$ for Schur) $G_{c,\mathrm{kk}} \gets \widetilde{K}_c \widetilde{K}_c^\top \in \mathbb{R}^{(C+1)\times(C+1)}$ and $G_{c,\mathrm{qk}} \gets Q_c \widetilde{K}_c^\top \in \mathbb{R}^{C \times (C+1)}$.
+    \If{$\mathrm{mode} = \text{WY-2C}$}
+      \State Assemble $(L_c, B_c, F_c, T_c, J_c)$ per Appendix~\ref{app:proof_thm4}; invert $W_c \gets (I_{2C} + L_c)^{-1}$ in $\ell - 1$ doubling stages.
+      \State Store $U_{B,c} \gets W_c B_c$,\ $U_{F,c} \gets W_c F_c$,\ $Z_{0,c} \gets T_c U_{B,c} \in \mathbb{R}^{(C+1)\times d_v}$,\ $H_c \gets T_c U_{F,c} \in \mathbb{R}^{(C+1)\times(C+1)}$.
+    \Else \textbf{ ($\mathrm{mode} = \text{Schur-1C}$)}
+      \State Assemble $(L_f, L_g, A_{\mathrm{sub}}, B_{\mathrm{sub}}, [F_v, F_K], [G_v, G_K])$ per~\eqref{eq:schur_1c} and Appendix~\ref{app:proof_thm4}; scan $H_{\mathrm{scan}} \gets (I_C - A_{\mathrm{sub}})^{-1}$.
+      \State Invert $M_{\mathrm{inv}} \gets (I_C - L_f - B_{\mathrm{sub}} H_{\mathrm{scan}} L_g)^{-1}$ in $\ell - 1$ stages; compute $[c_v, c_K] \gets M_{\mathrm{inv}}([F_v, F_K] + B_{\mathrm{sub}} H_{\mathrm{scan}}[G_v, G_K])$ and $[a_v, a_K] \gets H_{\mathrm{scan}}([G_v, G_K] + L_g[c_v, c_K])$.
+      \State Pack $Z_{0,c} \gets [(d_{c,Ci} c_{v,i})_{i=1}^C;\, a_{v,C}] \in \mathbb{R}^{(C+1)\times d_v}$ and $H_c \gets -[(d_{c,Ci} c_{K,i})_{i=1}^C;\, a_{K,C}] \in \mathbb{R}^{(C+1)\times(C+1)}$.
+    \EndIf
+  \EndFor
+  \State Initialize $S_{[0]} \gets S_{\mathrm{in}}$ in $\mathrm{FP32}$ (\textbf{Pass B: Shared Cross-Chunk State Scan}).
+  \For{$c = 0$ \textbf{to} $N_c - 1$}
+    \State $P_c \gets \widetilde{K}_c S_{[c]} \in \mathbb{R}^{(C+1)\times d_v}$;\quad $S_{[c+1]} \gets e^{\psi_{c,C}} S_{[c]} + \widetilde{K}_c^\top(Z_{0,c} - H_c P_c)$.
+  \EndFor
+  \ForAll{chunks $c \in \{0, \dots, N_c-1\}$ \textbf{in parallel} (\textbf{Pass C: Parallel Intra-Chunk Readout})}
+    \If{$\mathrm{mode} = \text{WY-2C}$}
+      \State $Y_c \gets U_{B,c} - U_{F,c} P_c$;\quad $O_c \gets \operatorname{Diag}(e^{\psi_c})(Q_c S_{[c]}) + J_c Y_c$.
+    \Else
+      \State $c_{\mathrm{act}} \gets c_v + c_K P_c$;\ $a_{\mathrm{act}} \gets a_v + a_K P_c$;\ $O_{c,t} \gets e^{\psi_{c,t}} q_{c,t}^\top S_{[c]} + \sum_{i\le t} d_{c,ti}(G_{c,\mathrm{qk}})_{t,i-1} c_{\mathrm{act},i} + (G_{c,\mathrm{qk}})_{t,t} a_{\mathrm{act},t}$.
+    \EndIf
+  \EndFor
+  \State \Return $(O_{1:N},\ S_{[N_c]},\ \hat{k}_{\mathrm{final}})$.
+\Else \textbf{ ($N = 1$ Single-Launch Fused GPU Decode with Double-Buffered Key Register)}
+  \State Compute $\rho_1 \gets \hat{k}_1^\top \hat{k}_{\mathrm{in}}$, $p_1 \gets \hat{k}_{\mathrm{in}} - \rho_1 \hat{k}_1$, $u_1 \gets (\mathrm{ok}_1\wedge\mathrm{ok}_0)\, p_1 / \sqrt{\tau^2 + \|p_1\|_2^2}$, and $\Delta_1 \gets 1 + r_1 + m_1^2\|u_1\|_2^2$.
+  \State Stream $\mathrm{BV}$-column tiles of $S_{\mathrm{in}}$: compute $S_1$ via~\eqref{eq:fcm_closed}, accumulate $o_1 \gets S_1^\top q_1$, and write $(o_1, S_1, \hat{k}_{\mathrm{final}})$.
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:fcm} separates the \texttt{WY-2C} and \texttt{Schur-1C} branches while sharing Pass~B identically (analytical \texttt{WY-2C} backward VJP and Schur transpose solve are given in Appendix~\ref{app:algorithms}). Table~\ref{tab:hardware_ledger} reports exact dense-GEMM arithmetic for both analytical sparse-$F_c$ and executed dense PyTorch paths ($1$ MAC $= 2$ FLOPs), persistent state bytes, logical single-step decode I/O per head (both under full-$\mathrm{FP32}$ scalar gates and under our executed K2 mixed-dtype gates where $\log\gamma_t$ is $\mathrm{FP32}$ and $\beta_t, m_t$ are $\mathrm{BF16}$), and $\mathrm{FP32}$ state-tile accumulator bytes ($128\times 64\times 4 = 32\text{ KiB}$).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\textbf{Analytical costs per layer and cache for 24 layers.} The base width is $d=128$, with eight heads. State products are in units of $d^2$ FLOPs per head and token. The core column counts millions of GEMM FLOPs per token across all heads, excluding projections and convolution. Decode bytes per head show mixed and all-FP32 gates where both are listed. The last column counts FP32 state tiles at value width 64.}
+  \label{tab:hardware_ledger}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+    \toprule
+    Recurrence & $C$ & State & Core & BF16 MiB & Decode bytes & Tile KiB \\
+    \midrule
+    Additive GLA & 64 & 4 & 0.786 & 6.000 & 66,564 & 32 \\
+    GLA, width $2d$ & 64 & 16 & 2.621 & 24.000 & 264,196 & 64 \\
+    Gated DeltaNet & 64 & 6 & 1.464 & 6.000 & 66,566 / 66,568 & 32 \\
+    DeltaProduct, $R=2$ & 32 & 10 & 2.141 / 2.927 & 6.000 & 67,080 / 67,084 & 32 \\
+    MesaNet / RLS & 64 & $\ge12$ & $>2.800$ & 12.000 & 132,104 & 64 \\
+    \midrule
+    CDA, WY & 32 & 6.125 & 1.582 / 1.649 & 6.047 & 67,080 / 67,084 & 32 \\
+    CDA, WY & 64 & 6.0625 & 2.692 & 6.047 & 67,080 / 67,084 & 32 \\
+    CDA, Schur & 64 & 6.0625 & 2.010 & 6.047 & 67,080 / 67,084 & 32 \\
+    \bottomrule
+  \end{tabular*}
+  \par\smallskip{\raggedright DeltaProduct core counts use the analytical and doubled-length paths.
+  WY at $C=32$ uses sparse and dense $F_c$. A multiply-add counts as two FLOPs.
+  The CDA key adds 256 persistent BF16 bytes per head and 512 bytes when held in FP32.
+  The Schur count includes the dense Gram products.\par}
+\end{table}

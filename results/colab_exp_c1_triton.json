@@ -1,0 +1,113 @@
+{
+  "gpu": "NVIDIA L4",
+  "vram_gib": 22.03,
+  "status": "running_8b_Qwen/Qwen3-8B-Base",
+  "exp_c1_triton_8b_32b_kernels": {
+    "device_name": "NVIDIA L4",
+    "has_triton": true,
+    "geometries": {
+      "8B_Geometry_H32_D4096": {
+        "prefill_fwd_bwd_tok_s": {
+          "N=2048_B1": {
+            "gdn_c64": 24008.5,
+            "fcm_c32_matched_tile": 10719.9,
+            "fcm_c64": 10990.9,
+            "sdpa_flash": 812470.0,
+            "matched_tile_ratio": 0.4465,
+            "equal_c64_ratio": 0.4578
+          },
+          "N=4096_B1": {
+            "gdn_c64": 13391.8,
+            "fcm_c32_matched_tile": 6047.8,
+            "fcm_c64": 7384.6,
+            "sdpa_flash": 462394.9,
+            "matched_tile_ratio": 0.4516,
+            "equal_c64_ratio": 0.5514
+          },
+          "N=8192_B1": {
+            "gdn_c64": 7772.1,
+            "fcm_c32_matched_tile": 3471.2,
+            "fcm_c64": 4940.3,
+            "sdpa_flash": 206397.2,
+            "matched_tile_ratio": 0.4466,
+            "equal_c64_ratio": 0.6356
+          },
+          "N=16384_B1": {
+            "gdn_c64": 4273.2,
+            "fcm_c32_matched_tile": 1878.3,
+            "fcm_c64": 3045.2,
+            "sdpa_flash": 111927.3,
+            "matched_tile_ratio": 0.4396,
+            "equal_c64_ratio": 0.7126
+          }
+        },
+        "decode_B16": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 16,
+          "gdn_tok_s": 604526.0,
+          "fcm_tok_s": 495276.8,
+          "ratio": 0.8193
+        },
+        "decode_B64": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 64,
+          "gdn_tok_s": 108218.8,
+          "fcm_tok_s": 106458.9,
+          "ratio": 0.9837
+        }
+      },
+      "32B_Geometry_H40_D5120": {
+        "prefill_fwd_bwd_tok_s": {
+          "N=2048_B1": {
+            "gdn_c64": 17651.1,
+            "fcm_c32_matched_tile": 7871.0,
+            "fcm_c64": 8141.8,
+            "sdpa_flash": 616665.4,
+            "matched_tile_ratio": 0.4459,
+            "equal_c64_ratio": 0.4613
+          },
+          "N=4096_B1": {
+            "gdn_c64": 10635.9,
+            "fcm_c32_matched_tile": 4802.1,
+            "fcm_c64": 5789.6,
+            "sdpa_flash": 321740.1,
+            "matched_tile_ratio": 0.4515,
+            "equal_c64_ratio": 0.5443
+          },
+          "N=8192_B1": {
+            "gdn_c64": 6216.5,
+            "fcm_c32_matched_tile": 2752.5,
+            "fcm_c64": 3953.7,
+            "sdpa_flash": 166567.1,
+            "matched_tile_ratio": 0.4428,
+            "equal_c64_ratio": 0.636
+          },
+          "N=16384_B1": {
+            "gdn_c64": 3426.9,
+            "fcm_c32_matched_tile": 1506.5,
+            "fcm_c64": 2439.0,
+            "sdpa_flash": 88111.9,
+            "matched_tile_ratio": 0.4396,
+            "equal_c64_ratio": 0.7117
+          }
+        },
+        "decode_B16": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 16,
+          "gdn_tok_s": 466817.0,
+          "fcm_tok_s": 375919.0,
+          "ratio": 0.8053
+        },
+        "decode_B64": {
+          "backend": "cuda_triton_fused_bf16",
+          "batch_size": 64,
+          "gdn_tok_s": 86536.7,
+          "fcm_tok_s": 85573.3,
+          "ratio": 0.9889
+        }
+      }
+    }
+  },
+  "exp_7b_8b_foundation_model": null,
+  "exp_30b_32b_foundation_model": null
+}

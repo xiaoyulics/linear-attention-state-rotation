@@ -1,0 +1,46 @@
+{
+  "8B_Llama3_Qwen3": {
+    "ref_total_params": 7504924672,
+    "fcm_total_params": 7502303232,
+    "iso_param_delta_pct": -0.0349,
+    "d_mlp_ref_gqa8": 14336,
+    "d_mlp_fcm_iso": 10880,
+    "d_mlp_kda_iso": 9600,
+    "bf16_weights_gib": 13.98,
+    "h100_80gb_free_cache_headroom_gib": 58.53,
+    "cache_128k_per_seq_gib": {
+      "full_gqa8_0_1": 16.0,
+      "hybrid_3_1_fcm": 4.024,
+      "hybrid_15_1_fcm": 1.03,
+      "pure_16_0_fcm": 0.0315
+    },
+    "max_concurrent_128k_seqs_on_1xH100_80GB": {
+      "full_gqa8_0_1": 3,
+      "hybrid_3_1_fcm": 14,
+      "hybrid_15_1_fcm": 56,
+      "pure_16_0_fcm": 1858
+    }
+  },
+  "32B_Qwen25_Qwen3": {
+    "ref_total_params": 31984849920,
+    "fcm_total_params": 31986160640,
+    "iso_param_delta_pct": 0.0041,
+    "d_mlp_ref_gqa8": 27648,
+    "d_mlp_fcm_iso": 23168,
+    "d_mlp_kda_iso": 21504,
+    "bf16_weights_gib": 59.58,
+    "h100_80gb_free_cache_headroom_gib": 12.93,
+    "cache_128k_per_seq_gib": {
+      "full_gqa8_0_1": 32.0,
+      "hybrid_3_1_fcm": 8.059,
+      "hybrid_15_1_fcm": 2.074,
+      "pure_16_0_fcm": 0.0787
+    },
+    "max_concurrent_128k_seqs_on_1xH100_80GB": {
+      "full_gqa8_0_1": 0,
+      "hybrid_3_1_fcm": 1,
+      "hybrid_15_1_fcm": 6,
+      "pure_16_0_fcm": 164
+    }
+  }
+}

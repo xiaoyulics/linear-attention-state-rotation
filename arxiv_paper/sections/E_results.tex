@@ -1,0 +1,237 @@
+\section{Extended Multi-Scale Empirical Matrices}
+\label{app:results}
+
+Table~\ref{tab:app-profiler} separates raw prediction error from the best linear fit. Tables~\ref{tab:app-heads}--\ref{tab:app-datacenter-roofline} report head statistics, model quality, key geometry and throughput. Figure~\ref{fig:monodromy_scale} includes separate probes on a selected synthetic run and on Apple silicon.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{FP64 incremental fits.} Raw NMSE is listed for GLA/GDN/CDA. The fitted columns give $e_1=e(\mathcal U_1)$, $D=G_{d\mid g}$, $R=G_{c\mid g,d}$, $e_{\rm res}$ and the mean $R_{\rm avg}$ of the two rotation gains obtained by reversing the last two predictors. The last two percentages divide $R$ by $e_1$ and by $D+R$, respectively.}
+\label{tab:app-profiler}
+\scriptsize\setlength{\tabcolsep}{2.4pt}\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Test & Raw NMSE & $e_1$ & $D$ & $R$ & $e_{\rm res}$ & $R_{\rm avg}$ & Total & Recoverable \\
+\midrule
+Write 32 & 0.425/0.000/0.000 & 0.4166 & 0.4166 & 0.0000 & 0.0000 & 0.2083 & 0.0 & 0.0 \\
+Write 64 & 0.492/0.000/0.000 & 0.4394 & 0.4394 & 0.0000 & 0.0000 & 0.2197 & 0.0 & 0.0 \\
+Write 128 & 0.611/0.000/0.000 & 0.5353 & 0.5353 & 0.0000 & 0.0000 & 0.2676 & 0.0 & 0.0 \\
+\midrule
+Hop 1 & 1.062/0.282/0.067 & 1.0000 & 0.9375 & 0.0000 & 0.0625 & 0.4687 & 0.0 & 0.0 \\
+Hop 2 & 1.063/0.586/0.059 & 1.0000 & 0.8929 & 0.0515 & 0.0556 & 0.4980 & 5.2 & 5.5 \\
+Hop 3 & 1.065/0.789/0.064 & 1.0000 & 0.7257 & 0.2139 & 0.0604 & 0.5767 & 21.4 & 22.8 \\
+Hop 4 & 1.059/0.898/0.066 & 1.0000 & 0.4122 & 0.5263 & 0.0615 & 0.7323 & 52.6 & 56.1 \\
+Hop 5 & 1.062/0.959/0.061 & 0.9999 & 0.1529 & 0.7899 & 0.0571 & 0.8663 & 79.0 & 83.8 \\
+Hop 6 & 1.064/0.989/0.063 & 1.0000 & 0.0447 & 0.8961 & 0.0592 & 0.9184 & 89.6 & 95.2 \\
+\midrule
+32/4 & 1.128/0.809/0.125 & 0.9999 & 0.5771 & 0.3119 & 0.1109 & 0.6004 & 31.2 & 35.1 \\
+64/8 & 1.130/0.809/0.125 & 1.0000 & 0.5671 & 0.3217 & 0.1112 & 0.6053 & 32.2 & 36.2 \\
+128/16 & 1.121/0.807/0.127 & 1.0000 & 0.5717 & 0.3151 & 0.1132 & 0.6009 & 31.5 & 35.5 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip{\raggedright The first group varies write width ($n=3476,2860,1352$). Pointer fits use $n=512$, first with $d_h=64$, $K_{\rm dist}=4$, then at three hops with the specified $d_h/K_{\rm dist}$ pair. Source is \texttt{additive\_bottleneck\_profiler.json}.\par}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Head-level angle and gate-capacity diagnostics across $125\text{M}$ ($144$ heads), $350\text{M}$ ($192$ heads), and $760\text{M}$ ($288$ heads; $2{,}044$ adjacent pairs/head).} Top block: matched-$\mathrm{H100}$ gate-regime comparison (\texttt{SHA256} \texttt{ffd95572588fcd1bbdcc}) evaluated on FineWeb-Edu validation prose and held-out Python code, reporting median head mean $|\phi_t|$, maximum head $95$th percentile, global token $99$th percentile, percentage of steps with $|\phi_t|\ge 45^\circ$, percentage of steps exceeding the quarter-turn threshold $|m_t|\ge\sqrt{1+\tau^2}\approx 1.004$, and maximum effective gate cap $\max_{l,i}|c_{\max}g_{l,i}|$. Bottom block: per-head complex-monodromy ($2|m_t|s_t > r_t$) summary from the earlier $g_0=0.05$ archive.}
+\label{tab:app-heads}
+\scriptsize\setlength{\tabcolsep}{1.8pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Gate regime ($\mathrm{H100}$) & Domain & Med.\ $|\phi_t|$ & Max p95 & Tok.\ p99 & ${\ge}45^\circ$ (\%) & $|m_t|{\ge}1.004$ & $\max|c_{\max}g|$ \\
+\midrule
+\rowcolor{blue!6}
+\textbf{760M CDA-muP} ($d_{\mathrm{model}}^{-1/2}$, $b_0{=}0$) & Web / Py & $5.84^\circ$ / $5.98^\circ$ & $69.99^\circ$ / $88.37^\circ$ & $24.00^\circ$ / $28.86^\circ$ & 0.07 / 0.24 & 0.003 / 0.02 & 2.6990 \\
+\rowcolor{blue!6}
+\textbf{760M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Web prose & $114.07^\circ$ & $137.93^\circ$ & $136.28^\circ$ & 92.66 & 83.14 & 2.6171 \\
+\rowcolor{blue!6}
+\textbf{760M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Python code & $111.05^\circ$ & $137.95^\circ$ & $136.17^\circ$ & 90.75 & 80.59 & 2.6171 \\
+\midrule
+\rowcolor{blue!6}
+\textbf{350M CDA-muP} ($d_{\mathrm{model}}^{-1/2}$, $b_0{=}0$) & Web / Py & $5.68^\circ$ / $5.13^\circ$ & $83.27^\circ$ & $53.99^\circ$ / $60.23^\circ$ & 1.04 & 0.14 & 2.9961 \\
+\rowcolor{blue!6}
+\textbf{350M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Web prose & $107.61^\circ$ & $138.80^\circ$ & $135.86^\circ$ & 88.05 & 72.27 & 2.6724 \\
+\rowcolor{blue!6}
+\textbf{350M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Python code & $102.11^\circ$ & $138.79^\circ$ & $135.71^\circ$ & 85.92 & 69.24 & 2.6724 \\
+350M CDA-Small ($g_0{=}0.05, c_{\max}{=}2.0$) & Web / Py & $3.23^\circ$ / $2.56^\circ$ & $18.25^\circ$ & $12.75^\circ$ / $11.53^\circ$ & 0.00 & 0.00 & 0.1777 \\
+\midrule
+\rowcolor{blue!6}
+\textbf{125M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Web prose & $76.90^\circ$ & $134.75^\circ$ & $132.80^\circ$ & 74.69 & 42.53 & 2.4336 \\
+\rowcolor{blue!6}
+\textbf{125M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Python code & $73.54^\circ$ & $134.69^\circ$ & $132.03^\circ$ & 70.95 & 40.21 & 2.4336 \\
+125M CDA-muP ($d_{\mathrm{model}}^{-1/2}$, warmed) & Web prose & $4.16^\circ$ & $65.65^\circ$ & $22.00^\circ$ & 0.13 & 0.004 & 2.7855 \\
+125M CDA-Small ($g_0{=}0.05, c_{\max}{=}2.0$) & Web prose & $2.51^\circ$ & $13.88^\circ$ & $11.12^\circ$ & 0.00 & 0.00 & 0.1225 \\
+125M CDA-Small ($g_0{=}0.05, c_{\max}{=}2.0$) & Python code & $2.22^\circ$ & $13.81^\circ$ & $10.69^\circ$ & 0.00 & 0.00 & 0.1225 \\
+125M CDA-Biased ($b_0{\neq}0, g_0{=}0.75$) & Web prose & $103.55^\circ$ & $132.97^\circ$ & $126.96^\circ$ & 91.74 & 75.31 & 2.3088 \\
+125M CDA-Biased ($b_0{\neq}0, g_0{=}0.75$) & Python code & $97.63^\circ$ & $132.97^\circ$ & $126.54^\circ$ & 88.58 & 73.25 & 2.3088 \\
+\bottomrule
+\end{tabular*}\par\vspace{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Archive $g_0{=}0.05$ statistic & Layer / head & Complex $2|m_t|s_t{>}r_t$ (\%) & Mean $|\phi_t|$ & p95 $|\phi_t|$ \\
+\midrule
+Median / 90th percentile & --- & 0.000 / 7.083 & $1.785^\circ$ / $6.021^\circ$ & $2.715^\circ$ / $8.401^\circ$ \\
+Largest complex / mean / p95 head & (10/3), (7/3), (0/9) & 53.33 / 15.02 / 19.28 & $7.40^\circ$ / $9.81^\circ$ / $8.30^\circ$ & $10.70^\circ$ / $13.14^\circ$ / $15.82^\circ$ \\
+\bottomrule
+\end{tabular*}\par
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Extended training and conversion records.} A lists matched-$\mathrm{H100}$ $125\text{M}$--$760\text{M}$ pure-web (\texttt{ffd95572588fcd1bbdcc}) length extrapolation ($1\text{K}/4\text{K}/16\text{K}$), $125\text{M}$ and $350\text{M}$ mixed web+code+state (\texttt{baa341fb139914888afb}) FineWeb/Python perplexity (at $350\text{M}$, \texttt{GDN-Refl} reaches $69.13/6.75$; \texttt{CDA-Small} reports the verified $2{,}500$-step checkpoint), and earlier multi-device token-rank splits ($<1\text{k} / 1\text{k}\text{--}10\text{k} / >10\text{k}$, with $10{,}000$-step $\mathrm{BF16}$ stress runs in brackets). B gives Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu perplexity across Protocol~A and matched $32\text{B}$ $\mathrm{BF16}$ ($2\times\mathrm{H100}/\mathrm{H200}$, listing \texttt{CDA-muP} and \texttt{GDN-Refl}; \texttt{CDA-Small} reaches $11.73\to 6.87$ / $11.23$ at $48/16$ and $18.99\to 7.83$ / $11.86$ at $60/4$; earlier single-arm Blackwell \texttt{GDN} was $14.44\to 7.27$ and $31.19\to 9.21$). C reports full $1{,}319$-question ($7\text{B}/8\text{B}$) and $300$-question ($32\text{B}$) GSM8K exact match ($1{,}000$-resample $95\%$ bootstrap CIs) plus one-hop paired variable tracking under Protocol~M2 (decimal half-up rounding).}
+\label{tab:app-katana-k1-k4}
+\scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{1.14}
+\label{tab:app-8b-32b}
+\smallskip{\raggedright\bfseries\color{ImpPetrol}A. Matched-$\mathrm{H100}$ $125\text{M}/350\text{M}/760\text{M}$ pure-web $1\text{K}/4\text{K}/16\text{K}$ extrapolation, $125\text{M}$ \& $350\text{M}$ mixed web+code+state (Web/Py), and archive records.\par\vspace{1.5pt}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Model & $125\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $350\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $760\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $125\text{M}$ Mix & $350\text{M}$ Mix & Archive Rank [10k] \\
+\midrule
+Transformer++ & 61.03/131.49/237.71 & 55.16/87.11/135.73 & 89.50/118.47/169.76 & 69.48/5.65 & 64.03/5.39 & 17.4/309.9/2404 [---] \\
+GDN & 63.78/75.74/66.83 & 57.42/68.47/59.76 & 82.06/98.45/87.45 & 75.25/7.32 & 66.96/6.44 & 17.5/336.0/2847 [76.66] \\
+KDA & 64.51/76.43/67.39 & 57.09/67.04/59.13 & 81.10/97.26/86.26 & 76.83/7.69 & 67.21/6.64 & 17.7/343.2/2866 [---] \\
+\rowcolor{blue!6}
+\textbf{CDA-Sel} ($b_0{=}0$) & 64.76/76.61/67.69 & 57.53/67.53/59.64 & 90.01/106.79/95.16 & 98.87/8.84 & 84.03/6.99 & --- \\
+\rowcolor{blue!6}
+\textbf{CDA-muP} ($d_{\mathrm{model}}^{-1/2}$) & 65.95/77.62/69.07 & 56.89/66.49/58.88 & 84.41/101.37/89.66 & 77.43/7.67 & \textbf{67.77/6.43} & --- \\
+DeltaProduct-2 & 64.77/76.93/68.49 & 56.97/68.01/60.02 & 81.34/97.68/87.10 & 75.53/7.80 & 68.07/7.20 & 17.3/325.3/2783 [---] \\
+CDA-Small ($g_0{=}0.05$) & 65.14/77.14/68.39 & 58.11/68.23/60.37 & --- & 76.76/7.52 & 67.37/6.44 & 17.6/345.6/2917 [84.04] \\
+GLA & 69.32/84.37/74.06 & 62.20/76.53/66.38 & 80.32/97.54/86.32 & 81.41/9.46 & 73.02/8.83 & 18.4/389.6/3327 [86.89] \\
+\bottomrule
+\end{tabular*}\par
+\smallskip{\raggedright\bfseries\color{ImpPetrol}B. Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu (Protocol~A for $7\text{B}/8\text{B}$ \& $32\text{B}$ $\mathrm{NF4}$; matched $2\times\mathrm{H100}/\mathrm{H200}$ for $32\text{B}$ $\mathrm{BF16}$).\par\vspace{1.5pt}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Backbone & Lin/Attn & CDA & GDN & GLA & FW (CDA/GDN/GLA) \\
+\midrule
+OLMo-2-7B BF16 & 24/8 & 47.42$\to$11.34 & 42.06$\to$11.18 & 94.15$\to$16.12 & 19.45/19.39/26.70 \\
+OLMo-2-7B BF16 & 30/2 & 63.47$\to$13.04 & 69.45$\to$12.97 & 190.14$\to$30.27 & 24.44/24.05/51.03 \\
+\midrule
+Qwen2.5-7B BF16 & 21/7 & 15.19$\to$8.76 & 16.58$\to$9.02 & 45.47$\to$10.70 & 14.02/14.53/17.96 \\
+Qwen2.5-7B BF16 & 27/1 & 31.30$\to$12.12 & 34.05$\to$12.47 & 127.22$\to$21.52 & 19.93/20.12/38.54 \\
+\midrule
+Qwen3-8B BF16 & 27/9 & 39.92$\to$11.45 & 43.76$\to$10.89 & 59.47$\to$12.68 & 17.16/19.77/21.63 \\
+Qwen3-8B BF16 & 34/2 & 84.22$\to$17.02 & 95.26$\to$16.29 & 169.66$\to$29.72 & 23.54/25.80/53.97 \\
+\midrule
+Qwen2.5-32B NF4 & 48/16 & 14.11$\to$7.37 & 15.16$\to$--- & 55.34$\to$8.81 & 11.59/---/16.55 \\
+Qwen2.5-32B NF4 & 60/4 & 27.74$\to$9.22 & --- & 171.15$\to$--- & 14.91/---/--- \\
+\midrule
+Qwen2.5-32B BF16 & 48/16 & 12.70$\to$6.91 & 12.73$\to$6.82 & 39.41$\to$7.43 & 10.43/10.44/12.50 \\
+Qwen2.5-32B BF16 & 60/4 & 21.44$\to$7.71 & 22.37$\to$7.70 & 133.35$\to$10.02 & 11.91/12.00/18.22 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip{\raggedright\bfseries\color{ImpPetrol}C. Protocol~M2 matched-$\mathrm{BF16}$ ($3{:}1$ ratio): Official GSM8K ($1{,}319$ items for $7\text{B}/8\text{B}$, $300$ for $32\text{B}$) and $h{=}1$ paired variable tracking.\par\vspace{1.5pt}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Backbone & Arm & S1$\to$S2 Wiki & S2 FW & 4-shot [95\% CI] & 0-shot [95\% CI] & Text/Code VT1 \\
+\midrule
+Qwen2.5-7B & Teacher BF16 & 6.93 & 9.59 & 80.52\% [78.54, 82.56] & 23.20\% [21.00, 25.47] & 63.54 / 89.58\% \\
+Qwen2.5-7B & GLA & 36.68$\to$9.14 & 15.21 & 5.08\% [3.94, 6.22] & 9.63\% [8.04, 11.14] & 0.00 / 3.12\% \\
+Qwen2.5-7B & KDA & \textbf{12.12}$\to$\textbf{7.99} & \textbf{12.56} & 18.88\% [16.91, 21.00] & 29.04\% [26.69, 31.61] & \textbf{1.04} / 4.17\% \\
+Qwen2.5-7B & GDN-PSD & 14.68$\to$8.16 & 12.92 & 20.24\% [18.20, 22.44] & 28.20\% [25.55, 30.63] & \textbf{1.04} / 6.25\% \\
+Qwen2.5-7B & GDN-Refl & 14.90$\to$8.24 & 13.12 & \textbf{21.99\%} [19.86, 24.26] & \textbf{29.42\%} [26.91, 31.69] & 0.00 / 6.25\% \\
+Qwen2.5-7B & CDA / CDA-Sel (unscaled) & 24.81$\to$9.69 & 16.77 & 4.85 / 5.23\% & 5.53 / 2.96\% & 0.00 / 2.08\% \\
+\rowcolor{blue!6}
+Qwen2.5-7B & \textbf{CDA-Small} ($g_0{=}0.12$) & 13.83$\to$8.10 & 12.90 & 16.15\% [14.10, 18.20] & 26.31\% [23.96, 28.66] & 0.00 / 9.38\% \\
+\rowcolor{blue!6}
+Qwen2.5-7B & \textbf{CDA-muP} ($d_{\mathrm{model}}^{-1/2}$) & 13.83$\to$8.24 & 12.98 & 21.08\% [18.95, 23.43] & 29.26\% [26.76, 31.69] & 0.00 / \textbf{10.42\%} \\
+\midrule
+Qwen3-8B & Teacher BF16 & 6.97 & 10.09 & 85.75\% [83.93, 87.57] & 46.25\% [43.59, 48.75] & 70.83 / 76.04\% \\
+Qwen3-8B & GLA & 43.28$\to$10.15 & 17.59 & 4.47\% [3.41, 5.61] & 15.39\% [13.42, 17.36] & 0.00 / \textbf{1.04\%} \\
+Qwen3-8B & KDA & 42.97$\to$9.03 & \textbf{14.31} & 21.15\% [19.03, 23.35] & \textbf{32.98\%} [30.40, 35.56] & 0.00 / 0.00\% \\
+Qwen3-8B & GDN-PSD & 40.82$\to$\textbf{8.74} & 14.32 & 20.55\% [18.27, 23.05] & 28.28\% [25.93, 30.63] & 0.00 / 0.00\% \\
+Qwen3-8B & GDN-Refl & \textbf{38.24}$\to$9.23 & 14.75 & 18.20\% [16.07, 20.40] & 24.41\% [22.14, 26.76] & 0.00 / 0.00\% \\
+Qwen3-8B & CDA / CDA-Sel (unscaled) & 42.79$\to$9.83 & 16.50 & 9.86 / 11.37\% & 14.40 / 11.60\% & 1.04 / 0.00\% \\
+\rowcolor{blue!6}
+Qwen3-8B & \textbf{CDA-Small} ($g_0{=}0.12$) & 39.72$\to$8.83 & 14.55 & \textbf{21.76\%} [19.63, 23.96] & 21.38\% [19.26, 23.50] & \textbf{2.08} / 0.00\% \\
+\rowcolor{blue!6}
+Qwen3-8B & \textbf{CDA-muP} ($d_{\mathrm{model}}^{-1/2}$) & 38.26$\to$9.14 & 15.23 & 16.00\% [14.03, 18.04] & 22.74\% [20.32, 25.17] & 0.00 / 0.00\% \\
+\midrule
+Qwen2.5-32B & Teacher BF16 & 5.72 & 7.54 & 83.00\% [78.33, 87.33] & 49.00\% [43.66, 54.67] & 92.71 / 100.0\% \\
+Qwen2.5-32B & GLA & 39.41$\to$7.43 & 12.50 & 3.67\% [1.67, 6.00] & --- & 0.00 / 1.04\% \\
+Qwen2.5-32B & GDN-PSD & 12.87$\to$6.88 & \textbf{10.42} & 15.00\% [11.00, 19.00] & --- & 1.04 / 1.04\% \\
+Qwen2.5-32B & GDN-Refl & 12.73$\to$\textbf{6.82} & 10.44 & 16.67\% [12.33, 21.00] & --- & 0.00 / \textbf{2.08\%} \\
+Qwen2.5-32B & CDA ($g_0{=}0.75$, unscaled) & 29.80$\to$7.85 & 13.24 & 5.33\% [3.00, 8.00] & --- & \textbf{2.08} / 1.04\% \\
+Qwen2.5-32B & CDA-Sel (unscaled) & 35.36$\to$7.94 & 13.62 & 6.00\% [3.67, 9.00] & --- & 0.00 / 0.00\% \\
+\rowcolor{blue!6}
+Qwen2.5-32B & \textbf{CDA-Small} ($g_0{=}0.12$) & \textbf{11.73}$\to$6.87 & 11.23 & \textbf{20.00\%} [15.67, 24.33] & --- & 1.04 / 0.00\% \\
+\rowcolor{blue!6}
+Qwen2.5-32B & \textbf{CDA-muP} ($d_{\mathrm{model}}^{-1/2}$) & 12.70$\to$6.91 & 10.43 & 18.33\% [14.00, 22.67] & --- & 1.04 / 1.04\% \\
+\bottomrule
+\end{tabular*}\par
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{K3 audit on A100.} Pre and post give percentages below $\tau=2^{-3.5}$ before and after RoPE. Tail uses post-RoPE $\sin\theta<2^{-7}$. The post-RoPE minimum and peak transverse sensitivities (undamped proxy/CDA) use computed $\sin\theta$. Zero gives the proxy ceiling $10^{12}$. General-token calibration NMSE and logged relative reductions use eight probed layers. Positive $\Delta$ favors CDA over GDN. Only the $32$B base uses NF4.}
+\label{tab:app-fleet-audit}
+\scriptsize\setlength{\tabcolsep}{3.4pt}\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Model & QK norm & Pre & Post & Tail & Min & Peak & GLA/GDN/CDA & $\Delta$ (\%) \\
+\midrule
+Qwen2.5-0.5B & No & 12.727 & 9.507 & 0.0000 & 0.01764 & 56.70/11.10 & 0.3639/0.2342/0.2311 & +1.34 \\
+Qwen3-1.7B-Base & Yes & 1.579 & 1.225 & 0.0015 & 0.00567 & 176.26/11.29 & 0.3463/0.3389/0.3439 & -1.47 \\
+Qwen2.5-3B & No & 4.164 & 3.624 & 0.0000 & 0.03102 & 32.23/10.68 & 0.3038/0.2050/0.1960 & +4.40 \\
+Qwen2.5-7B & No & 6.821 & 6.772 & 0.0031 & 0.00462 & 216.48/11.30 & 0.3253/0.2682/0.2618 & +2.39 \\
+Qwen3-8B-Base & Yes & 2.199 & 2.078 & 0.0023 & 0.00400 & 250.20/11.30 & 0.3969/0.3021/0.3007 & +0.48 \\
+OLMo-2-1124-7B & Yes & 0.265 & 0.213 & 0.0084 & 0.00000 & $10^{12}$/11.31 & 0.4479/0.3900/0.3945 & -1.16 \\
+Mistral-7B-v0.3 & No & 1.131 & 0.177 & 0.0000 & 0.03652 & 27.38/10.46 & 0.4109/0.6077/0.6165 & -1.44 \\
+Qwen2.5-32B & No & 0.254 & 0.213 & 0.0000 & 0.02446 & 40.88/10.90 & 0.4069/0.3501/0.3348 & +4.38 \\
+\bottomrule
+\end{tabular*}\par
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{BF16 kernel measurements in thousands of tokens/s.} At $C=64$, K2 forward at $16$K lists GDN/CDA/CDA with Triton Pass~B, and at $64$K GDN/CDA with Triton Pass~B. Forward plus backward (F+B) lists GDN/CDA. B1 and B256 give single-step CDA throughput (percent of GDN). OOM denotes allocation failure. Below, WY and Schur use A100 operator F+B with fixed gates. Blackwell uses forward at $16$K.}
+\label{tab:app-datacenter-roofline}
+\scriptsize\setlength{\tabcolsep}{3.4pt}\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+GPU & Width & Fwd 16K & Fwd 64K & F+B 32K & F+B 64K & B1 & B256 \\
+\midrule
+A100 & 350M & 540.78/467.43/1008.31 & 558.86/1051.53 & 43.15/34.53 & 23.99/19.81 & 67.98 (86.9) & 2060.09 (91.5) \\
+A100 & 8B & 526.44/244.86/294.97 & 412.34/302.19 & 12.39/9.77 & 6.49/OOM & 69.29 (87.2) & 556.75 (92.7) \\
+A100 & 32B & 521.28/203.97/239.15 & 377.19/OOM & 10.01/7.88 & 5.22/OOM & 68.41 (86.3) & 448.10 (93.0) \\
+\midrule
+L40S & 350M & 997.51/582.37/724.36 & 828.69/616.96 & 24.26/19.51 & 12.66/10.28 & 91.66 (88.8) & 1312.26 (100.0) \\
+L40S & 8B & 449.36/148.74/159.97 & 385.99/160.00 & 6.35/4.88 & 3.27/OOM & 91.89 (87.1) & 297.02 (98.5) \\
+L40S & 32B & 369.92/120.05/128.18 & 326.58/OOM & 5.09/3.91 & 2.62/OOM & 92.48 (87.8) & 239.00 (98.3) \\
+\midrule
+H200 & 350M & 1206.71/997.56/2275.28 & 1257.97/2485.30 & 101.36/92.80 & 58.68/56.57 & 87.48 (91.7) & 3981.08 (79.3) \\
+H200 & 8B & 1133.04/554.54/707.90 & 954.53/728.04 & 31.20/28.70 & 16.61/16.14 & 87.39 (87.6) & 1056.77 (75.1) \\
+H200 & 32B & 1039.04/459.97/576.51 & 868.33/586.84 & 25.37/23.31 & 13.38/13.00 & 87.02 (86.8) & 848.08 (74.8) \\
+\bottomrule
+\end{tabular*}\par
+\smallskip{\raggedright\bfseries\color{ImpPetrol}Solver comparisons at $C=64$ and stateful A100 decode over 256 steps (percent of GDN).\par}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Width & WY & Schur & Gain (\%) & vs GDN (\%) & Blackwell WY/Schur & B1/16/64/256 \\
+\midrule
+350M & 125.12 & 142.29 & 13.7 & 73.6 & 1193.6/1413.1 & 86.5/86.3/78.4/91.7 \\
+8B & 36.86 & 43.30 & 17.5 & 70.5 & 312.8/376.4 & 83.2/78.5/91.8/92.8 \\
+32B & 30.28 & 35.67 & 17.8 & 69.3 & 254.7/306.8 & 85.3/86.7/92.0/92.9 \\
+\bottomrule
+\end{tabular*}\par
+\smallskip{\raggedright\bfseries\color{ImpPetrol}H100-80GB six-input operator F+B scaling ($32$B width $H{=}40, d_h{=}128$, median p50 k tok/s [peak GiB]; Skip denotes skipped $>80$ GiB projection) and $1{,}024$-step equal-state decode.\par}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Context / Metric & GDN ($C{=}64$) & CDA WY ($C{=}64$) & CDA Schur ($C{=}64$) & Schur Ckpt-8 ($C{=}64$) & H100 $1{,}024$-step Decode \\
+\midrule
+$N = 4{,}096$ & 85.57 [2.44] & 55.38 [4.62] & 56.85 [4.48] & 24.08 [1.12] & $H{=}8$: 89.1 / 88.2 / 87.3 / 93.4\% \\
+$N = 16{,}384$ & 35.50 [9.72] & 28.32 [18.43] & 26.64 [17.88] & 22.34 [2.83] & $H{=}32$: 87.6 / 88.5 / 93.4 / 94.3\% \\
+$N = 32{,}768$ & 19.63 [19.43] & 16.38 [36.85] & 15.14 [35.74] & \textbf{21.41 [5.10]} & $H{=}40$: 88.3 / 87.8 / 93.8 / 94.2\% \\
+$N = 65{,}536$ & 10.42 [38.85] & 9.23 [73.68] & 8.23 [71.47] & \textbf{21.59 [9.73]} & ($B = 1 / 16 / 64 / 256$ parity) \\
+$N = 131{,}072$ & 5.38 [77.68] & Skip ($>$80) & OOM ($>$80) & \textbf{22.14 [19.47]} & $4.49\text{M}$ tok/s peak ($H{=}8, B{=}256$) \\
+\bottomrule
+\end{tabular*}\par
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_monodromy_and_scale.pdf}
+  \caption{\textbf{Three distinct sources of evidence.} (a) Color and percentages show the fraction of steps with $2|m_t|s_t>r_t$ in a selected synthetic run (seed $708$). Each cell also gives the mean absolute rotation angle. See Table~\ref{tab:app-heads} for web text. (b) Apple Metal decode at batch $64$ for the $340$M width and batch $16$ for $8$B and $32$B. Labels give CDA/GDN throughput. (c) Estimated $128$K sequences from $58.53$ and $12.93$ GiB cache budgets on an H100-80GB. Zero means no sequence fits. These counts exclude runtime costs beyond the assumed budgets.}
+  \label{fig:monodromy_scale}
+\end{figure}
+\FloatBarrier

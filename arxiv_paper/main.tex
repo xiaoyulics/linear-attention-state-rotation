@@ -1,0 +1,175 @@
+\documentclass{article}
+
+\usepackage{impeccable_arxiv}
+
+\usepackage{mathtools}
+\usepackage{url}
+\usepackage{bm}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage[unicode=true,
+            colorlinks=true,
+            linkcolor=ImpPetrol,
+            citecolor=ImpTeal,
+            urlcolor=ImpRose]{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\texttt#1{#1}%
+  \def\emph#1{#1}%
+  \def\textbf#1{#1}%
+  \def\bm#1{#1}%
+}
+
+\hypersetup{
+  pdftitle={Linear Attention Needs State Rotation},
+  pdfauthor={Xiaoyu Li},
+  pdfsubject={Machine Learning, Neural Sequence Architectures, GPU Systems},
+  pdfkeywords={Linear attention, Cayley Delta Attention, state rotation, fast-weight memory}
+}
+
+\input{macros}
+
+% ---------- Cover Page Masthead Configuration ----------
+\paperdate{December 2026}
+\runningtitle{Linear Attention Needs State Rotation}
+\newcommand{\kwsep}{\nobreak\hspace{0.45em}$\cdot$\hspace{0.45em}\allowbreak}
+\keywords{\mbox{Linear attention}\kwsep\mbox{Cayley Delta Attention}\kwsep\mbox{State rotation}\kwsep\mbox{Fast-weight memory}}
+
+\coverhighlights{%
+  \vspace{-5pt}%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=ImpThmBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=4.5pt]
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpPetrol}1.\enspace Quarter-turn necessity \& Arithmetic Tensor Geometry motivation.}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}Local symmetric $\mathrm{PSD}$ updates lose $\ge 75\%$ of squared pointer energy per orthogonal hop ($4^{-h}$), while zero error on $(X,Y)\mapsto(-Y,X)$ under $\|T\|_{\mathrm{op}}\le 1$ forces a $90^\circ$ turn ($\le 4\sqrt{\mathcal{L}_{\mathrm{swap}}}$). Pairing symmetric regression with an orientation-odd two-key generator damped at $\tau=2^{-b/2}$ factors each step into a tilted delta update plus an $\mathrm{SO}(d_k)$ rotation.\par}
+  \end{tcolorbox}%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=ImpLemBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=4.5pt]
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpTeal}2.\enspace One cached key (+0.78\% state), $8\times$ smaller chunk inversion \& 128K H100 memory.}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}Reusing $\hat{k}_t$ across adjacent steps confines $C$ rank-$2$ updates to $C{+}1$ keys and halves triangular inversion via a $C\times C$ Schur scan. Checkpointing macro-chunk boundaries runs $32\text{B}$-width operator F+B at $128\text{K}$ tokens in $19.47\text{ GiB}$ peak HBM on $\mathrm{H100}$, while $1{,}024$-step Triton decode sustains $87.3$--$94.3\%$ of Gated DeltaNet throughput.\par}
+  \end{tcolorbox}%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=ImpRemBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=0pt]
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpAmber}3.\enspace Causal transport proof, 125M--760M H100 pretraining \& 7B--32.8B BF16 hybrids.}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}CDA reaches $79.3\%$ $4$-hop paired pointer accuracy ($8.2\%$ query-off vs.\ $99.9\%$ off-path-off); \texttt{CDA-muP} leads sub-quadratic $350\text{M}$ FineWeb-Edu ($57.32$, $58.88$ at $16\text{K}$) while \texttt{CDA-Sel} ($76.9^\circ$--$114.1^\circ$ angles) leads sub-quadratic zero-shot Python at $350\text{M}$ ($75.75$) and $760\text{M}$ ($230.82$ vs.\ $230.47$ Transformer++, $301.17$ GDN); and $7\text{B}$--$32.8\text{B}$ $\mathrm{BF16}$ hybrids reach $20.0$--$21.8\%$ $4$-shot GSM8K ($3.9$--$5.5\times$ GLA).\par}
+  \end{tcolorbox}%
+}
+
+\title{Linear Attention Needs State Rotation}
+
+\author{%
+  \textbf{Xiaoyu~Li}%
+}
+\affiliations{%
+  University of New South Wales\\[2.5pt]%
+  \texttt{xiaoyu.li2@unsw.edu.au}%
+}
+
+\setcounter{tocdepth}{2}
+
+\begin{document}
+
+% Page 1: Cover Masthead + Abstract + 3 Full-Width Horizontal Multi-Hue TL;DR Slabs
+\maketitle
+\input{sections/0_abstract}
+
+% Page 2: Full-Width (1.0\textwidth, Unshrunk!) Figure 1 at Top + Compact Two-Column Contents Below
+\clearpage
+\thispagestyle{plain}
+{\noindent\begin{minipage}{\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_whiteboard_sketchnote.pdf}
+  \captionof{figure}{\textbf{Moving a value without rewriting it.} A bisector projection sends $(1,0)$ to $(1/2,1/2)$, leaving one quarter of the initial squared signal at $B$. The bars show the sharp bound on local orthonormal chains. A quarter-turn reaches $(0,1)$ and also sends $B$ to $-A$. The middle plot shows transverse sensitivity to the previous unit key for $d_k\ge3$. At right, chunk $c$ reads $S_{[c]}$ and emits $S_{[c+1]}$. Pass~C shows the WY readout with $\Lambda_c=\operatorname{Diag}(e^{\psi_c})$. Schur uses equivalent regrouped coefficients. Single-token decode bypasses the chunk passes. The state comparison assumes equal precision.}
+  \label{fig:architecture}
+  \label{fig:overview}
+\end{minipage}\par}
+\vspace{10pt}
+\noindent{\color{ImpDisplay}\rule{\textwidth}{0.75pt}}\par
+\vspace{6pt}
+\noindent{\sffamily\large\bfseries\color{ImpDisplay}Contents}\par
+\vspace{-1pt}
+{\begingroup
+  \fontsize{8.35}{10.15}\selectfont
+  \setlength{\columnsep}{20pt}%
+  \setlength{\cftbeforesecskip}{3.2pt}%
+  \setlength{\cftbeforesubsecskip}{0.9pt}%
+  \renewcommand{\cftsecfont}{\sffamily\fontsize{8.55}{10.3}\selectfont\bfseries\color{ImpDisplay}}%
+  \renewcommand{\cftsecpagefont}{\sffamily\fontsize{8.55}{10.3}\selectfont\bfseries\color{ImpPetrol}}%
+  \renewcommand{\cftsubsecfont}{\fontsize{8.1}{9.8}\selectfont\color{ImpInk}}%
+  \renewcommand{\cftsubsecpagefont}{\sffamily\fontsize{8.0}{9.8}\selectfont\color{ImpMuted}}%
+  \renewcommand{\cftsecleader}{\color{ImpRule}\cftdotfill{3.2}}%
+  \renewcommand{\cftsubsecleader}{\color{ImpRule}\cftdotfill{3.2}}%
+  \setlength{\cftsecnumwidth}{1.5em}%
+  \setlength{\cftsubsecindent}{1.2em}%
+  \setlength{\cftsubsecnumwidth}{2.05em}%
+  \begin{multicols}{2}%
+  \makeatletter\@starttoc{toc}\makeatother
+  \end{multicols}%
+\endgroup}
+\clearpage
+
+% Pages 3+: Main Monograph
+\input{sections/1_introduction}
+\input{sections/2_pathology}
+\input{sections/3_method}
+\input{sections/4_experiments}
+\input{sections/5_boundaries}
+\input{sections/6_conclusion}
+\label{end-of-main}
+
+\vspace{1.2em}
+\bibliography{refs}
+
+\clearpage
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\section*{Appendix}
+\vspace{-4pt}
+For the proof of necessity start with Appendix~\ref{app:proof_thm1}. For an implementation, start with Algorithm~\ref{alg:fcm}, then use Appendix~\ref{app:proof_thm4} to assemble the two systems.
+
+\begin{table}[!htbp]
+\caption{Reader's guide to the appendix.}
+\label{tab:app-roadmap}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.32}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Sec. & Question & Where to look \\
+\midrule
+\ref{app:notation} & What does each operator store? & Notation, transitions and two worked examples \\
+\ref{app:proofs} & When is a rotation forced? & Statements, proofs and two noise models \\
+\ref{app:extra-theory} & Where can the bound fail? & Positional maps, nonlocal steps and rounding \\
+\ref{app:algorithms} & How are states updated? & Adjoints, decode and conversion algorithms \\
+\ref{app:results} & What was measured? & Head angles, model quality and kernel timings \\
+\ref{app:related} & Which alternatives can swap? & One-step bounds for other transitions \\
+\ref{app:open-problems} & Which tests remain open? & Multiple planes, routing, memory and precision \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+{\footnotesize\input{sections/7_reproducibility}}
+
+\clearpage
+\renewcommand{\topfraction}{0.94}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 3pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+
+\input{sections/A_notation}
+\input{sections/B_proofs}
+\input{sections/C_additional_theory}
+\input{sections/D_algorithms}
+\input{sections/E_results}
+\input{sections/F_related}
+\input{sections/G_open_problems}
+
+\end{document}
