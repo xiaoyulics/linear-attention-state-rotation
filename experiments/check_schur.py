@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ASTRA Wave-4 Numerical Counterfactual, Full WY/Schur Matrix & Stateful Decode Suite (`w4_num_schur`):
+"""Numerical Counterfactual, Full WY/Schur Matrix & Stateful Decode Suite (`w4_num_schur`):
   1. Part A: Same-GPU 2x2x2 Residual & TF32 Counterfactual (`{Gram 1-rho^2, Explicit p_t} x {TF32 on/off} x {tau=1e-12, 2^{-3.5}}`):
      Runs 150 steps of 125M-geometry mixed-precision training without sub-layer RMSNorm, output SiLU gate,
      or gradient clipping on IDENTICAL GPU, seed, initial weights, and synthetic-burst token stream,
@@ -37,7 +37,7 @@ for p in (str(HERE), str(ROOT), str(ROOT / "code")):
         sys.path.insert(0, p)
 
 from operators.candidate_op import DEFAULT_TAU, chunk_state_fn, state_fn
-from astra_w3_schur_and_roofline import block_unit_tril_inv_exact_dtype, batched_affine_scan_pow2
+from benchmark_schur import block_unit_tril_inv_exact_dtype, batched_affine_scan_pow2
 
 
 # ==============================================================================
@@ -426,7 +426,7 @@ def run_chunk_sweep_and_stateful_decode(device: torch.device) -> Dict[str, Any]:
     if device.type != "cuda":
         return {"skipped": "requires cuda"}
 
-    from katana_k1_fineweb_pretrain import three_pass_fcm, three_pass_gdn
+    from fineweb_baselines import three_pass_fcm, three_pass_gdn
 
     geoms = [("350M_H8", 2, 8, 4096, 128), ("8B_H32", 1, 32, 4096, 128), ("32B_H40", 1, 40, 4096, 128)]
     chunk_sweep: Dict[str, Any] = {}
@@ -516,7 +516,7 @@ def run_chunk_sweep_and_stateful_decode(device: torch.device) -> Dict[str, Any]:
     stateful_decode: Dict[str, Any] = {}
     try:
         import triton
-        from katana_k2_h200_roofline import fcm_fused_recurrent_decode_kernel, gdn_fused_recurrent_decode_kernel
+        from benchmark_devices import fcm_fused_recurrent_decode_kernel, gdn_fused_recurrent_decode_kernel
         n_roll = 256
         bv = 64
         for h_cnt in [8, 32, 40]:
@@ -592,12 +592,12 @@ def run_chunk_sweep_and_stateful_decode(device: torch.device) -> Dict[str, Any]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="./scratch_fcm_arch/runs/astra_w4_num_schur.json")
+    ap.add_argument("--out", default="./runs/check_schur.json")
     args = ap.parse_args()
 
     t0 = time.perf_counter()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f" [ASTRA W4 Num+Schur] Device={device} | GPU={torch.cuda.get_device_name(0) if device.type=='cuda' else 'cpu'}", flush=True)
+    print(f" [W4 Num+Schur] Device={device} | GPU={torch.cuda.get_device_name(0) if device.type=='cuda' else 'cpu'}", flush=True)
 
     prec_audit = run_full_wy_schur_precision_audit(device=device)
     print(" [Part B Precision Audit FP64]:", json.dumps(prec_audit.get("fp64", {})), flush=True)
@@ -615,7 +615,7 @@ def main() -> int:
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=2, allow_nan=False))
-    print(f" [ASTRA W4 Num+Schur] DONE in {report['wall_sec']}s -> {args.out}", flush=True)
+    print(f" [W4 Num+Schur] DONE in {report['wall_sec']}s -> {args.out}", flush=True)
     return 0
 
 

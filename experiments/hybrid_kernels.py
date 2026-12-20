@@ -2,8 +2,8 @@
 """End-to-End 7B/8B & 30B/32B Foundation-Model Linearization, Real-Key Collinearity Audit,
 and NVIDIA CUDA Triton Production Benchmark Suite for Fitting-Cayley Monodromy (FCM).
 
-Designed to run standalone on a single Google Colab GPU (A100 40GB/80GB, H100, or L4 22.0GB + 53GB RAM),
-with an offline `--smoke-test` mode for local verification before launching on Colab.
+Designed to run standalone on one CUDA GPU (A100 40GB/80GB, H100, or L4 22.0GB + 53GB RAM),
+with an offline `--smoke-test` mode for local verification before a full run.
 
 Three Experiments Executed:
   - Exp-C1 (NVIDIA CUDA Triton Production Kernel Roofline at 8B & 32B Geometries):
@@ -1221,7 +1221,9 @@ def distill_and_evaluate_llm(
         if device.type == "cuda":
             torch.cuda.empty_cache()
 
-    del layer_in_cache, layer_pre_o_cache, shared_pos_emb_gpu
+    layer_in_cache.clear()
+    layer_pre_o_cache.clear()
+    del shared_pos_emb_gpu
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -1233,7 +1235,7 @@ def distill_and_evaluate_llm(
 
 
 # ==============================================================================
-# 6. Model Loader (Pretrained 8B & 32B on Colab, or Synthetic Smoke Model)
+# 6. Model Loader (Pretrained 8B & 32B on CUDA, or Synthetic Smoke Model)
 # ==============================================================================
 
 class _SmokeAttn(nn.Module):
@@ -1418,7 +1420,7 @@ def main() -> int:
     ap.add_argument("--skip-32b", action="store_true", help="Skip 32B if running on <20GB VRAM T4.")
     ap.add_argument("--kinds", default="gla,gdn,fcm", help="Comma-separated operator kinds to distill/evaluate.")
     ap.add_argument("--distill-steps", type=int, default=100)
-    ap.add_argument("--out", default="colab_7b_32b_results.json")
+    ap.add_argument("--out", default="runs/hybrid_7b_32b_results.json")
     args = ap.parse_args()
 
     if args.device != "auto":
@@ -1502,7 +1504,7 @@ def main() -> int:
         full_report["status"] = "completed_selected"
         atomic_save_json(args.out, full_report)
 
-    print("\nALL COLAB 7B/8B & 30B/32B EXPERIMENTS COMPLETE ->", args.out, flush=True)
+    print("\nALL 7B/8B & 30B/32B EXPERIMENTS COMPLETE ->", args.out, flush=True)
     return 0
 
 

@@ -80,8 +80,8 @@ In our GPU benchmarks, \texttt{Schur-1C} gradients are differentiated via PyTorc
 \EndFor
 \State \textbf{Stage 2 (End-to-End Cross-Layer $\mathrm{LoRA}$/\,$\mathrm{QLoRA}$ Alignment):}
 \State Attach rank-$16$ $\mathrm{LoRA}$ ($\alpha = 32$) to $(W_Q, W_K, W_V, W_O, W_{\mathrm{down}})$ across all $L$ layers and unfreeze wrapper parameters (excluding \texttt{out\_scale}) under AdamW with cosine decay and gradient clip $1.0$:
-\State \quad$\bullet$ \textbf{Protocol~A} (Table~\ref{tab:colab_8b_32b}): $L_{\mathrm{S1}}{=}256$, $L_{\mathrm{S2}}{=}384$, cached Top-$64$ renormalized $\mathrm{KL}$ ($0.65\,\mathrm{KL} + 0.35\,\mathrm{CE}$), evaluate in-memory and archive run metadata JSON.
-\State \quad$\bullet$ \textbf{Protocol~B} (Table~\ref{tab:app-katana-k1-k4}C): pure \texttt{WikiText-2} $L_{\mathrm{S1}}{=}512$, Wiki-only vs.\ multi-shot math+prose $L_{\mathrm{S2}}{=}768$, $65$-class tail-preserving $\mathrm{KL}$ ($0.75\,\mathrm{KL} + 0.25\,\mathrm{CE}$), save wrapper + $\mathrm{LoRA}$ checkpoint dictionary with $8$-logit forward checksum.
+\State \quad$\bullet$ \textbf{Protocol~A} (Table~\ref{tab:hybrid_8b_32b}): $L_{\mathrm{S1}}{=}256$, $L_{\mathrm{S2}}{=}384$, cached Top-$64$ renormalized $\mathrm{KL}$ ($0.65\,\mathrm{KL} + 0.35\,\mathrm{CE}$), evaluate in-memory and archive run metadata JSON.
+\State \quad$\bullet$ \textbf{Protocol~B} (Table~\ref{tab:app-benchmarks}C): pure \texttt{WikiText-2} $L_{\mathrm{S1}}{=}512$, Wiki-only vs.\ multi-shot math+prose $L_{\mathrm{S2}}{=}768$, $65$-class tail-preserving $\mathrm{KL}$ ($0.75\,\mathrm{KL} + 0.25\,\mathrm{CE}$), save wrapper + $\mathrm{LoRA}$ checkpoint dictionary with $8$-logit forward checksum.
 \end{algorithmic}
 \end{algorithm}
 

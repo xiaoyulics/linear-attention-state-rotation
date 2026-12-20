@@ -946,13 +946,14 @@ def main() -> int:
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"Loaded BPE corpus: train={len(train_tokens):,} tokens, val={len(val_tokens):,} tokens | device={device}")
 
+    (PROJ_ROOT / "runs").mkdir(parents=True, exist_ok=True)
     t2 = run_tier2_scaling_ladder(train_tokens, val_tokens, device)
-    (PROJ_ROOT / "results" / "tier2_lm_scaling.json").write_text(json.dumps(t2, indent=2), encoding="utf-8")
+    (PROJ_ROOT / "runs" / "tier2_lm_scaling.json").write_text(json.dumps(t2, indent=2), encoding="utf-8")
 
     t3a = run_tier3a_crutch_free_bf16(train_tokens, device)
     t3b = run_tier3b_hybrid_compression(val_tokens, device)
     t3 = {"crutch_free_bf16": t3a, "hybrid_compression_pareto": t3b}
-    (PROJ_ROOT / "results" / "tier3_diagnostics.json").write_text(json.dumps(t3, indent=2), encoding="utf-8")
+    (PROJ_ROOT / "runs" / "tier3_diagnostics.json").write_text(json.dumps(t3, indent=2), encoding="utf-8")
     print("\nSaved Tier 2 & Tier 3 JSON artifacts successfully!")
     return 0
 

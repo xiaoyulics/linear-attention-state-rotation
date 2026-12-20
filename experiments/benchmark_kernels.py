@@ -1,63 +1,32 @@
 #!/usr/bin/env python3
-"""Modal Industrial Suite M3 — NVIDIA H100-80GB Full 6-Input Differentiated WY-2C vs Schur-1C vs
-Macro-Chunk-Checkpointed Schur-1C Throughput, 2K->128K Long-Context HBM Scaling, FP64/BF16 6-Input
-VJP Audit, and Equal-Initial-State 256/1024-Step Stateful CUDA Triton Decode Rollouts.
-
-NOTE: Returns `json.dumps(payload, default=str)` (plain `str`) to avoid local pickle deserialization
-requiring local `torch`, and commits results to Modal Volume `cda-industrial-results`.
-"""
+"""Benchmark prefill, gradients, memory and recurrent decode on a CUDA GPU."""
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from pathlib import Path
 
-import modal
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-ROOT = Path(__file__).resolve().parent.parent
-LOCAL_OUT = ROOT / "results" / "modal" / "m3_h100_roofline.json"
-
-app = modal.App("cda-m3-h100-roofline")
-vol_results = modal.Volume.from_name("cda-industrial-results", create_if_missing=True)
-
-image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        "torch>=2.4.0",
-        "triton>=3.0.0",
-        "numpy",
-    )
-    .env({
-        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-    })
-    .add_local_dir(str(ROOT / "operators"), remote_path="/root/fcm/operators")
-    .add_local_dir(str(ROOT / "experiments"), remote_path="/root/fcm/experiments")
-)
+from experiments.runtime import require_cuda
 
 
-@app.function(
-    image=image,
-    gpu="H100",
-    timeout=3600,
-    volumes={"/vol/results": vol_results},
-)
-def run_h100_roofline_suite() -> str:
-    import sys
+def benchmark(max_context: int) -> dict:
     import time
     import numpy as np
     import torch
     import torch.nn.functional as F
+    import torch.utils.checkpoint
     import triton
 
-    for p in ("/root/fcm", "/root/fcm/experiments", "/root/fcm/operators"):
-        if p not in sys.path:
-            sys.path.insert(0, p)
-
     from operators.candidate_op import DEFAULT_TAU, chunk_state_fn, state_fn
-    from modal_common_ops import (
-        three_pass_cda_schur_1c_ckpt,
-        three_pass_cda_schur_1c_state,
+    from operators.cda import (
+        cda_train,
+        cda_prefill,
     )
-    from run_colab_7b_32b import (
+    from experiments.hybrid_kernels import (
         fcm_fused_recurrent_decode_kernel,
         gdn_fused_recurrent_decode_kernel,
         three_pass_fcm,
@@ -69,7 +38,7 @@ def run_h100_roofline_suite() -> str:
     torch.set_float32_matmul_precision("high")
     gpu_name = torch.cuda.get_device_name(0)
     total_gib = round(torch.cuda.get_device_properties(0).total_memory / (1024**3), 2)
-    print(f"[Suite M3] Running on {gpu_name} ({total_gib} GiB), torch={torch.__version__}, triton={triton.__version__}", flush=True)
+    print(f"[Kernels] Running on {gpu_name} ({total_gib} GiB), torch={torch.__version__}, triton={triton.__version__}", flush=True)
 
     # ------------------------------------------------------------------
     # Part 1: Full 6-Input (Q, K, V, gamma, beta, mu) Accuracy & VJP Audit
@@ -97,8 +66,8 @@ def run_h100_roofline_suite() -> str:
             rec_dt = {}
             for solver_name, fn in [
                 ("wy_2c", lambda q, k, v, g, b, m: chunk_state_fn(q, k, v, g, b, chunk_size=32, mu=m)[0]),
-                ("schur_1c", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_state(q, k, v, g, b, m, chunk_size=32)),
-                ("schur_1c_ckpt", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_ckpt(q, k, v, g, b, m, chunk_size=32, ckpt_chunks=2)),
+                ("schur_1c", lambda q, k, v, g, b, m: cda_prefill(q, k, v, g, b, m, chunk_size=32)),
+                ("schur_1c_ckpt", lambda q, k, v, g, b, m: cda_train(q, k, v, g, b, m, chunk_size=32, ckpt_chunks=2)),
             ]:
                 inps = [t.to(dt).detach().requires_grad_(True) for t in (q64, k64, v64, g64, b64, m64)]
                 out_s = fn(*inps)
@@ -111,7 +80,7 @@ def run_h100_roofline_suite() -> str:
                     "vjp6_rel_l2": float(((g_cat - ref_g_cat).norm() / ref_g_cat.norm()).item()),
                 }
             vjp_audit[f"N={seq_len}_{dtype_name}"] = rec_dt
-    print("[Suite M3] Part 1 6-input VJP audit complete.", flush=True)
+    print("[Kernels] Part 1 6-input VJP audit complete.", flush=True)
 
     # ------------------------------------------------------------------
     # Part 2: Full 6-Input Differentiated Throughput & C=32/64 Comparison at N=4096
@@ -172,9 +141,9 @@ def run_h100_roofline_suite() -> str:
         ("gdn_c64", lambda q, k, v, g, b, m: three_pass_gdn(q, k, v, g, b, chunk_size=64)),
         ("wy_2c_c32", lambda q, k, v, g, b, m: three_pass_fcm(q, k, v, g, b, m, chunk_size=32)),
         ("wy_2c_c64", lambda q, k, v, g, b, m: three_pass_fcm(q, k, v, g, b, m, chunk_size=64)),
-        ("schur_1c_c32", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_state(q, k, v, g, b, m, chunk_size=32)),
-        ("schur_1c_c64", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_state(q, k, v, g, b, m, chunk_size=64)),
-        ("schur_1c_ckpt8_c64", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_ckpt(q, k, v, g, b, m, chunk_size=64, ckpt_chunks=8)),
+        ("schur_1c_c32", lambda q, k, v, g, b, m: cda_prefill(q, k, v, g, b, m, chunk_size=32)),
+        ("schur_1c_c64", lambda q, k, v, g, b, m: cda_prefill(q, k, v, g, b, m, chunk_size=64)),
+        ("schur_1c_ckpt8_c64", lambda q, k, v, g, b, m: cda_train(q, k, v, g, b, m, chunk_size=64, ckpt_chunks=8)),
     ]
 
     prefill_4k = {}
@@ -199,38 +168,40 @@ def run_h100_roofline_suite() -> str:
             ),
         }
         prefill_4k[g_name] = rec_g
-        print(f"[Suite M3] 4K {g_name}: {json.dumps(rec_g['summary'])}", flush=True)
+        print(f"[Kernels] 4K {g_name}: {json.dumps(rec_g['summary'])}", flush=True)
 
     # ------------------------------------------------------------------
     # Part 3: 2K -> 128K Long-Context 6-Input Fwd+Bwd HBM & Throughput Scaling (32B Width: B=1, H=40, D=128)
     # ------------------------------------------------------------------
     long_ctx_32b = {}
     for n_ctx in [2048, 4096, 8192, 16384, 32768, 65536, 131072]:
+        if n_ctx > max_context:
+            break
         n_tr = 8 if n_ctx <= 16384 else (4 if n_ctx <= 65536 else 3)
         wm = 2 if n_ctx <= 32768 else 1
         row_ctx = {}
         for s_name, s_fn in [
             ("gdn_c64", lambda q, k, v, g, b, m: three_pass_gdn(q, k, v, g, b, chunk_size=64)),
             ("wy_2c_c64", lambda q, k, v, g, b, m: three_pass_fcm(q, k, v, g, b, m, chunk_size=64)),
-            ("schur_1c_c64", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_state(q, k, v, g, b, m, chunk_size=64)),
-            ("schur_1c_ckpt8_c64", lambda q, k, v, g, b, m: three_pass_cda_schur_1c_ckpt(q, k, v, g, b, m, chunk_size=64, ckpt_chunks=8)),
+            ("schur_1c_c64", lambda q, k, v, g, b, m: cda_prefill(q, k, v, g, b, m, chunk_size=64)),
+            ("schur_1c_ckpt8_c64", lambda q, k, v, g, b, m: cda_train(q, k, v, g, b, m, chunk_size=64, ckpt_chunks=8)),
         ]:
             # Skip uncheckpointed WY-2C at 128K where 2C x 2C buffers exceed 80 GiB
-            if n_ctx >= 131072 and s_name == "wy_2c_c64":
-                row_ctx[s_name] = {"status": "OOM_expected_gt_80GiB"}
+            if n_ctx >= 131072 and s_name == "wy_2c_c64" and total_gib <= 80:
+                row_ctx[s_name] = {"status": "skipped_expected_gt_80GiB"}
                 continue
             try:
                 res_c = bench_op(s_fn, 40, n_ctx, 128, 1, n_trials=n_tr, warmup=wm, do_bwd=True)
                 res_c["status"] = "ok"
                 row_ctx[s_name] = res_c
-            except RuntimeError as exc:
+            except torch.cuda.OutOfMemoryError as exc:
                 torch.cuda.empty_cache()
                 row_ctx[s_name] = {"status": f"OOM: {str(exc)[:80]}"}
         long_ctx_32b[f"N={n_ctx}"] = row_ctx
-        print(f"[Suite M3] LongCtx 32B (H=40, D=128) N={n_ctx}: {json.dumps(row_ctx)}", flush=True)
+        print(f"[Kernels] LongCtx 32B (H=40, D=128) N={n_ctx}: {json.dumps(row_ctx)}", flush=True)
 
     # ------------------------------------------------------------------
-    # Part 4: Equal-Initial-State Stateful Ping-Pong H100 CUDA Triton Decode (256 & 1024 Steps)
+    # Part 4: Equal-Initial-State Stateful Ping-Pong CUDA Triton Decode (256 & 1024 Steps)
     # ------------------------------------------------------------------
     decode_rollouts = {}
     bv = 64
@@ -317,11 +288,11 @@ def run_h100_roofline_suite() -> str:
                 del qs, ks, vs, lgs, bs_t, ms_t, s_init, s_g0, s_g1, s_c0, s_c1
                 torch.cuda.empty_cache()
             step_rec[f"H={h_cnt}"] = h_rec
-            print(f"[Suite M3] Stateful Decode steps={n_steps}, H={h_cnt}: {json.dumps(h_rec)}", flush=True)
+            print(f"[Kernels] Stateful Decode steps={n_steps}, H={h_cnt}: {json.dumps(h_rec)}", flush=True)
         decode_rollouts[f"steps={n_steps}"] = step_rec
 
     payload = {
-        "suite": "M3_H100_Systems_Roofline_and_128K_Checkpointed_Schur",
+        "suite": "kernel_benchmarks",
         "gpu": gpu_name,
         "gpu_total_gib": total_gib,
         "torch_version": str(torch.__version__),
@@ -331,17 +302,22 @@ def run_h100_roofline_suite() -> str:
         "part3_32b_2k_to_128k_scaling": long_ctx_32b,
         "part4_equal_init_state_triton_decode": decode_rollouts,
     }
-    out_str = json.dumps(payload, indent=2, default=str)
-    out_vol = Path("/vol/results/m3_h100_roofline.json")
-    out_vol.parent.mkdir(parents=True, exist_ok=True)
-    out_vol.write_text(out_str, encoding="utf-8")
-    vol_results.commit()
-    return out_str
+    return payload
 
 
-@app.local_entrypoint()
 def main():
-    raw_json = run_h100_roofline_suite.remote()
-    LOCAL_OUT.parent.mkdir(parents=True, exist_ok=True)
-    LOCAL_OUT.write_text(raw_json, encoding="utf-8")
-    print(f"[Suite M3] Saved verified H100 roofline JSON -> {LOCAL_OUT}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--max-context", type=int, default=131072,
+                        choices=[2048, 4096, 8192, 16384, 32768, 65536, 131072],
+                        help="Upper bound for the long-context memory sweep")
+    parser.add_argument("--out", type=Path, default=Path("runs/kernels.json"))
+    args = parser.parse_args()
+    require_cuda()
+    results = benchmark(args.max_context)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    print(f"Saved measurements to {args.out}")
+
+
+if __name__ == "__main__":
+    main()

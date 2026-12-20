@@ -1,55 +1,16 @@
 #!/usr/bin/env python3
-"""Modal Industrial Suite M1 — Parallel NVIDIA H100-80GB Three-Axis Iso-Budget Pretraining Ladder
-(125M -> 350M -> 760M, Full 2,500 Steps = 81.92M Tokens per Run, Cryptographic Minibatch SHA256 Parity)
-Across Two Real Corpora:
-  - `pure_web`       : Pure FineWeb-Edu (`HuggingFaceFW/fineweb-edu` sample-10BT), completing all
-                       125M, 350M, and 760M comparisons + 1K->16K context extrapolation + head angles,
-                       and decoupling `cda_small` (g_init=0.05, c_max=2.0) from `cda` (g_init=0.75, c_max=2.5).
-  - `web_code_state` : Industrial Web + Real Open-Source Python Code + Disjoint-Schema Variable-State
-                       Execution Corpus, evaluating:
-                         (1) Held-out FineWeb-Edu prose PPL,
-                         (2) Held-out real open-source Python code PPL,
-                         (3) Held-out paired counterfactual multi-hop Python/text variable tracking (h=1,2,3,4,6),
-                         (4) Frozen surgical old-state rotation replay (`full`, `no_R_old`, `transpose_R_old`, `no_R_write`),
-                         (5) Domain-resolved head rotation angle distributions (Web Prose vs Python State Code).
-
-NOTE: All Modal functions return `json.dumps(payload, default=str)` (plain `str`) and commit per-arm
-JSONs atomically to Modal Volume `cda-industrial-results`.
-"""
+"""Pretrain one recurrent or full-attention language model on FineWeb-Edu or mixed data."""
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from pathlib import Path
 
-import modal
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-ROOT = Path(__file__).resolve().parent.parent
-LOCAL_OUT = ROOT / "results" / "modal" / "m1_h100_pretrain.json"
-
-app = modal.App("cda-m1-h100-pretrain")
-vol_results = modal.Volume.from_name("cda-industrial-results", create_if_missing=True)
-vol_hf = modal.Volume.from_name("cda-hf-cache", create_if_missing=True)
-
-image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        "torch>=2.4.0",
-        "triton>=3.0.0",
-        "numpy",
-        "tiktoken",
-        "datasets>=2.21.0",
-        "pyarrow",
-        "huggingface_hub",
-    )
-    .env({
-        "HF_HOME": "/root/.cache/huggingface",
-        "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
-        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-    })
-    .add_local_dir(str(ROOT / "operators"), remote_path="/root/fcm/operators")
-    .add_local_dir(str(ROOT / "experiments"), remote_path="/root/fcm/experiments")
-    .add_local_dir(str(ROOT / "docs" / "cda_redteam_20261216"), remote_path="/root/fcm/redteam")
-)
+from experiments.runtime import require_cuda
 
 
 def _generate_disjoint_train_state_trace(rng) -> str:
@@ -138,34 +99,39 @@ def _build_eval_code_pairs(seed: int, hops: int, n_pairs: int = 160):
     return out
 
 
-@app.function(
-    image=image,
-    cpu=8.0,
-    memory=32768,
-    timeout=3600,
-    volumes={"/vol/results": vol_results, "/root/.cache/huggingface": vol_hf},
-)
-def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens: int = 3_500_000) -> str:
+def prepare_corpora(data_dir: Path, target_train_tokens: int = 88_000_000, target_val_tokens: int = 3_500_000) -> str:
     import hashlib
     import numpy as np
-    import tiktoken
-    from datasets import load_dataset
 
-    data_dir = Path("/vol/results/m1_data_v1")
+    def _file_sha(p: Path) -> str:
+        h = hashlib.sha256()
+        with p.open("rb") as f:
+            for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest()[:20]
+
     meta_path = data_dir / "meta_v1.json"
     if meta_path.is_file():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if meta.get("ready") is True and all((data_dir / fn).is_file() for fn in [
-            "fineweb_train.bin", "fineweb_val.bin", "web_code_state_train.bin", "python_code_val.bin"
-        ]):
-            print(f"[M1 Data] Reusing verified cached shards: {json.dumps(meta)}", flush=True)
+        files = ("fineweb_train", "fineweb_val", "web_code_state_train", "python_code_val")
+        if (meta.get("ready") and meta.get("fineweb_train_tokens") == target_train_tokens
+                and meta.get("fineweb_val_tokens") == target_val_tokens
+                and all((data_dir / f"{name}.bin").is_file() for name in files)):
+            for name in files:
+                if _file_sha(data_dir / f"{name}.bin") != meta["sha256_prefix"][name]:
+                    raise ValueError(f"Cached {name} differs from its manifest. Choose a fresh --run-dir.")
+            print(f"Using cached data from {data_dir}", flush=True)
             return json.dumps(meta)
+        raise ValueError("Incomplete dataset or mismatched token budget. Choose a fresh --run-dir.")
+
+    import tiktoken
+    from datasets import load_dataset
 
     data_dir.mkdir(parents=True, exist_ok=True)
     enc = tiktoken.get_encoding("gpt2")
     eot = enc.eot_token
 
-    print("[M1 Data] Streaming HuggingFaceFW/fineweb-edu (sample-10BT)...", flush=True)
+    print("[Data] Streaming HuggingFaceFW/fineweb-edu (sample-10BT)...", flush=True)
     fw_stream = load_dataset("HuggingFaceFW/fineweb-edu", name="sample-10BT", split="train", streaming=True)
     fw_val_ids = []
     fw_train_ids = []
@@ -192,6 +158,8 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
         ):
             break
 
+    if len(fw_train_ids) < target_train_tokens or len(fw_val_ids) < target_val_tokens:
+        raise RuntimeError("FineWeb stream ended before the requested token budget")
     fw_train_arr = np.asarray(fw_train_ids[:target_train_tokens], dtype=np.uint16)
     fw_val_arr = np.asarray(fw_val_ids[:target_val_tokens], dtype=np.uint16)
     fw_train_arr.tofile(data_dir / "fineweb_train.bin")
@@ -201,7 +169,7 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
     np.save(data_dir / "token_counts.npy", counts)
 
     # Stream real open-source Python code
-    print("[M1 Data] Streaming public open-source Python code corpus...", flush=True)
+    print("[Data] Streaming public open-source Python code corpus...", flush=True)
     need_py_train = int(target_train_tokens * 0.18)
     need_py_val = 1_800_000
     py_train_chunks = []
@@ -237,8 +205,10 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
                 if py_tok_train >= need_py_train and py_tok_val >= need_py_val:
                     break
         except Exception as exc:
-            print(f"[M1 Data] Python source {ds_name} warning: {exc}", flush=True)
+            print(f"[Data] Python source {ds_name} warning: {exc}", flush=True)
 
+    if py_tok_val < need_py_val or py_tok_train < need_py_train:
+        raise RuntimeError("Insufficient Python tokens. Check dataset access and retry preparation.")
     py_val_arr = np.concatenate(py_val_chunks)[:need_py_val]
     py_val_arr.tofile(data_dir / "python_code_val.bin")
 
@@ -253,7 +223,7 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
         state_chunks.append(t_st)
         st_cnt += len(t_st)
 
-    # Interleave deterministic 2048-token blocks across Web (72%) + Real Python (18%) + Disjoint State Traces (10%)
+    # Interleave deterministic 1024-token blocks across Web (72%) + Real Python (18%) + Disjoint State Traces (10%)
     web_part = np.asarray(fw_extra_for_mix[:need_mix_web], dtype=np.uint16)
     py_part = np.concatenate(py_train_chunks)[:need_py_train]
     st_part = np.concatenate(state_chunks)[:need_state_train]
@@ -263,13 +233,6 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
     perm = rng.permutation(n_blks)
     mixed_arr = raw_cat[: n_blks * blk].reshape(n_blks, blk)[perm].reshape(-1)
     mixed_arr.tofile(data_dir / "web_code_state_train.bin")
-
-    def _file_sha(p: Path) -> str:
-        h = hashlib.sha256()
-        with p.open("rb") as f:
-            for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
-                h.update(chunk)
-        return h.hexdigest()[:20]
 
     meta = {
         "ready": True,
@@ -287,51 +250,29 @@ def prepare_m1_corpora(target_train_tokens: int = 88_000_000, target_val_tokens:
         "disjoint_train_eval_schema_verified": True,
     }
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    vol_results.commit()
-    print(f"[M1 Data] All binary shards committed: {json.dumps(meta)}", flush=True)
+    print(f"[Data] Saved token files: {json.dumps(meta)}", flush=True)
     return json.dumps(meta)
 
 
-@app.function(
-    image=image,
-    gpu="H100",
-    max_containers=6,
-    timeout=14400,
-    retries=1,
-    volumes={"/vol/results": vol_results, "/root/.cache/huggingface": vol_hf},
-)
-def run_pretrain_arm(corpus_mode: str, scale: str, arch: str, steps: int = 2500, seed: int = 2026) -> str:
-    try:
-        return _run_pretrain_arm_impl(corpus_mode, scale, arch, steps, seed)
-    except Exception as exc:
-        # Convert any torch.OutOfMemoryError / custom exception into built-in RuntimeError for clean local deserialization
-        raise RuntimeError(f"[{corpus_mode}|{scale}|{arch}] {type(exc).__name__}: {exc}") from None
-
-
-def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int = 2500, seed: int = 2026) -> str:
+def run_pretraining(run_dir: Path, data_dir: Path, corpus_mode: str, scale: str, arch: str, steps: int = 2500, seed: int = 2026) -> str:
     import hashlib
     import math
-    import sys
     import time
     import numpy as np
     import tiktoken
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+    import torch.utils.checkpoint
 
-    for p in ("/root/fcm", "/root/fcm/experiments", "/root/fcm/operators", "/root/fcm/redteam"):
-        if p not in sys.path:
-            sys.path.insert(0, p)
-
-    vol_results.reload()
-    out_file = Path(f"/vol/results/m1_arms/{corpus_mode}_{scale}_{arch}_s{steps}.json")
+    out_file = run_dir / "pretraining" / f"{corpus_mode}_{scale}_{arch}_s{steps}_seed{seed}.json"
     if out_file.is_file():
         cached = json.loads(out_file.read_text(encoding="utf-8"))
         if cached.get("status") == "completed":
-            print(f"[M1 Skip Cached] {out_file.name} already completed!", flush=True)
+            print(f"[Cached] {out_file.name} already completed!", flush=True)
             return json.dumps(cached, default=str)
 
-    from katana_k1_fineweb_pretrain import (
+    from experiments.fineweb_baselines import (
         DEFAULT_TAU,
         VOCAB_ALIGNED,
         FastCausalDepthwiseConv1d,
@@ -346,12 +287,12 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
         three_pass_gla,
         three_pass_kda,
     )
-    from modal_common_ops import (
+    from operators.cda import (
         surgical_cda_replay,
-        three_pass_cda_schur_1c_ckpt,
-        three_pass_cda_schur_1c_state,
+        cda_train,
+        cda_prefill,
     )
-    from paired_vt import pairs as astra_vt_pairs, score as astra_vt_score
+    from experiments.paired_vt import pairs as vt_pairs, score as vt_score
 
     PRESETS = {
         "125M": {"n_layers": 12, "d_model": 768, "n_heads": 12, "d_head": 64, "base_d_mlp": 2048, "micro_bsz": 16, "grad_accum": 2, "lr": 6e-4},
@@ -360,7 +301,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
     }
     cfg = PRESETS[scale]
 
-    class IndustrialMixer(nn.Module):
+    class Mixer(nn.Module):
         def __init__(self, d_model: int, n_heads: int, d_head: int, kind: str, n_layers: int):
             super().__init__()
             self.kind = kind
@@ -505,9 +446,9 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
                 if self.replay_mode != "none":
                     oh = surgical_cda_replay(qh_n, kh, vh, gh, bh_step, mh, mode=self.replay_mode, tau=DEFAULT_TAU)
                 elif seq_len > 2048 and self.training:
-                    oh = three_pass_cda_schur_1c_ckpt(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, ckpt_chunks=8, tau=DEFAULT_TAU)
+                    oh = cda_train(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, ckpt_chunks=8, tau=DEFAULT_TAU)
                 else:
-                    oh = three_pass_cda_schur_1c_state(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, tau=DEFAULT_TAU)
+                    oh = cda_prefill(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, tau=DEFAULT_TAU)
             else:
                 raise ValueError(f"Unknown arch: {self.kind}")
 
@@ -515,11 +456,11 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
             merged = oh_4d.reshape(bsz, seq_len, self.d_inner) * F.silu(self.w_ogate(x))
             return self.wo(merged)
 
-    class IndustrialBlock(nn.Module):
+    class Block(nn.Module):
         def __init__(self, d_model, n_heads, d_head, d_mlp, kind, n_layers):
             super().__init__()
             self.norm1 = RMSNorm(d_model)
-            self.mixer = IndustrialMixer(d_model, n_heads, d_head, kind, n_layers)
+            self.mixer = Mixer(d_model, n_heads, d_head, kind, n_layers)
             self.norm2 = RMSNorm(d_model)
             self.mlp = SwiGLU(d_model, d_mlp, n_layers)
 
@@ -528,7 +469,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
             x = x + self.mlp(self.norm2(x))
             return x
 
-    class IndustrialCausalLM(nn.Module):
+    class CausalLM(nn.Module):
         def __init__(self, vocab_size, d_model, n_layers, n_heads, d_head, d_mlp, kind, grad_ckpt=False):
             super().__init__()
             self.kind = kind
@@ -536,7 +477,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
             self.tok_emb = nn.Embedding(vocab_size, d_model)
             nn.init.normal_(self.tok_emb.weight, std=0.02)
             self.layers = nn.ModuleList([
-                IndustrialBlock(d_model, n_heads, d_head, d_mlp, kind, n_layers) for _ in range(n_layers)
+                Block(d_model, n_heads, d_head, d_mlp, kind, n_layers) for _ in range(n_layers)
             ])
             self.norm_f = RMSNorm(d_model)
             self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
@@ -556,7 +497,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
             return self.lm_head(self.norm_f(x))
 
     # Solve exact iso-parameter d_mlp (32-aligned) matching Transformer++ reference
-    ref_m = IndustrialCausalLM(VOCAB_ALIGNED, cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_head"], cfg["base_d_mlp"], "attn")
+    ref_m = CausalLM(VOCAB_ALIGNED, cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_head"], cfg["base_d_mlp"], "attn")
     ref_params = count_params(ref_m)
     del ref_m
     if arch == "attn":
@@ -564,7 +505,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
     else:
         best_d, best_diff, best_p = 64, 10**18, 0
         for cand in range(256, cfg["base_d_mlp"] + 256, 32):
-            m_tmp = IndustrialCausalLM(VOCAB_ALIGNED, cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_head"], cand, arch)
+            m_tmp = CausalLM(VOCAB_ALIGNED, cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_head"], cand, arch)
             p_tmp = count_params(m_tmp)
             del m_tmp
             if abs(p_tmp - ref_params) < best_diff:
@@ -578,13 +519,12 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
 
     torch.manual_seed(seed)
     np.random.seed(seed)
-    model = IndustrialCausalLM(
+    model = CausalLM(
         VOCAB_ALIGNED, cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_head"], d_mlp, arch,
         grad_ckpt=(scale == "760M" or (scale == "350M" and arch == "kda")),
     ).to(device)
     opt = build_optimizer(model, lr=cfg["lr"], weight_decay=0.1)
 
-    data_dir = Path("/vol/results/m1_data_v1")
     train_bin = data_dir / ("fineweb_train.bin" if corpus_mode == "pure_web" else "web_code_state_train.bin")
     fw_val_mm = np.memmap(data_dir / "fineweb_val.bin", dtype=np.uint16, mode="r")
     py_val_mm = np.memmap(data_dir / "python_code_val.bin", dtype=np.uint16, mode="r")
@@ -597,7 +537,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
     max_train_pos = len(train_mm) - (seq_len + 1)
     warmup_steps = max(20, int(0.05 * steps))
 
-    print(f"[M1 Start] {corpus_mode} | {scale} | {arch} | params={n_params:,} (d_mlp={d_mlp}) on {gpu_name}", flush=True)
+    print(f"[Training] {corpus_mode} | {scale} | {arch} | params={n_params:,} (d_mlp={d_mlp}) on {gpu_name}", flush=True)
     t_start = time.perf_counter()
     history = []
     batch_hasher = hashlib.sha256()
@@ -651,7 +591,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
                 "wall_sec": round(time.perf_counter() - t_start, 1),
             }
             history.append(rec)
-            prog_file = Path(f"/vol/results/m1_arms/PROGRESS_{corpus_mode}_{scale}_{arch}_s{steps}.json")
+            prog_file = out_file.with_name("PROGRESS_" + out_file.name)
             prog_file.parent.mkdir(parents=True, exist_ok=True)
             prog_file.write_text(json.dumps({
                 "status": "in_progress",
@@ -663,7 +603,6 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
                 "minibatch_starts_sha256_16steps": batch_hasher.hexdigest()[:20],
                 "history": history,
             }, indent=2), encoding="utf-8")
-            vol_results.commit()
             print(f"  >>> [{corpus_mode}|{scale}|{arch} @ {step}] WebPPL={ev_fw['val_ppl']} | PyCodePPL={ev_py['val_ppl']}", flush=True)
 
     # Zero-shot context-length extrapolation up to 16K
@@ -690,7 +629,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
         for h in [1, 2, 3, 4, 6]:
             valid_recs = []
             for p_item in pair_gen_fn(h):
-                sc = astra_vt_score(p_item, logits_fn, encode_fn)
+                sc = vt_score(p_item, logits_fn, encode_fn)
                 if sc is not None:
                     valid_recs.append(sc)
                 if len(valid_recs) >= 128:
@@ -707,7 +646,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
         return res_vt
 
     vt_code = eval_paired_suite(lambda h: _build_eval_code_pairs(seed=9100 + h, hops=h, n_pairs=180), "code")
-    vt_text = eval_paired_suite(lambda h: astra_vt_pairs(seed=731 + h, hops=h, n=180), "text")
+    vt_text = eval_paired_suite(lambda h: vt_pairs(seed=731 + h, hops=h, n=180), "text")
 
     # Domain-resolved Head Angle Diagnostic & Frozen Surgical Rotation Replay for CDA arms
     angle_diag = {}
@@ -767,7 +706,7 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
                         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
                             return model(t_in)[0, -1, :].float().cpu()
                     for p_item in _build_eval_code_pairs(seed=9100 + h, hops=h, n_pairs=96):
-                        sc = astra_vt_score(p_item, _lfn, encode_fn)
+                        sc = vt_score(p_item, _lfn, encode_fn)
                         if sc is not None:
                             valid_recs.append(sc)
                         if len(valid_recs) >= 64:
@@ -782,6 +721,8 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
         "scale": scale,
         "arch": arch,
         "gpu": gpu_name,
+        "torch_version": str(torch.__version__),
+        "data_sha256_prefix": json.loads((data_dir / "meta_v1.json").read_text())["sha256_prefix"],
         "seed": seed,
         "steps": steps,
         "tokens_seen": steps * tokens_per_step,
@@ -807,79 +748,31 @@ def _run_pretrain_arm_impl(corpus_mode: str, scale: str, arch: str, steps: int =
     out_str = json.dumps(payload, indent=2, default=str)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(out_str, encoding="utf-8")
-    vol_results.commit()
-    print(f"[M1 Done] {corpus_mode}|{scale}|{arch} in {payload['total_wall_sec']}s -> Web={payload['final_fineweb_val_ppl']}, Py={payload['final_python_code_val_ppl']}", flush=True)
+    print(f"[Completed] {corpus_mode}|{scale}|{arch} in {payload['total_wall_sec']}s -> Web={payload['final_fineweb_val_ppl']}, Py={payload['final_python_code_val_ppl']}", flush=True)
     return out_str
 
 
-@app.local_entrypoint()
 def main():
-    local_sync_dir = ROOT / "results" / "modal" / "vol_sync" / "m1_arms"
-    meta_local = ROOT / "results" / "modal" / "m1_data_meta_cached.json"
-    if (local_sync_dir / "pure_web_125M_attn_s2500.json").is_file():
-        meta = {"cached_on_volume": True}
-        print("[M1 Entrypoint] Verified m1_data_v1 already populated on Volume (skipping prepare_m1_corpora cold start).")
-    else:
-        meta_json = prepare_m1_corpora.remote()
-        meta = json.loads(meta_json)
-        meta_local.write_text(meta_json, encoding="utf-8")
-        print(f"[M1 Entrypoint] Corpora staged: {json.dumps(meta, indent=2)}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir", type=Path, default=Path("runs"), help="Local run and dataset directory")
+    parser.add_argument("--prepare-only", action="store_true", help="Download and tokenize the datasets without training")
+    parser.add_argument("--corpus", choices=["pure_web", "web_code_state"], default="pure_web")
+    parser.add_argument("--scale", choices=["125M", "350M", "760M"], default="125M")
+    parser.add_argument("--arch", choices=["attn", "gla", "gdn", "gdn_refl", "kda", "deltaproduct2",
+                                           "cda", "cda_small", "cda_sel", "cda_mup"], default="cda_mup")
+    parser.add_argument("--steps", type=int, help="Defaults to 1250 for 760M and 2500 otherwise")
+    parser.add_argument("--seed", type=int, default=2026)
+    args = parser.parse_args()
+    if args.steps is not None and args.steps < 1:
+        parser.error("--steps must be positive")
+    if not args.prepare_only:
+        require_cuda()
+    data_dir = args.run_dir / "data"
+    prepare_corpora(data_dir)
+    if not args.prepare_only:
+        steps = args.steps or (1250 if args.scale == "760M" else 2500)
+        run_pretraining(args.run_dir, data_dir, args.corpus, args.scale, args.arch, steps, args.seed)
 
-    def _is_done_locally(cm: str, sc: str, ar: str, st: int) -> bool:
-        fp = local_sync_dir / f"{cm}_{sc}_{ar}_s{st}.json"
-        if fp.is_file():
-            try:
-                return json.loads(fp.read_text(encoding="utf-8")).get("status") == "completed"
-            except Exception:
-                return False
-        return False
 
-    # Ordered by highest scientific impact first so critical cells complete in Wave 1:
-    candidate_jobs = [
-        # Priority 1: Complete 350M Pure FineWeb-Edu 2,500-step table + CDA-muP width-scaled ablation
-        ("pure_web", "350M", "cda_sel", 2500, 2026),
-        ("pure_web", "350M", "cda_mup", 2500, 2026),
-        ("pure_web", "350M", "cda_small", 2500, 2026),
-        ("pure_web", "350M", "deltaproduct2", 2500, 2026),
-        # Priority 2: Complete 125M CDA-muP pure_web & 125M web_code_state (with frozen LM surgical rotation replay!)
-        ("pure_web", "125M", "cda_mup", 2500, 2026),
-        ("web_code_state", "125M", "cda_mup", 2500, 2026),
-        ("web_code_state", "125M", "cda_sel", 2500, 2026),
-        ("web_code_state", "125M", "cda_small", 2500, 2026),
-        # Priority 3: 760M Scaling Tier (1,250 steps = 40.96M tokens = 1.87e19 FLOPs)
-        ("pure_web", "760M", "attn", 1250, 2026),
-        ("pure_web", "760M", "gdn", 1250, 2026),
-        ("pure_web", "760M", "kda", 1250, 2026),
-        ("pure_web", "760M", "gla", 1250, 2026),
-        ("pure_web", "760M", "cda_sel", 1250, 2026),
-        ("pure_web", "760M", "cda_mup", 1250, 2026),
-        ("pure_web", "760M", "deltaproduct2", 1250, 2026),
-        # Priority 4: 350M Industrial Web + Python Code + Disjoint Variable-State Pretraining
-        ("web_code_state", "350M", "gdn", 2500, 2026),
-        ("web_code_state", "350M", "cda_mup", 2500, 2026),
-        ("web_code_state", "350M", "cda_sel", 2500, 2026),
-        ("web_code_state", "350M", "cda_small", 2500, 2026),
-        ("web_code_state", "350M", "kda", 2500, 2026),
-        ("web_code_state", "350M", "gdn_refl", 2500, 2026),
-        ("web_code_state", "350M", "deltaproduct2", 2500, 2026),
-    ]
-    jobs = [jb for jb in candidate_jobs if not _is_done_locally(jb[0], jb[1], jb[2], jb[3])]
-
-    print(f"[M1 Entrypoint] Fanning out {len(jobs)} uncached H100 pretraining runs (20 cached runs skipped locally!)...")
-    handles = [(jb, run_pretrain_arm.spawn(*jb)) for jb in jobs]
-    parsed = []
-    for jb, h in handles:
-        try:
-            parsed.append(json.loads(h.get()))
-        except Exception as r:
-            print(f"[M1 Warning] Job {jb} raised exception: {r}")
-
-    summary = {
-        "suite": "M1_H100_MultiScale_125M_350M_760M_Pretraining_and_CodeState_Ladder",
-        "data_meta": meta,
-        "num_runs": len(parsed),
-        "runs": parsed,
-    }
-    LOCAL_OUT.parent.mkdir(parents=True, exist_ok=True)
-    LOCAL_OUT.write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
-    print(f"[M1 Entrypoint] Saved all {len(parsed)} H100 pretraining runs -> {LOCAL_OUT}")
+if __name__ == "__main__":
+    main()

@@ -738,7 +738,8 @@ def main() -> int:
         "prefill_ratio_vs_gdn_N32768": ratio_32k,
         "decode_B64": dec,
     }
-    out_path = Path(__file__).resolve().parent.parent / "results" / "hardware_benchmarks.json"
+    out_path = Path(__file__).resolve().parent.parent / "runs" / "hardware_benchmarks.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0

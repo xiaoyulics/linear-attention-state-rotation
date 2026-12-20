@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exact Hilbert-Space Incremental Fit Profiler (Proposition 2.1 — Stage 1 & Stage 2 Diagnostic).
 
-Upgraded per Codex 6.3 ASTRA's audit (`theory.md` §1):
+Diagnostics
   1. Uses exact FP64 rank-revealing SVD least-squares (`torch.linalg.lstsq(..., driver="gelsd")`)
      with zero ridge regularization and zero negative-clamping, recording effective rank, orthogonality
      residual ||X^T (y - y_hat)||_inf, standalone head errors (e_g, e_d, e_c), both addition orders
@@ -261,8 +261,8 @@ def compute_pretrained_8b_32b_nll_differences() -> Dict:
     """Computes adjacent model log-perplexity differences (in nats/token) on archived L4 runs.
     Note: log-PPL differences are empirical NLL differences, NOT Hilbert orthogonal projections.
     """
-    colab_path = ROOT / "results" / "colab_7b_32b_results.json"
-    data = json.loads(colab_path.read_text())
+    hybrid_path = ROOT / "results" / "hybrid_7b_32b_results.json"
+    data = json.loads(hybrid_path.read_text())
     out = {}
     mapping = [
         ("exp_7b_8b_foundation_model", "Qwen3-8B-Base (8.2B)"),
@@ -331,7 +331,8 @@ def main() -> None:
         "pointer_3hop_scale_sweep": pointer_scale_sweep,
         "pretrained_l4_log_ppl_differences": compute_pretrained_8b_32b_nll_differences(),
     }
-    out_path = ROOT / "results" / "additive_bottleneck_profiler.json"
+    out_path = ROOT / "runs" / "additive_bottleneck_profiler.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Saved Upgraded FP64 Incremental Fit Profiler -> {out_path}")
 

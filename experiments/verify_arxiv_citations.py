@@ -84,7 +84,8 @@ def main() -> None:
             }
             print(f"  [VERIFIED {aid} ({year})] {authors[0] if authors else '?'} et al. — {title[:78]}")
 
-    out_path = ROOT / "results" / "verified_arxiv_citations.json"
+    out_path = ROOT / "runs" / "verified_arxiv_citations.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(verified, indent=2))
     print(f"Verified {len(verified)}/{len(ARXIV_IDS_TO_VERIFY)} official arXiv XML records -> {out_path}")
 

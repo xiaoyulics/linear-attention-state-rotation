@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""ASTRA Wave-3 Suite A3: Fixed GSM8K Termination (`gsm_kl.py`) + 65-Class Tail-Preserving KL
+"""A3: Fixed GSM8K Termination (`gsm_kl.py`) + 65-Class Tail-Preserving KL
 + Multi-Shot `L=768` Calibration + Shortcut-Free Paired Counterfactual VT (`paired_vt.py`)
 + Reloadable Stage-1 & Stage-2 `.pt` Adapter Checkpoints on `Qwen2.5-7B` & `Qwen3-8B-Base`.
 
-Directly implements Codex 6.3 ASTRA's Axis-4 & Axis-6 protocol:
-  1. Fixes the premature `\n####` generation stop bug using ASTRA's `gsm_kl.termination()`, recording
+Evaluation protocol
+  1. Fixes the premature `\n####` generation stop bug using `gsm_kl.termination()`, recording
      strict `####` exact match, teacher-correct retention rate, format failures, and raw completions.
   2. Evaluates Teacher, Stage-1, and Stage-2 across BOTH 0-shot and 4-shot GSM8K (on held-out test[64:164],
-     distinct from the first 64 test items inspected during debugging!) AND ASTRA's shortcut-free
+     distinct from the first 64 test items inspected during debugging!) AND shortcut-free
      `paired_vt.py` counterfactual variable-tracking pairs (`h = 1, 2, 4`, where positional/first-literal
      shortcuts score 0.0%!).
-  3. Uses ASTRA's 65-class tail-preserving Top-64 KL (`grouped_logprobs` / `kd_per_token`) and compares
+  3. Uses 65-class tail-preserving Top-64 KL (`grouped_logprobs` / `kd_per_token`) and compares
      general WikiText-only calibration vs. multi-shot `L=768` demonstration calibration (`0/2/4-shot`
      packed from `gsm8k["train"]`, zero shortcut VT templates!).
   4. Saves reloadable Stage-1 & Stage-2 `.pt` checkpoints and verifies reload logits equivalence!
@@ -42,9 +42,9 @@ import torch.nn.functional as F
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from gsm_kl import cache_teacher, kd_per_token, termination as astra_termination
-from paired_vt import pairs as astra_vt_pairs, score as astra_vt_score
-from katana_k3_k4_foundation import (
+from gsm_kl import cache_teacher, kd_per_token, termination
+from paired_vt import pairs as vt_pairs, score as vt_score
+from hybrid_baselines import (
     GSM8K_FEWSHOT_PREFIX,
     LoRALinear,
     UniversalLinearizedAttentionWrapper,
@@ -52,7 +52,7 @@ from katana_k3_k4_foundation import (
     extract_universal_qkv,
     load_foundation_model,
 )
-from run_colab_7b_32b import atomic_save_json
+from hybrid_kernels import atomic_save_json
 
 
 def parse_gold_decimal(gold_ans: str) -> Optional[Decimal]:
@@ -65,7 +65,7 @@ def parse_gold_decimal(gold_ans: str) -> Optional[Decimal]:
 
 
 @torch.no_grad()
-def eval_gsm8k_astra(
+def eval_gsm8k(
     model: nn.Module,
     tok: Any,
     items: List[Tuple[str, str]],
@@ -74,7 +74,7 @@ def eval_gsm8k_astra(
     max_new_tokens: int = 192,
     teacher_correct_mask: Optional[List[bool]] = None,
 ) -> Tuple[Dict[str, Any], List[bool]]:
-    """Padding-free greedy decoding with ASTRA's verified `termination()` parser (never stops before digits after `####`!)."""
+    """Padding-free greedy decoding with verified `termination()` parser (never stops before digits after `####`!)."""
     model.eval()
     eos_id = tok.eos_token_id
     if n_shots == 4:
@@ -105,7 +105,7 @@ def eval_gsm8k_astra(
             if not hit_eos:
                 gen_ids.append(tid)
             txt = tok.decode(gen_ids, skip_special_tokens=True)
-            rsn, val = astra_termination(txt, finished=hit_eos)
+            rsn, val = termination(txt, finished=hit_eos)
             if rsn is not None:
                 stop_reason = rsn
                 strict_val = val
@@ -117,7 +117,7 @@ def eval_gsm8k_astra(
 
         if stop_reason == "max_tokens":
             txt = tok.decode(gen_ids, skip_special_tokens=True)
-            rsn, val = astra_termination(txt, finished=True)
+            rsn, val = termination(txt, finished=True)
             if rsn == "answer":
                 strict_val = val
 
@@ -152,8 +152,8 @@ def eval_gsm8k_astra(
 
 
 @torch.no_grad()
-def eval_paired_vt_astra(model: nn.Module, tok: Any, device: torch.device) -> Dict[str, Any]:
-    """Evaluates ASTRA's shortcut-free `paired_vt.py` across h = 1, 2, 4 (first-literal shortcut = 0.0%!)."""
+def eval_paired_vt(model: nn.Module, tok: Any, device: torch.device) -> Dict[str, Any]:
+    """Evaluates shortcut-free `paired_vt.py` across h = 1, 2, 4 (first-literal shortcut = 0.0%!)."""
     model.eval()
     encode_fn = lambda s: tok.encode(s, add_special_tokens=False)
 
@@ -164,8 +164,8 @@ def eval_paired_vt_astra(model: nn.Module, tok: Any, device: torch.device) -> Di
     out: Dict[str, Any] = {}
     for h in [1, 2, 4]:
         valid_records = []
-        for p in astra_vt_pairs(seed=731 + h, hops=h, n=160):
-            sc = astra_vt_score(p, logits_fn, encode_fn)
+        for p in vt_pairs(seed=731 + h, hops=h, n=160):
+            sc = vt_score(p, logits_fn, encode_fn)
             if sc is not None:
                 valid_records.append(sc)
             if len(valid_records) >= 96:
@@ -197,17 +197,17 @@ def eval_perplexity(model: nn.Module, chunks: List[torch.Tensor], device: torch.
 
 
 def main() -> int:
-    from datasets import load_dataset
-
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-7B")
     ap.add_argument("--kind", default="fcm", choices=["fcm", "gdn", "gla"])
     ap.add_argument("--stage1-steps", type=int, default=100)
     ap.add_argument("--stage2-steps", type=int, default=200)
     ap.add_argument("--gsm-eval-count", type=int, default=80)
-    ap.add_argument("--ckpt-dir", default="./scratch_fcm_arch/checkpoints/astra_w3_a3")
-    ap.add_argument("--out", default="./scratch_fcm_arch/runs/astra_w3_k4_qwen25_7b_fcm.json")
+    ap.add_argument("--ckpt-dir", default="./runs/checkpoints/gsm8k")
+    ap.add_argument("--out", default="./runs/hybrid_qwen25_7b_fcm.json")
     args = ap.parse_args()
+
+    from datasets import load_dataset
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
@@ -240,9 +240,9 @@ def main() -> int:
 
     # 1. Teacher Full Softmax (0:1) Baseline
     t_wiki = eval_perplexity(model, wiki_eval_ids, device)
-    t_vt = eval_paired_vt_astra(model, tok, device)
-    t_gsm0, t_mask0 = eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=0)
-    t_gsm4, t_mask4 = eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=4)
+    t_vt = eval_paired_vt(model, tok, device)
+    t_gsm0, t_mask0 = eval_gsm8k(model, tok, gsm_heldout, device, n_shots=0)
+    t_gsm4, t_mask4 = eval_gsm8k(model, tok, gsm_heldout, device, n_shots=4)
     print(f" [Teacher 0:1] WikiTest={t_wiki} | PairedVT 1/2/4h={t_vt['1hop']['paired_both_acc']['mean']}/{t_vt['2hop']['paired_both_acc']['mean']}/{t_vt['4hop']['paired_both_acc']['mean']}% | GSM8K 0s/4s={t_gsm0['strict_exact_match']['mean']}%/{t_gsm4['strict_exact_match']['mean']}%", flush=True)
 
     report: Dict[str, Any] = {
@@ -341,7 +341,8 @@ def main() -> int:
         s1_state_dicts[li] = {k: v.detach().cpu().clone() for k, v in wrap.state_dict().items()}
         del wrap, h_all, t_all, q0, k0, v0
 
-    del layer_in_cache, layer_pre_o_cache
+    layer_in_cache.clear()
+    layer_pre_o_cache.clear()
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -375,9 +376,9 @@ def main() -> int:
     report["stage1_3_to_1"] = {
         "checkpoint": str(s1_ckpt_path),
         "wikitext2_test_ppl": eval_perplexity(model, wiki_eval_ids, device),
-        "paired_vt": eval_paired_vt_astra(model, tok, device),
-        "gsm8k_0shot": eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=0, teacher_correct_mask=t_mask0)[0],
-        "gsm8k_4shot": eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=4, teacher_correct_mask=t_mask4)[0],
+        "paired_vt": eval_paired_vt(model, tok, device),
+        "gsm8k_0shot": eval_gsm8k(model, tok, gsm_heldout, device, n_shots=0, teacher_correct_mask=t_mask0)[0],
+        "gsm8k_4shot": eval_gsm8k(model, tok, gsm_heldout, device, n_shots=4, teacher_correct_mask=t_mask4)[0],
     }
     atomic_save_json(args.out, report)
     print(" [Stage-1 3:1]:", json.dumps({k: v for k, v in report["stage1_3_to_1"].items() if k != "checkpoint"}), flush=True)
@@ -439,7 +440,7 @@ def main() -> int:
         w_cpu = torch.cat(w_list, dim=0)
         n_m = ids_cpu.shape[0]
 
-        # Cache ASTRA's 65-class tail-preserving Top-64 teacher log-probs (chunked over sequence positions!)
+        # Cache 65-class tail-preserving Top-64 teacher log-probs (chunked over sequence positions!)
         top_idx_cpu = torch.empty((n_m, s2_len - 1, 64), dtype=torch.int32)
         top_lp65_cpu = torch.empty((n_m, s2_len - 1, 65), dtype=torch.float16)
         with torch.no_grad():
@@ -534,9 +535,9 @@ def main() -> int:
         report[arm_key] = {
             "checkpoint": str(s2_ckpt_path),
             "wikitext2_test_ppl": eval_perplexity(model, wiki_eval_ids, device),
-            "paired_vt": eval_paired_vt_astra(model, tok, device),
-            "gsm8k_0shot": eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=0, teacher_correct_mask=t_mask0)[0],
-            "gsm8k_4shot": eval_gsm8k_astra(model, tok, gsm_heldout, device, n_shots=4, teacher_correct_mask=t_mask4)[0],
+            "paired_vt": eval_paired_vt(model, tok, device),
+            "gsm8k_0shot": eval_gsm8k(model, tok, gsm_heldout, device, n_shots=0, teacher_correct_mask=t_mask0)[0],
+            "gsm8k_4shot": eval_gsm8k(model, tok, gsm_heldout, device, n_shots=4, teacher_correct_mask=t_mask4)[0],
         }
         atomic_save_json(args.out, report)
         print(f" >>> [{arm_key}] WikiTest={report[arm_key]['wikitext2_test_ppl']} | PairedVT 4h={report[arm_key]['paired_vt']['4hop']['paired_both_acc']['mean']}% | GSM8K 0s/4s={report[arm_key]['gsm8k_0shot']['strict_exact_match']['mean']}%/{report[arm_key]['gsm8k_4shot']['strict_exact_match']['mean']}%", flush=True)
@@ -548,7 +549,7 @@ def main() -> int:
 
     report["status"] = "completed"
     atomic_save_json(args.out, report)
-    print(f" [ASTRA Wave-3 A3] ALL DONE -> {args.out}", flush=True)
+    print(f" [A3] ALL DONE -> {args.out}", flush=True)
     return 0
 
 

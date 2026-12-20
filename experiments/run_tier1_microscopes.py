@@ -856,7 +856,8 @@ def main() -> int:
         "exp_1c_non_abelian_s5_word_tracking": run_exp_1c_s5_tracking(device),
         "exp_1d_anisotropy_and_two_error_quantization": run_exp_1d_anisotropy_and_quantization(),
     }
-    out_path = PROJ_ROOT / "results" / "tier1_microscopes.json"
+    out_path = PROJ_ROOT / "runs" / "tier1_microscopes.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nSaved Tier 1 Synthetic Microscope results to {out_path}")
     return 0

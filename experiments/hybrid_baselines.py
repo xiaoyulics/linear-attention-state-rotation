@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNSW Katana Suite K3 & K4 — Multi-Family 0.5B->32.8B Additive Fast-Weight Bottleneck Profiler,
+"""Suite K3 & K4 — Multi-Family 0.5B->32.8B Additive Fast-Weight Bottleneck Profiler,
 Wild Consecutive-Key Collinearity Fleet Audit, and Two-Stage LoLCATs End-to-End QLoRA Hybrid
 Linearization + GSM8K Mathematical Reasoning Preservation (with 95% Bootstrap CIs).
 
@@ -39,7 +39,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_colab_7b_32b import (
+from hybrid_kernels import (
     DEFAULT_TAU,
     FastDepthwiseConv1d,
     LinearizedAttentionWrapper,
@@ -545,7 +545,7 @@ def run_two_stage_hybrid(args: argparse.Namespace) -> int:
     gpu_name = torch.cuda.get_device_name(0) if device.type == "cuda" else str(device)
 
     print("=" * 80, flush=True)
-    print(f" [Katana K4 Two-Stage Hybrid] Model={args.model} | GPU={gpu_name} ({vram_gb:.1f} GiB)", flush=True)
+    print(f" [K4 Two-Stage Hybrid] Model={args.model} | GPU={gpu_name} ({vram_gb:.1f} GiB)", flush=True)
     print("=" * 80, flush=True)
 
     model, tok, used_4bit = load_foundation_model(args.model, vram_gb)
@@ -983,7 +983,7 @@ def run_two_stage_hybrid(args: argparse.Namespace) -> int:
 
     report["status"] = "completed"
     atomic_save_json(args.out, report)
-    print(f" [Katana K4] ALL DONE -> {args.out}", flush=True)
+    print(f" [K4] ALL DONE -> {args.out}", flush=True)
     return 0
 
 
@@ -1006,7 +1006,7 @@ def run_fleet_audit(args: argparse.Namespace) -> int:
 
     for mid in models_list:
         print("\n" + "=" * 78, flush=True)
-        print(f" [Katana K3 Fleet Audit] {mid}", flush=True)
+        print(f" [K3 Fleet Audit] {mid}", flush=True)
         print("=" * 78, flush=True)
         t0 = time.perf_counter()
         model, tok, used_4bit = load_foundation_model(mid, vram_gb)
@@ -1057,7 +1057,7 @@ def run_fleet_audit(args: argparse.Namespace) -> int:
 
     fleet_out["status"] = "completed"
     atomic_save_json(args.out, fleet_out)
-    print(f" [Katana K3 Fleet Audit] ALL DONE -> {args.out}", flush=True)
+    print(f" [K3 Fleet Audit] ALL DONE -> {args.out}", flush=True)
     return 0
 
 
@@ -1065,7 +1065,7 @@ def run_stage_downloads(args: argparse.Namespace) -> int:
     from datasets import load_dataset
     from huggingface_hub import snapshot_download
 
-    hf_home = os.environ.get("HF_HOME", "./scratch_fcm_arch/hf_cache")
+    hf_home = os.environ.get("HF_HOME", "./runs/hf_cache")
     print(f" [KDM Data Mover] Pre-staging datasets & models into HF_HOME={hf_home}", flush=True)
     _ = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1")
     _ = load_dataset("openai/gsm8k", "main")
@@ -1093,8 +1093,8 @@ def main() -> int:
     ap.add_argument("--stage2-steps", type=int, default=200)
     ap.add_argument("--stage2-lr", type=float, default=2e-4)
     ap.add_argument("--gsm8k-samples", type=int, default=100)
-    ap.add_argument("--fineweb-val-bin", default="./scratch_fcm_arch/data/fineweb_val.bin")
-    ap.add_argument("--out", default="k3_k4_out.json")
+    ap.add_argument("--fineweb-val-bin", default="./runs/data/fineweb_val.bin")
+    ap.add_argument("--out", default="runs/hybrid_baselines.json")
     args = ap.parse_args()
 
     if args.mode == "stage_downloads":

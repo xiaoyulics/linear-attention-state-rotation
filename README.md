@@ -21,9 +21,9 @@
 
 **Cayley Delta Attention (CDA)** learns a rotation at each token. Caching one key per head adds **0.78%** to the state at value width 128 and shrinks the chunk solve from **2C×2C** to **C×C**.
 
-[![Paired four-hop accuracy on frozen CDA. All rotations on, 79.30%. Queried chain off, 8.21%. Other three chains off, 99.87%.](assets/rotation-replay.svg)](results/astra_r4_mech_matched.json)
+[![Paired four-hop accuracy on frozen CDA. All rotations on, 79.30%. Queried chain off, 8.21%. Other three chains off, 99.87%.](assets/rotation-replay.svg)](results/pointer_chains.json)
 
-Four pointer chains share one memory. When we disable rotation of old memory **on the queried chain**, accuracy falls close to chance (6.25%). Disabling it only on the other three chains brings accuracy close to 100%. We use the true path for this diagnostic. [See the controls →](#pointer-chains)
+Four pointer chains share one memory. Disabling rotation **on the queried chain** drops paired accuracy from **79.30% to 8.21%**, close to the 6.25% chance level. Disabling it only on the other chains raises accuracy to 99.87%. This diagnostic uses the known query path. [See the controls →](#pointer-chains)
 
 ## Quickstart
 
@@ -33,13 +33,11 @@ Run the quarter-turn on CPU from the repository root with PyTorch 2.2+ and NumPy
 python -m pip install torch numpy
 ```
 
-The two addresses start with values **3** and **4**. With the write and decay disabled, one step gives **−4** and **3**.
+The two addresses start with values **3** and **4**. Set retention (`gamma`) to one and the write gate (`beta`) to zero. For orthogonal keys, the choice of `mu` below rotates the state to **(−4, 3)**.
 
 ```python
 import torch
-from experiments.modal_common_ops import (
-    DEFAULT_TAU, step_cda_one,
-)
+from operators.cda import DEFAULT_TAU, cda_step
 
 state = torch.tensor(
     [[[3.0], [4.0]]], dtype=torch.float64,
@@ -49,32 +47,27 @@ one = state.new_ones(1)
 zero = state.new_zeros(1)
 
 # The cached key is A. Rotate toward B and read B.
-out, rotated, _ = step_cda_one(
-    q1=b, k1=b, v1=zero[:, None],
-    g1=one, b1=zero,
-    m1=-one * (1 + DEFAULT_TAU**2)**0.5,
-    state=state, prev_k=a,
+out, rotated, _ = cda_step(
+    q=b, k=b, v=zero[:, None],
+    gamma=one, beta=zero,
+    mu=-one * (1 + DEFAULT_TAU**2)**0.5,
+    state=state, prev_key=a,
 )
 torch.testing.assert_close(
     rotated.flatten(),
     state.new_tensor([-4.0, 3.0]),
 )
-print(out.item())  # 3.0
+print(out.item())  # Address B now holds 3.0
 ```
 
 <details>
 <summary><strong>Prefill, decode one token and check all six gradients</strong></summary>
 
-This example compares a full sequence with a 128-token prefill followed by one recurrent step. The decoder carries the state matrix and the last normalized key. Their size stays fixed as the context grows.
+This example compares a full sequence with a 128-token prefill followed by one recurrent step. Use `[batch × heads, tokens, width]` for queries, keys and values, and `[batch × heads, tokens]` for each gate. The decoder carries the state matrix and the last normalized key. Their size stays fixed as the context grows.
 
 ```python
 import torch
-import torch.utils.checkpoint
-from experiments.modal_common_ops import (
-    step_cda_one,
-    three_pass_cda_schur_1c_ckpt as train_cda,
-    three_pass_cda_schur_1c_state as prefill,
-)
+from operators.cda import cda_prefill, cda_step, cda_train
 
 torch.manual_seed(7)
 bh, n, d = 2, 129, 32  # batch × heads, tokens, head width
@@ -84,22 +77,22 @@ inputs = (q, k, v, (g + 2).sigmoid(), 1.6 * b.sigmoid(), 0.1 * m.tanh())
 for x in inputs:
     x.requires_grad_()
 
-full = train_cda(*inputs, chunk_size=32, ckpt_chunks=2)
+full = cda_train(*inputs, chunk_size=32, ckpt_chunks=2)
 full.square().mean().backward()
 assert all(x.grad is not None and x.grad.isfinite().all() for x in inputs)
 
 with torch.no_grad():
-    prefix, state, key = prefill(
+    prefix, state, key = cda_prefill(
         *(x[:, :-1] for x in inputs), chunk_size=32, return_state=True,
     )
-    last, state, key = step_cda_one(*(x[:, -1] for x in inputs), state, key)
+    last, state, key = cda_step(*(x[:, -1] for x in inputs), state, key)
     joined = torch.cat((prefix, last[:, None]), dim=1)
     torch.testing.assert_close(joined, full, rtol=0, atol=1e-12)
 ```
 
-[PyTorch implementation](experiments/modal_common_ops.py) · [Triton kernels](operators/triton_fcm_kernels.py) · [GPU benchmarks](experiments/modal_m3_roofline.py)
-
 </details>
+
+[PyTorch implementation](operators/cda.py) · [Triton kernels](operators/triton_fcm_kernels.py) · [GPU benchmarks](experiments/benchmark_kernels.py)
 
 ## Method
 
@@ -206,7 +199,7 @@ The replay holds the learned weights fixed. Removing rotation on just one unrela
 
 On the separate 10,000-sample signed exchange test, CDA achieves **0.000054** normalized mean squared error, compared with 0.000453 for DeltaProduct-2 and 1.001496 for GDN-Refl.
 
-[All seeds and swap errors](results/astra_r4_mech_matched.json) · [Training and replay code](experiments/astra_w4_mech_matched.py)
+[All seeds and swap errors](results/pointer_chains.json) · [Training and replay code](experiments/pointer_chains.py)
 
 </details>
 
@@ -244,7 +237,7 @@ Each cell gives perplexity on **FineWeb-Edu / 16K context / zero-shot Python**. 
 | GLA | 70.54 / 74.06 / 302.31 | 81.77 / 86.32 / 548.67 |
 | CDA-Biased | 80.42 / 83.50 / 174.14 | — |
 
-[Pretraining logs](results/modal/m1_h100_pretrain.json) · [Training code](experiments/modal_m1_pretrain.py)
+[Pretraining logs](results/h100/m1_h100_pretrain.json) · [Training code](experiments/pretrain.py)
 
 </details>
 
@@ -254,7 +247,7 @@ Each cell gives perplexity on **FineWeb-Edu / 16K context / zero-shot Python**. 
 - **Long context.** At 131,072 tokens, checkpointing every eight chunks gives **19.47 GiB** peak allocation for the forward and backward pass of a 40-head operator with head width 128. This measures one operator at 32B-model width and excludes the rest of the model.
 - **Decode.** Over 1,024 recurrent steps, the Triton kernel reaches **87.3–94.3%** of GDN throughput across the tested batch sizes and head counts.
 
-[H100 measurements](results/modal/m3_h100_roofline.json) · [Triton kernels](operators/triton_fcm_kernels.py) · [Cross-device comparisons](assets/fig_systems_conversion.png)
+[H100 measurements](results/h100/m3_h100_roofline.json) · [Triton kernels](operators/triton_fcm_kernels.py) · [Cross-device comparisons](assets/fig_systems_conversion.png)
 
 ### Hybrid models
 
@@ -279,7 +272,7 @@ Four-shot strict exact match (%). The 7B and 8B evaluations use all 1,319 questi
 
 The synthetic pointer gains have limited transfer after short distillation. On paired text and code tracking, the paper reports 0–2.08% accuracy beyond one hop for the 3:1 hybrids.
 
-[Hybrid logs and confidence intervals](results/modal/m2_h100_foundation.json) · [Conversion code](experiments/modal_m2_foundation.py) · [Experimental protocol](arxiv_paper/sections/4_experiments.tex)
+[Hybrid logs and confidence intervals](results/h100/m2_h100_foundation.json) · [Conversion code](experiments/convert_hybrid.py) · [Experimental protocol](arxiv_paper/sections/4_experiments.tex)
 
 </details>
 
@@ -287,45 +280,66 @@ The synthetic pointer gains have limited transfer after short distillation. On p
 
 [Operators](operators/) · [Experiments](experiments/) · [Raw results](results/) · [Paper sources](arxiv_paper/sections/) · [MIT license](LICENSE)
 
+Print the launch commands for **41 pretraining runs** and **23 hybrid conversions** from the archived settings. This works offline with the Python standard library.
+
+```bash
+python -m experiments.list_runs pretrain
+python -m experiments.list_runs hybrids
+```
+
 <details>
 <summary><strong>Local numerical checks and the eight-operator pointer experiment</strong></summary>
 
-Run these commands from the repository root. The numerical checks update two JSON files under `results/`. Use a fresh checkpoint directory and output file for each pointer run.
+Run these commands from the repository root. The checks write to `runs/`. Use a fresh checkpoint directory and output file for each pointer run.
 
 ```bash
 python -m pip install -r requirements.txt
+python -m unittest discover -s tests
 python operators/verify_theorems.py
 python operators/verify_harness2_theorems.py
-python experiments/astra_w4_mech_matched.py \
+python experiments/pointer_chains.py \
   --ckpt-dir runs/pointers --out runs/pointers.json
 ```
 
-The default pointer run uses three seeds and 750 training steps per model. [Reference results](results/astra_r4_mech_matched.json)
+The default run trains eight operators for 750 steps per seed with three seeds. To compare paired accuracy and minibatch digests against the [archived run](results/pointer_chains.json), use the following command. Different PyTorch versions or devices can change the trained weights.
+
+```bash
+python -m experiments.compare_pointers runs/pointers.json
+```
 
 </details>
 
 <details>
-<summary><strong>Optional GPU suites on Modal</strong></summary>
+<summary><strong>GPU benchmarks, pretraining and hybrid conversion</strong></summary>
 
-These commands require an authenticated Modal account and incur GPU charges. Run the suite you need. The scripts write to `results/modal/`.
+Use a Linux machine with a CUDA build of PyTorch, BF16-capable hardware and Triton. The recorded benchmarks used 80 GB H100s, with two GPUs for the 32B hybrid. Set `CUDA_VISIBLE_DEVICES` to select devices. Each command runs one experiment on the visible GPUs.
 
 ```bash
-python -m pip install modal
-modal run experiments/modal_m1_pretrain.py
-modal run experiments/modal_m2_foundation.py
-modal run experiments/modal_m3_roofline.py
+python -m pip install -r requirements-gpu.txt
+python -m experiments.benchmark_kernels --max-context 131072
 ```
+
+For language modeling and hybrid conversion, prepare the shared data once. This downloads tokenization assets and streams FineWeb-Edu and Python examples. The hybrid run also downloads the chosen Qwen checkpoint, WikiText-2 and GSM8K.
+
+```bash
+python -m experiments.pretrain --prepare-only
+python -m experiments.pretrain --scale 350M --arch cda_mup
+python -m experiments.convert_hybrid --model Qwen/Qwen3-8B-Base --arch cda_small
+python -m experiments.summarize_runs
+```
+
+The default output directory is `runs/`. Use the same `--run-dir` for data preparation, training, conversion and aggregation. The kernel benchmark accepts `--out`. Check the recorded GPU and token counts, and compare the dataset digests in `runs/data/meta_v1.json` across reruns. Dataset revisions and hardware can affect results.
 
 </details>
 
 <details>
 <summary><strong>Regenerate figures and build both papers</strong></summary>
 
-The PDFs build with the included figures and a LaTeX installation with `latexmk` and BibTeX. To regenerate figures first, use the following commands with the project dependencies installed. The overview also requires the Chalkboard SE font.
+The PDFs build with the included figures and a LaTeX installation with `latexmk` and BibTeX. To regenerate figures first, use the following commands with the project dependencies installed. The overview uses Chalkboard SE when available and falls back to DejaVu Sans.
 
 ```bash
-python experiments/astra_vector_handdrawn_fig1.py
-python experiments/render_round4_data_figures.py --install
+python experiments/draw_overview.py
+python experiments/plot_results.py --install
 ```
 
 To build both papers, run the following from the repository root. The synchronization script rewrites the conference sources from the long version.

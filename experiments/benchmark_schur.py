@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""ASTRA Wave-3 Suite A2: Batched PyTorch/CUDA C x C Schur-Eliminated CDA Solver
+"""A2: Batched PyTorch/CUDA C x C Schur-Eliminated CDA Solver
 Multi-Chunk FP64/FP32/BF16 Forward + Autograd VJP Verification & Datacenter GPU Benchmark.
 
-Ports Codex 6.3 ASTRA's `schur_probe.py` (which reduces CDA's 2C x 2C intra-chunk triangular solve
-to a single C x C unit lower-triangular solve + log-depth scalar affine prefix scan, cutting
-triangular-inversion FLOPs by 8x!) to batched PyTorch CUDA tensors `[B*H, M, C, D]`, verifies:
+This script benchmarks the C x C triangular solve on batches of CUDA tensors. It checks
   1. Multi-chunk FP64 exactness against sequential `state_fn` (< 1e-11) across random, collinear-burst,
      near-opposite, and zero-key inputs;
   2. Multi-chunk FP32 & BF16 forward + full autograd VJP backward stability across all 6 inputs;
@@ -12,7 +10,7 @@ triangular-inversion FLOPs by 8x!) to batched PyTorch CUDA tensors `[B*H, M, C, 
        - `gdn_c64`        : Gated DeltaNet (C=64, 64x64 triangular solve)
        - `cda_2c_c32`     : CDA 2C solver (C=32, 64x64 triangular solve)
        - `cda_2c_c64`     : CDA 2C solver (C=64, 128x128 triangular solve)
-       - `cda_schur_c64`  : ASTRA's new C x C Schur-eliminated CDA solver (C=64, 64x64 triangular solve!)
+       - `cda_schur_c64`  : new C x C Schur-eliminated CDA solver (C=64, 64x64 triangular solve!)
        - `gla_c64`        : Gated Linear Attention (fixing the earlier K2 `chunk_size` duplicate arg!)
 """
 from __future__ import annotations
@@ -35,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
 from operators.candidate_op import state_fn
-from katana_k1_fineweb_pretrain import (
+from fineweb_baselines import (
     DEFAULT_TAU,
     three_pass_fcm,
     three_pass_gdn,
@@ -105,7 +103,7 @@ def three_pass_cda_schur_1c(
     chunk_size: int = 64,
     tau: float = DEFAULT_TAU,
 ) -> torch.Tensor:
-    """Batched PyTorch/CUDA realization of Codex 6.3 ASTRA's `C x C` Schur-Eliminated CDA Solver!
+    """Batched PyTorch/CUDA realization of `C x C` Schur-Eliminated CDA Solver!
     Inverts ONLY a `C x C` unit lower-triangular matrix (same size as Gated DeltaNet at matched `C`!)
     instead of `2C x 2C` (cutting triangular-inversion FLOPs by 8x!).
     """
@@ -347,12 +345,12 @@ def benchmark_cuda_interleaved(device: torch.device) -> Dict[str, Any]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--out", default="./scratch_fcm_arch/runs/astra_w3_schur_and_roofline.json")
+    ap.add_argument("--out", default="./runs/benchmark_schur.json")
     args = ap.parse_args()
 
     device = torch.device("cuda" if (torch.cuda.is_available() and not args.smoke) else "cpu")
     corr = verify_schur_correctness(device)
-    print(" [ASTRA Schur 1C Correctness]:", json.dumps(corr, indent=2), flush=True)
+    print(" [Schur 1C Correctness]:", json.dumps(corr, indent=2), flush=True)
     assert corr["fp64"]["max_forward_abs_err_vs_fp64_seq"] < 1e-10
     assert corr["fp64"]["max_vjp_grad_abs_err_vs_fp64_seq"] < 1e-9
 
@@ -360,7 +358,7 @@ def main() -> int:
     payload = {"correctness": corr, "benchmark": bench, "status": "completed"}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f" [ASTRA Wave-3 A2] ALL DONE -> {args.out}", flush=True)
+    print(f" [A2] ALL DONE -> {args.out}", flush=True)
     return 0
 
 

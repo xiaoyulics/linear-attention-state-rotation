@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNSW Katana H200 Suite K1 — Real FineWeb-Edu Three-Axis Iso-Budget Pretraining (125M & 350M),
+"""H200 Suite K1 — Real FineWeb-Edu Three-Axis Iso-Budget Pretraining (125M & 350M),
 Zero-Shot 1K->16K Context Extrapolation, Frequency-Stratified Rare-Entity Recall, 10,000-Step
 Crutch-Free Bare-Metal BF16 Stress Test, and 350M-Width (d_h=128) Multi-Hop RULER-VT.
 
@@ -28,6 +28,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.checkpoint
 
 DEFAULT_TAU = 2.0 ** (-3.5)  # 0.0883883476 (BF16 b=7 minimax hardware Fitting threshold)
 GPT2_RAW_VOCAB = 50257
@@ -905,7 +906,7 @@ def run_fineweb_pretrain(args: argparse.Namespace) -> int:
     param_delta_pct = round(100.0 * (n_params - ref_params) / ref_params, 4)
 
     print("=" * 80, flush=True)
-    print(f" [Katana K1] Scale={args.scale} | Arch={args.arch} | CrutchFree={args.crutch_free}", flush=True)
+    print(f" [K1] Scale={args.scale} | Arch={args.arch} | CrutchFree={args.crutch_free}", flush=True)
     print(f" Device={torch.cuda.get_device_name(0) if device.type == 'cuda' else device}", flush=True)
     print(f" Params={n_params:,} (Ref Attn={ref_params:,}, Delta={param_delta_pct:+.3f}%, d_mlp={d_mlp})", flush=True)
     print("=" * 80, flush=True)
@@ -1107,7 +1108,7 @@ def run_fineweb_pretrain(args: argparse.Namespace) -> int:
     report["status"] = "completed"
     report["total_wall_sec"] = round(time.perf_counter() - t_start, 1)
     atomic_save_json(args.out, report)
-    print(f" [Katana K1] DONE in {report['total_wall_sec']}s -> {args.out}", flush=True)
+    print(f" [K1] DONE in {report['total_wall_sec']}s -> {args.out}", flush=True)
     return 0
 
 
@@ -1115,9 +1116,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scale", choices=list(SCALE_PRESETS.keys()), default="125M")
     ap.add_argument("--arch", default="fcm", choices=["attn", "gla", "gla_2x_state", "gdn", "kda", "deltaproduct2", "fcm", "fcm_noconv", "gdn_noconv", "fcm_unsplit"])
-    ap.add_argument("--train-bin", default="./scratch_fcm_arch/data/fineweb_train.bin")
-    ap.add_argument("--val-bin", default="./scratch_fcm_arch/data/fineweb_val.bin")
-    ap.add_argument("--token-counts", default="./scratch_fcm_arch/data/token_counts.npy")
+    ap.add_argument("--train-bin", default="./runs/data/fineweb_train.bin")
+    ap.add_argument("--val-bin", default="./runs/data/fineweb_val.bin")
+    ap.add_argument("--token-counts", default="./runs/data/token_counts.npy")
     ap.add_argument("--seq-len", type=int, default=1024)
     ap.add_argument("--micro-batch-size", type=int, default=16)
     ap.add_argument("--grad-accum", type=int, default=2)

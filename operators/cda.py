@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Shared Verified Operators for Modal H100 Industrial Benchmark Suites (M1, M2, M3).
+"""PyTorch operators for recurrent memory, chunked training and incremental decoding.
 
 Includes:
-  1. `three_pass_cda_schur_1c_state` & `step_cda_one`: Exact (C+1)-key shared-basis C x C Schur
+  1. `cda_prefill` & `cda_step`: Exact (C+1)-key shared-basis C x C Schur
      solver + O(1) stateful N=1 recurrent decode step.
-  2. `three_pass_cda_schur_1c_ckpt`: Macro-chunk boundary-checkpointed C x C Schur solver
+  2. `cda_train`: Macro-chunk boundary-checkpointed C x C Schur solver
      differentiating all 6 inputs `(q, k, v, gamma, beta, mu)` up to 128K+ tokens.
   3. `three_pass_gla_masked_state` & `step_gla_one`, `three_pass_gdn_state` & `step_gdn_one`,
      `three_pass_kda_state` & `step_kda_one`: Matched chunkwise prefill + exact O(1) stateful N=1
@@ -21,6 +21,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn.functional as F
+import torch.utils.checkpoint
 
 DEFAULT_TAU: float = 2.0 ** (-3.5)  # 0.08838834764831845 (BF16 b=7 minimax damping scale)
 
@@ -392,7 +393,7 @@ def step_kda_one(
 # 4. CDA Schur-1C, Macro-Chunk Checkpointed Schur-1C, N=1 Step, & Surgical Replay
 # ==============================================================================
 
-def three_pass_cda_schur_1c_state(
+def cda_prefill(
     q: torch.Tensor,
     k: torch.Tensor,
     v: torch.Tensor,
@@ -406,7 +407,14 @@ def three_pass_cda_schur_1c_state(
     return_state: bool = False,
     force_fp32: bool = False,
 ):
-    """Exact (C+1)-key shared-basis C x C Schur solver supporting initial state & arbitrary `seq_len >= 1`."""
+    """Process a sequence with the shared-key Schur solver.
+
+    Flatten batch and heads into B. Queries and keys have shape [B, N, K],
+    values [B, N, V], and gamma, beta and mu [B, N]. Keys are normalized here.
+    Gamma controls retention, beta controls the write and mu sets rotation.
+    Return outputs [B, N, V]. With return_state=True, also return the final
+    memory [B, K, V] and normalized key [B, K] for cda_step or another prefill.
+    """
     bh, seq_len, d = q.shape
     dv = v.shape[-1]
     orig_dtype = q.dtype
@@ -556,7 +564,7 @@ def three_pass_cda_schur_1c_state(
         return out_trim
 
 
-def three_pass_cda_schur_1c_ckpt(
+def cda_train(
     q: torch.Tensor,
     k: torch.Tensor,
     v: torch.Tensor,
@@ -567,6 +575,13 @@ def three_pass_cda_schur_1c_ckpt(
     ckpt_chunks: int = 8,
     tau: float = DEFAULT_TAU,
 ) -> torch.Tensor:
+    """Compute the same sequence outputs as cda_prefill with gradient checkpointing.
+
+    Save the memory and key every ckpt_chunks chunks and recompute intervening
+    operations on the backward pass. All six inputs can receive gradients.
+    """
+    if chunk_size < 1 or ckpt_chunks < 1:
+        raise ValueError("chunk_size and ckpt_chunks must be positive")
     bh, seq_len, d = q.shape
     dv = v.shape[-1]
     orig_dtype = q.dtype
@@ -574,14 +589,14 @@ def three_pass_cda_schur_1c_ckpt(
 
     macro_len = chunk_size * ckpt_chunks
     if seq_len <= macro_len or not torch.is_grad_enabled():
-        return three_pass_cda_schur_1c_state(q, k, v, gamma, beta, mu, chunk_size=chunk_size, tau=tau)
+        return cda_prefill(q, k, v, gamma, beta, mu, chunk_size=chunk_size, tau=tau)
 
     state = torch.zeros(bh, d, dv, dtype=wd, device=q.device)
     prev_k = torch.zeros(bh, d, dtype=wd, device=q.device)
     outs: List[torch.Tensor] = []
 
     def _blk_fn(qb, kb, vb, gb, bb, mb, st_in, pk_in):
-        return three_pass_cda_schur_1c_state(
+        return cda_prefill(
             qb, kb, vb, gb, bb, mb,
             chunk_size=chunk_size, tau=tau,
             init_state=st_in, init_prev_k=pk_in, return_state=True,
@@ -600,26 +615,33 @@ def three_pass_cda_schur_1c_ckpt(
     return torch.cat(outs, dim=1)
 
 
-def step_cda_one(
-    q1: torch.Tensor,
-    k1: torch.Tensor,
-    v1: torch.Tensor,
-    g1: torch.Tensor,
-    b1: torch.Tensor,
-    m1: torch.Tensor,
+def cda_step(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    gamma: torch.Tensor,
+    beta: torch.Tensor,
+    mu: torch.Tensor,
     state: torch.Tensor,
-    prev_k: torch.Tensor,
+    prev_key: torch.Tensor,
     tau: float = DEFAULT_TAU,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    orig_dtype = q1.dtype
+    """Read a token and return (output, updated memory, normalized key).
+
+    q, k and prev_key have shape [B, K], v has shape [B, V], and each gate
+    has shape [B]. For a new sequence, initialize state [B, K, V] and prev_key
+    to zeros. Use FP32 memory for BF16 inputs. Pass both returned tensors to
+    the next step, keeping the head order unchanged.
+    """
+    orig_dtype = q.dtype
     wd = state.dtype
     with torch.amp.autocast("cuda", enabled=False):
-        qf, kf, vf = q1.to(wd), k1.to(wd), v1.to(wd)
-        gf = torch.clamp(g1.to(wd), min=1e-12).view(-1, 1, 1)
-        bf = torch.clamp(b1.to(wd), 0.0, 1.999)
-        mf = m1.to(wd)
+        qf, kf, vf = q.to(wd), k.to(wd), v.to(wd)
+        gf = torch.clamp(gamma.to(wd), min=1e-12).view(-1, 1, 1)
+        bf = torch.clamp(beta.to(wd), 0.0, 1.999)
+        mf = mu.to(wd)
         st = state
-        pk = prev_k
+        pk = prev_key
 
         kn = torch.linalg.vector_norm(kf, ord=2, dim=-1, keepdim=True)
         valid = kn >= 1e-12
@@ -652,7 +674,7 @@ def step_cda_one(
         y2 = b_2 * vf - (a21 * proj_k + a22 * proj_u)
         st_new = s_dec + torch.einsum("bd,bv->bdv", kh, y1) + torch.einsum("bd,bv->bdv", ut, y2)
         out1 = torch.einsum("bd,bdv->bv", qf, st_new).to(orig_dtype)
-        # If invalid key, preserve prev_k=0 matching piecewise rule
+        # If invalid key, preserve prev_key=0 matching piecewise rule
         return out1, st_new, kh
 
 
@@ -782,11 +804,11 @@ if __name__ == "__main__":
     err_kda = (full_kda - torch.cat([pf_kda, torch.stack(tl_kda, 1)], 1)).abs().max().item()
 
     # 4. CDA
-    full_cda = three_pass_cda_schur_1c_state(q, k, v, g, b, m, chunk_size=16)
-    pf_cda, st_cda, pk_cda = three_pass_cda_schur_1c_state(q[:, :split], k[:, :split], v[:, :split], g[:, :split], b[:, :split], m[:, :split], chunk_size=16, return_state=True)
+    full_cda = cda_prefill(q, k, v, g, b, m, chunk_size=16)
+    pf_cda, st_cda, pk_cda = cda_prefill(q[:, :split], k[:, :split], v[:, :split], g[:, :split], b[:, :split], m[:, :split], chunk_size=16, return_state=True)
     tl_cda = []
     for ti in range(split, n):
-        o1, st_cda, pk_cda = step_cda_one(q[:, ti], k[:, ti], v[:, ti], g[:, ti], b[:, ti], m[:, ti], st_cda, pk_cda)
+        o1, st_cda, pk_cda = cda_step(q[:, ti], k[:, ti], v[:, ti], g[:, ti], b[:, ti], m[:, ti], st_cda, pk_cda)
         tl_cda.append(o1)
     err_cda = (full_cda - torch.cat([pf_cda, torch.stack(tl_cda, 1)], 1)).abs().max().item()
 

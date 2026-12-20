@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNSW Katana H200 (141 GB HBM3e) & A100 (80 GB) Suite K2 — Production CUDA Triton Roofline,
+"""H200 (141 GB HBM3e) & A100 (80 GB) Suite K2 — Production CUDA Triton Roofline,
 FlashAttention/SDPA Crossover Length N*, Peak HBM Memory, and Single-Launch Fused Decode Benchmarks.
 
 Benchmarks 350M (H=8, d_h=128), 8B (H=32, d_h=128), and 32B (H=40, d_h=128) geometries across:
@@ -24,7 +24,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from katana_k1_fineweb_pretrain import DEFAULT_TAU, atomic_save_json, block_unit_tril_inverse, three_pass_fcm, three_pass_gdn, three_pass_gla
+from fineweb_baselines import DEFAULT_TAU, atomic_save_json, block_unit_tril_inverse, three_pass_fcm, three_pass_gdn, three_pass_gla
 
 try:
     import triton
@@ -318,7 +318,7 @@ def main() -> int:
     gpu_name = torch.cuda.get_device_name(0) if device.type == "cuda" else str(device)
     vram_gib = round(torch.cuda.get_device_properties(0).total_memory / (1024**3), 2) if device.type == "cuda" else 0.0
     print("=" * 80, flush=True)
-    print(f" [Katana K2 Roofline] Device={gpu_name} ({vram_gib} GiB) | Triton={HAS_TRITON}", flush=True)
+    print(f" [K2 Roofline] Device={gpu_name} ({vram_gib} GiB) | Triton={HAS_TRITON}", flush=True)
     print("=" * 80, flush=True)
 
     geoms = [
@@ -511,7 +511,7 @@ def main() -> int:
         report["geometries"][gm["name"]] = g_out
         atomic_save_json(args.out, report)
 
-    print(" [Katana K2 Roofline] COMPLETE ->", args.out, flush=True)
+    print(" [K2 Roofline] COMPLETE ->", args.out, flush=True)
     return 0
 
 

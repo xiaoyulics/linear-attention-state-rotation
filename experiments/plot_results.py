@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate the six external data figures directly from the archived JSON.
+"""Regenerate the data figures directly from the archived JSON.
 
 Run this script from anywhere in the project tree. By default it writes
-only to a sibling figures/ folder. --install copies only these six PDF files
+only to a sibling figures/ folder. --install copies the generated PDF files
 to both manuscripts. Figure 1 is separate and Figure 7 is TikZ.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from matplotlib.text import Text
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ROOT = next(d for d in (HERE, *HERE.parents) if (d / "results/katana").is_dir())
+ROOT = next(d for d in (HERE, *HERE.parents) if (d / "results/baselines").is_dir())
 RESULTS = ROOT / "results"
 OUT = HERE / "figures"
 BLUE, GREEN, ORANGE, ROSE, PURPLE, GREY, INK, GOLD = (
@@ -44,8 +44,8 @@ mpl.rcParams.update({
 def load(name):
     return json.loads((RESULTS / (name + ".json")).read_text(encoding="utf-8"))
 
-def kat(name):
-    return load("katana/" + name)
+def baseline(name):
+    return load("baselines/" + name)
 
 def panels(cols, titles, *, base=48, height=94):
     # Dimensions in final print points, with a full-width line measuring six inches.
@@ -149,7 +149,7 @@ def fig2():
     return finish(fig,"fig_bottleneck_profiler")
 
 def fig3():
-    run = load("astra_r4_mech_matched")
+    run = load("pointer_chains")
     assert len(run["seeds"]) == 3
     arms = run["paired_counterfactual_8arms"]
     replay = run["rotation_factor_replay_all_depths"]
@@ -193,7 +193,7 @@ def fig3():
     c.axhline(100/16,color=GREY,ls=":",lw=.85,label="Guess (6.25%)")
     c.set(xlabel="Disabled hop $j$",xticks=x,xlim=(.5,6.5),ylim=(-4,72),yticks=[0,20,40,60])
     key(fig,c,y=12)
-    return finish(fig,"fig8_katana_astra")
+    return finish(fig,"fig8_pointer_replay")
 
 def fig4():
     data = load("tier1_microscopes")
@@ -228,13 +228,13 @@ def fig4():
                bbox_to_anchor=(.5,.035),borderaxespad=0,columnspacing=1.3)
     return finish(fig,"fig2_tier1_microscopes")
 
-def mod(name):
-    return load("modal/" + name)
+def h100(name):
+    return load("h100/" + name)
 
 def fig5():
-    w = kat("astra_w4_num_schur")["chunk_sweep_and_stateful_decode"]
-    m3_dec = mod("m3_h100_roofline")["part4_equal_init_state_triton_decode"]["steps=1024"]
-    m2_32 = {r["kind"]: r for r in mod("m2_h100_foundation")["runs_32b_bf16"]}
+    w = baseline("check_schur")["chunk_sweep_and_stateful_decode"]
+    m3_dec = h100("m3_h100_roofline")["part4_equal_init_state_triton_decode"]["steps=1024"]
+    m2_32 = {r["kind"]: r for r in h100("m2_h100_foundation")["runs_32b_bf16"]}
     fig,(a,b,c) = panels([(31,105),(170,105),(308,121)],
                          ["a  Decode vs GDN", "b  A100 fwd + bwd", "c  Stage 2, stride 4"],
                          base=66, height=92)
@@ -250,7 +250,7 @@ def fig5():
             val = np.array([[m3_dec[f"H={h}"][f"B={batch}"]["cda_pct_of_gdn"] for h in (8,32,40)]
                              for batch in batches])
         else:
-            geom = kat("k2_roofline_"+model)["geometries"]
+            geom = baseline("k2_roofline_"+model)["geometries"]
             assert len(geom)==3
             rows = [[v["decode_triton"][f"B={batch}"] for v in geom.values()]
                     for batch in batches]
@@ -286,7 +286,7 @@ def fig5():
     for j,model in enumerate(("olmo2_7b","qwen25_7b","qwen3_8b","qwen25_32b")):
         for i,method in enumerate(("gla","gdn","fcm")):
             suffix = "_s2" if j==3 and i in (1,2) else ""
-            data = kat(f"k4_{model}_{method}{suffix}")
+            data = baseline(f"k4_{model}_{method}{suffix}")
             slot = 4 if j==3 and not data["quantized_4bit"] else j
             assert data["quantized_4bit"] == (slot==3)
             z[i,slot] = data["stage2_end_to_end_qlora"]["3_to_1"][method]["wikitext2_ppl"]
@@ -317,7 +317,7 @@ def decode(ax, pairs, names, ylim):
     ax.set(xticks=x,xticklabels=names,ylim=(0,ylim),ylabel="Thousands of tok/s")
 
 def fig6():
-    log = load("colab_7b_32b_results")
+    log = load("hybrid_7b_32b_results")
     fig,(a,b,c) = panels([(31,110),(171,112),(319,108)],
                           ["a  L4 decode", "b  Near-collinear keys", "c  Stage 1, NF4"],
                           base=43, height=91)
@@ -408,9 +408,9 @@ def fig8():
     return finish(fig,"fig6_monodromy_and_scale")
 
 def fig9():
-    m1 = mod("m1_h100_pretrain")["all_evaluated_h100_checkpoints"]
-    m2 = mod("m2_h100_foundation")
-    m3 = mod("m3_h100_roofline")["part3_32b_2k_to_128k_scaling"]
+    m1 = h100("m1_h100_pretrain")["all_evaluated_h100_checkpoints"]
+    m2 = h100("m2_h100_foundation")
+    m3 = h100("m3_h100_roofline")["part3_32b_2k_to_128k_scaling"]
     fig,(a,b,c) = panels([(32,110),(175,108),(316,110)],
                          ["a  350M zero-shot code", "b  32B 128K peak HBM", "c  4-shot GSM8K (BF16)"],
                          base=60, height=94)

@@ -468,13 +468,13 @@ def make_fig6_monodromy_and_scale(r2: dict, hw: dict, br8_32: dict) -> None:
     plt.close(fig)
 
 
-def make_fig7_foundation_8b_32b(colab: dict) -> None:
+def make_fig7_foundation_8b_32b(hybrid_data: dict) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.15))
 
     # (a) Real NVIDIA L4 CUDA Triton Single-Launch Fused Decode Throughput (8B H=32 & 32B H=40)
     ax = axes[0]
-    g8 = colab["exp_c1_triton_8b_32b_kernels"]["geometries"]["8B_Geometry_H32_D4096"]
-    g32 = colab["exp_c1_triton_8b_32b_kernels"]["geometries"]["32B_Geometry_H40_D5120"]
+    g8 = hybrid_data["exp_c1_triton_8b_32b_kernels"]["geometries"]["8B_Geometry_H32_D4096"]
+    g32 = hybrid_data["exp_c1_triton_8b_32b_kernels"]["geometries"]["32B_Geometry_H40_D5120"]
     cats = ["8B (H=32)\nB=16", "32B (H=40)\nB=16", "8B (H=32)\nB=64", "32B (H=40)\nB=64"]
     gdn_v = [
         g8["decode_B16"]["gdn_tok_s"] / 1000.0,
@@ -513,8 +513,8 @@ def make_fig7_foundation_8b_32b(colab: dict) -> None:
 
     # (b) Real Pretrained 8B (Qwen3-8B-Base, QK-Norm) vs 32B (Qwen2.5-32B) Wild Key Collinearity
     ax = axes[1]
-    c8 = colab["exp_7b_8b_foundation_model"]["collinearity_audit"]
-    c32 = colab["exp_30b_32b_foundation_model"]["collinearity_audit"]
+    c8 = hybrid_data["exp_7b_8b_foundation_model"]["collinearity_audit"]
+    c32 = hybrid_data["exp_30b_32b_foundation_model"]["collinearity_audit"]
     m_cats = ["Qwen3-8B-Base\n(With QK-Norm)", "Qwen2.5-32B\n(No QK-Norm)"]
     pre_f = [c8["content_keys_pre_rope"]["frac_below_fitting_tau_pct"], c32["content_keys_pre_rope"]["frac_below_fitting_tau_pct"]]
     post_f = [c8["post_rope_keys"]["frac_below_fitting_tau_pct"], c32["post_rope_keys"]["frac_below_fitting_tau_pct"]]
@@ -541,8 +541,8 @@ def make_fig7_foundation_8b_32b(colab: dict) -> None:
 
     # (c) Zero-LoRA 8B & 32B Attention-to-Linear Hybrid WikiText-2 Perplexity (3:1 & 15:1)
     ax = axes[2]
-    h8 = colab["exp_7b_8b_foundation_model"]["hybrid_linearization"]
-    h32 = colab["exp_30b_32b_foundation_model"]["hybrid_linearization"]
+    h8 = hybrid_data["exp_7b_8b_foundation_model"]["hybrid_linearization"]
+    h32 = hybrid_data["exp_30b_32b_foundation_model"]["hybrid_linearization"]
     hcats = ["8B 3:1\n(2.3 GiB)", "8B 15:1\n(0.53 GiB)", "32B 3:1\n(4.1 GiB)", "32B 15:1\n(1.07 GiB)"]
     gla_p = [h8["3_to_1"]["gla"]["val_ppl"], h8["15_to_1"]["gla"]["val_ppl"], h32["3_to_1"]["gla"]["val_ppl"], h32["15_to_1"]["gla"]["val_ppl"]]
     gdn_p = [h8["3_to_1"]["gdn"]["val_ppl"], h8["15_to_1"]["gdn"]["val_ppl"], h32["3_to_1"]["gdn"]["val_ppl"], h32["15_to_1"]["gdn"]["val_ppl"]]
@@ -584,13 +584,13 @@ def main() -> int:
     t3 = load_json("tier3_diagnostics.json")
     r2 = load_json("round2_upgrades.json")
     br8_32 = load_json("budget_roofline_8b_32b.json")
-    colab = load_json("colab_7b_32b_results.json")
+    hybrid_data = load_json("hybrid_7b_32b_results.json")
 
     make_fig1_overview(hw, t3)
     make_fig2_tier1(t1)
     make_fig5_hybrid_pareto(t3, hw)
     make_fig6_monodromy_and_scale(r2, hw, br8_32)
-    make_fig7_foundation_8b_32b(colab)
+    make_fig7_foundation_8b_32b(hybrid_data)
     print("Generated active vector PDF figures in:", FIG_DIR)
     for p in sorted(FIG_DIR.glob("*.pdf")):
         print(f"  - {p.name} ({p.stat().st_size:,} bytes)")

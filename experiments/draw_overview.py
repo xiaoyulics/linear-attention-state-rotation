@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate Figure 1 with vector ink, embedded TrueType text and no bitmap assets.
 
-Run /usr/bin/python3 experiments/astra_vector_handdrawn_fig1.py on macOS.
-Requires Matplotlib 3.9.4, NumPy, Chalkboard SE, and Matplotlib's fontTools
+Run python experiments/draw_overview.py on macOS.
+Uses Matplotlib, NumPy, Chalkboard SE when available, and the fontTools
 dependency (to select the regular/bold faces of an Apple .ttc collection).
 Use --root /path/to/a/copy for an isolated build. All lengths are points.
 """
@@ -36,7 +36,11 @@ NAME = "fig_whiteboard_sketchnote"
 
 def chalk_faces(folder):
     """Select by PostScript face name, not TTC face 0 (Light on this Mac)."""
-    path = Path(findfont("Chalkboard SE", fallback_to_default=False))
+    try:
+        path = Path(findfont("Chalkboard SE", fallback_to_default=False))
+    except ValueError:
+        return [findfont(FontProperties(family="DejaVu Sans", weight=w))
+                for w in ("normal", "bold")]
     if path.suffix.lower() != ".ttc":
         return [findfont(FontProperties(family="Chalkboard SE", weight=w),
                          fallback_to_default=False) for w in ("normal", "bold")]

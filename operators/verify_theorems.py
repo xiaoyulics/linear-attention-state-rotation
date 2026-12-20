@@ -127,7 +127,7 @@ def test_1_psd_product_and_quantitative_swap() -> Dict[str, Any]:
             eta_emp = float((vec[h] ** 2).item())
             max_multihop_product_excess = max(max_multihop_product_excess, eta_emp - prod_bound)
 
-    # 1(c-bis). Sharpness witness (ASTRA 4D counterexample): dropping T_j(span(e_0..e_{j-2})) subseteq span(e_0..e_{j-2})
+    # 1(c-bis). Sharpness witness (4D counterexample): dropping T_j(span(e_0..e_{j-2})) subseteq span(e_0..e_{j-2})
     #           allows T_1 = T_3 = I_4 and T_2 = I_4 - 0.5*(e_0 - e_3)(e_0 - e_3)^T (which acts as I_2 on P_2 = span(e_1,e_2)
     #           with z_j = 0) to achieve eta_3 = 1/4 > 4^{-3} = 1/64 by coupling e_0 -> e_3 inside P_2^\perp!
     e4 = torch.eye(4, dtype=torch.float64)
@@ -574,7 +574,8 @@ def main() -> int:
     }
     overall = all(v["passed"] for v in report.values())
     report["overall_passed"] = overall
-    out_path = Path(__file__).resolve().parent.parent / "results" / "theorem_falsification.json"
+    out_path = Path(__file__).resolve().parent.parent / "runs" / "theorem_falsification.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
     print("THEOREM FALSIFICATION PASSED:", overall, "->", out_path)
     return 0 if overall else 1

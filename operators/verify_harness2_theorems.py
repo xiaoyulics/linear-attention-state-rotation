@@ -130,11 +130,12 @@ def main() -> int:
             s_cda = s_sym.copy()
             for j in range(1, h + 1):
                 tk = (chain[j - 1] - chain[j]) / math.sqrt(2.0)
-                s_sym = (np.eye(dk) - np.outer(tk, tk)) @ s_sym
+                s_sym = np.einsum("ij,jk->ik", np.eye(dk) - np.outer(tk, tk), s_sym)
                 gj = -1.0 * (np.outer(chain[j], chain[j - 1]) - np.outer(chain[j - 1], chain[j]))
                 qj = np.linalg.solve(np.eye(dk) + gj, np.eye(dk) - gj)
-                s_cda = qj @ s_cda
+                s_cda = np.einsum("ij,jk->ik", qj, s_cda)
 
+            assert np.isfinite(s_sym).all() and np.isfinite(s_cda).all()
             read_sym = float((chain[h] @ s_sym)[0])
             read_cda = float((chain[h] @ s_cda)[0])
             sig_sym_arr[tr] = sig_exact
@@ -162,7 +163,7 @@ def main() -> int:
             "snr_cda_mc_2000": round(snr_cda_mc, 6),
         }
 
-    # 2(b). Dual-Noise Closed-Form Hyperbolic-Tangent Global Optimum (ASTRA Closed-Form Theorem):
+    # 2(b). Dual-Noise Closed-Form Hyperbolic-Tangent Global Optimum (Closed-Form Theorem):
     #       SNR_sym^*(h) = (1 / lambda) * tanh^2( 2^{-h} * arsinh(sqrt(lambda / nu)) )  for lambda, nu > 0
     dual_noise_records = {}
     for h in [1, 2, 4, 6, 8]:
@@ -339,9 +340,10 @@ def main() -> int:
             "e_residual": round(e_gdc, 8),
         },
     }
-    out_path = Path(__file__).resolve().parent.parent / "results" / "harness2_theory_verification.json"
+    out_path = Path(__file__).resolve().parent.parent / "runs" / "harness2_theory_verification.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2, allow_nan=False), encoding="utf-8")
-    print("ALL HARNESS 2.0 + ASTRA FP64 VERIFICATIONS PASSED ->", out_path)
+    print("ALL HARNESS 2.0 FP64 VERIFICATIONS PASSED ->", out_path)
     return 0
 
 

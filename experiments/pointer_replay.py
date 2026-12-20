@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ASTRA Wave-4 Mechanistic & Competitive Closure Suite (`w4_mech_ckda`):
+"""Multi-hop pointer transport and rotation replay.
   1. Independent 10,000-Sample Holdout Oriented Two-Slot Swap ((X, Y) -> (-Y, X)) across all 8 operator classes:
      `gla`, `gdn_psd`, `kda`, `gdn_refl`, `gdn_2step_psd`, `ckda` (signed channel gates in [-1,1] + beta in [0,2]),
      `deltaprod2_refl`, and `cda` — reporting holdout NMSE AND exact 2D operator Frobenius loss 0.5*||M - J||_F^2.
@@ -40,11 +40,11 @@ import torch.nn.functional as F
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-for p in (str(HERE), str(ROOT), str(ROOT / "code"), str(ROOT / "docs" / "cda_redteam_20261216")):
+for p in (str(HERE), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from katana_k1_fineweb_pretrain import (
+from fineweb_baselines import (
     DEFAULT_TAU,
     three_pass_deltaproduct2,
     three_pass_fcm,
@@ -610,8 +610,8 @@ def main() -> int:
     ap.add_argument("--steps", type=int, default=750)
     ap.add_argument("--d-head", type=int, default=24)
     ap.add_argument("--seeds", default="2026,2027,2028")
-    ap.add_argument("--ckpt-dir", default="./scratch_fcm_arch/checkpoints/astra_w3_a1")
-    ap.add_argument("--out", default="./scratch_fcm_arch/runs/astra_w4_mech_ckda.json")
+    ap.add_argument("--ckpt-dir", default="./runs/checkpoints/pointers")
+    ap.add_argument("--out", default="./runs/pointer_replay.json")
     args = ap.parse_args()
 
     t0 = time.perf_counter()
@@ -621,7 +621,7 @@ def main() -> int:
     seeds = [int(s) for s in args.seeds.split(",")]
     depths = [1, 2, 3, 4, 6, 8]
 
-    print(f" [ASTRA W4 Mech+CKDA] Device={device} | GPU={torch.cuda.get_device_name(0) if device.type=='cuda' else 'cpu'}", flush=True)
+    print(f" [Pointer chains] Device={device} | GPU={torch.cuda.get_device_name(0) if device.type=='cuda' else 'cpu'}", flush=True)
     swap_res = run_holdout_oriented_swap(device=device)
     print(" [Holdout 10k Swap]:", json.dumps({k: v["holdout_10k_nmse"] for k, v in swap_res.items()}), flush=True)
 
@@ -791,7 +791,7 @@ def main() -> int:
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=2, allow_nan=False))
-    print(f" [ASTRA W4 Mech+CKDA] DONE in {report['wall_sec']}s -> {args.out}", flush=True)
+    print(f" [Pointer chains] DONE in {report['wall_sec']}s -> {args.out}", flush=True)
     return 0
 
 

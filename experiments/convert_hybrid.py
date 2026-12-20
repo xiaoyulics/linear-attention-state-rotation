@@ -1,54 +1,20 @@
 #!/usr/bin/env python3
-"""Modal Industrial Suite M2 (250x Accelerated O(1) Stateful Hybrid Decode) — Matched-BF16
-7B/8B/32.8B Hybrid Foundation-Model Linearization (`Qwen2.5-7B`, `Qwen3-8B-Base`, `OLMo-2-7B`
-on `H100-80GB`; `Qwen2.5-32B` in Full Matched `BF16` on `H100:2` 160GB HBM3), Full Official
-1,319-Question `GSM8K` Evaluation via Exact Machine-Epsilon-Verified O(1) Stateful Hybrid
-Incremental Decode, Disjoint-Schema Free-Text & Python-Code Multi-Hop Variable-Tracking Transfer,
-and Frozen 7B/8B Surgical Old-State Rotation Replay (`Full CDA` vs `no_R_old` vs `transpose_R_old` vs `no_R_write`).
-"""
+"""Distill one BF16 hybrid and evaluate perplexity, variable tracking and GSM8K."""
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from pathlib import Path
 
-import modal
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-ROOT = Path(__file__).resolve().parent.parent
-LOCAL_OUT = ROOT / "results" / "modal" / "m2_h100_foundation.json"
-
-app = modal.App("cda-m2-h100-foundation-fast")
-vol_results = modal.Volume.from_name("cda-industrial-results", create_if_missing=True)
-vol_hf = modal.Volume.from_name("cda-hf-cache", create_if_missing=True)
-
-image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        "torch>=2.4.0",
-        "triton>=3.0.0",
-        "numpy",
-        "tiktoken",
-        "transformers>=4.46.0",
-        "datasets>=2.21.0",
-        "accelerate>=0.34.0",
-        "peft>=0.13.0",
-        "pyarrow",
-        "safetensors",
-        "sentencepiece",
-        "huggingface_hub",
-    )
-    .env({
-        "HF_HOME": "/root/.cache/huggingface",
-        "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
-        "TOKENIZERS_PARALLELISM": "false",
-        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-    })
-    .add_local_dir(str(ROOT / "operators"), remote_path="/root/fcm/operators")
-    .add_local_dir(str(ROOT / "experiments"), remote_path="/root/fcm/experiments")
-    .add_local_dir(str(ROOT / "docs" / "cda_redteam_20261216"), remote_path="/root/fcm/redteam")
-)
+from experiments.runtime import require_cuda
 
 
-def _run_hybrid_worker_impl(
+def run_hybrid(
+    run_dir: Path,
     model_id: str,
     kind: str,
     calib_mode: str,
@@ -62,7 +28,6 @@ def _run_hybrid_worker_impl(
     import hashlib
     import math
     import re
-    import sys
     import time
     from decimal import Decimal
     import numpy as np
@@ -70,44 +35,40 @@ def _run_hybrid_worker_impl(
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+    import torch.utils.checkpoint
     from datasets import load_dataset
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    for p in ("/root/fcm", "/root/fcm/experiments", "/root/fcm/operators", "/root/fcm/redteam"):
-        if p not in sys.path:
-            sys.path.insert(0, p)
-
     safe_m = model_id.replace("/", "__")
-    vol_results.reload()
 
-    from gsm_kl import cache_teacher, kd_per_token, termination as astra_termination
-    from paired_vt import pairs as astra_vt_pairs, score as astra_vt_score
-    from katana_k3_k4_foundation import (
+    from experiments.gsm_kl import cache_teacher, kd_per_token, termination
+    from experiments.paired_vt import pairs as vt_pairs
+    from experiments.hybrid_baselines import (
         GSM8K_FEWSHOT_PREFIX,
         LoRALinear,
         bootstrap_mean_ci,
         extract_universal_qkv,
     )
-    from modal_common_ops import (
+    from operators.cda import (
         DEFAULT_TAU,
-        step_cda_one,
+        cda_step,
         step_gdn_one,
         step_gla_one,
         step_kda_one,
         surgical_cda_replay,
-        three_pass_cda_schur_1c_state,
+        cda_prefill,
         three_pass_gdn_state,
         three_pass_gla_masked_state,
         three_pass_kda_state,
     )
-    from modal_m1_pretrain import _build_eval_code_pairs, _generate_disjoint_train_state_trace
-    from run_colab_7b_32b import FastDepthwiseConv1d
+    from experiments.pretrain import _build_eval_code_pairs, _generate_disjoint_train_state_trace
+    from experiments.hybrid_kernels import FastDepthwiseConv1d
 
-    out_file = Path(f"/vol/results/m2_arms/{safe_m}__{kind}__{calib_mode}__s1_{stage1_steps}_s2_{stage2_steps}.json")
+    out_file = run_dir / "hybrids" / f"{safe_m}__{kind}__{calib_mode}__s1_{stage1_steps}_s2_{stage2_steps}.json"
     if not teacher_only and out_file.is_file():
         cached = json.loads(out_file.read_text(encoding="utf-8"))
         if cached.get("status") == "completed":
-            print(f"[M2 Skip Cached] {out_file.name} already completed!", flush=True)
+            print(f"[Cached] {out_file.name} already completed!", flush=True)
             return json.dumps(cached, default=str)
 
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -116,18 +77,19 @@ def _run_hybrid_worker_impl(
     gpu_name = f"{n_gpus}x {torch.cuda.get_device_name(0)}"
     total_gib = round(sum(torch.cuda.get_device_properties(i).total_memory for i in range(n_gpus)) / (1024**3), 2)
 
+    torch.manual_seed(2026)
     ds_gsm = load_dataset("openai/gsm8k", "main")
     gsm_test_all = [(ex["question"], ex["answer"]) for ex in list(ds_gsm["test"])]
     gsm_eval_items = gsm_test_all if eval_full_gsm8k_1319 else gsm_test_all[:gsm8k_32b_count]
 
-    teacher_cache_f = Path(f"/vol/results/m2_arms/TEACHER__{safe_m}__n{len(gsm_eval_items)}.json")
+    teacher_cache_f = run_dir / "hybrids" / f"TEACHER__{safe_m}__n{len(gsm_eval_items)}.json"
     if teacher_only and teacher_cache_f.is_file():
-        print(f"[M2 Teacher Already Cached] {teacher_cache_f.name}", flush=True)
+        print(f"[Teacher Already Cached] {teacher_cache_f.name}", flush=True)
         return teacher_cache_f.read_text(encoding="utf-8")
 
-    print(f"[M2 Start] {model_id} | kind={kind} | calib={calib_mode} | teacher_only={teacher_only} | GPUs={gpu_name} ({total_gib} GiB)", flush=True)
+    print(f"[Conversion] {model_id} | kind={kind} | calib={calib_mode} | teacher_only={teacher_only} | GPUs={gpu_name} ({total_gib} GiB)", flush=True)
 
-    class IndustrialHybridWrapper(nn.Module):
+    class HybridWrapper(nn.Module):
         """Universal multi-GPU / QK-Norm-compatible linearized attention wrapper with:
           1. Parallel chunkwise prefill (`gla`, `gdn_psd`, `gdn_refl`, `kda`, `cda_small`, `cda`),
           2. Exact O(1) Stateful Incremental Decode (`step_*_one` + 4-tap `conv_k` ring buffer + HF `DynamicCache` sync),
@@ -253,7 +215,7 @@ def _run_hybrid_worker_impl(
                     b1 = (b_sc_cda * torch.sigmoid(self.wb(hf[:, 0]))).reshape(bh)
                     wm_scale = (1.0 / math.sqrt(self.d_model)) if self.kind == "cda_mup" else 1.0
                     m1 = (self.m_gate[:, 0] * self.c_max * torch.tanh(self.wm(hf[:, 0]) * wm_scale)).reshape(bh)
-                    o1, self._rec_state, self._prev_k = step_cda_one(
+                    o1, self._rec_state, self._prev_k = cda_step(
                         q1_n, k1, v1, g1, b1, m1, self._rec_state, self._prev_k, tau=DEFAULT_TAU
                     )
                 else:
@@ -349,7 +311,7 @@ def _run_hybrid_worker_impl(
                 if self.replay_mode != "none":
                     oh = surgical_cda_replay(qh_n, kh, vh, gh, bh_step, mh, mode=self.replay_mode, tau=DEFAULT_TAU)
                 else:
-                    res_op = three_pass_cda_schur_1c_state(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, tau=DEFAULT_TAU, return_state=need_st)
+                    res_op = cda_prefill(qh_n, kh, vh, gh, bh_step, mh, chunk_size=64, tau=DEFAULT_TAU, return_state=need_st)
                     if need_st:
                         oh, self._rec_state, self._prev_k = res_op
                     else:
@@ -384,13 +346,12 @@ def _run_hybrid_worker_impl(
                 return (out, None)
             return out
 
-    tok = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(model_id)
     dmap = "auto" if n_gpus > 1 else {"": 0}
     model = AutoModelForCausalLM.from_pretrained(
         model_id,
         dtype=torch.bfloat16,
         device_map=dmap,
-        trust_remote_code=True,
     )
     for p in model.parameters():
         p.requires_grad_(False)
@@ -414,20 +375,10 @@ def _run_hybrid_worker_impl(
     eval_len = 512
     wiki_eval_ids = [wiki_val_toks[i * eval_len : (i + 1) * eval_len].unsqueeze(0) for i in range(min(16, len(wiki_val_toks) // eval_len))]
 
-    fw_bin = Path("/vol/results/m1_data_v1/fineweb_val.bin")
-    if fw_bin.is_file():
-        fw_mm = np.memmap(fw_bin, dtype=np.uint16, mode="r")
-        gpt2_enc = tiktoken.get_encoding("gpt2")
-        fw_txt = gpt2_enc.decode([int(x) for x in fw_mm[:28000] if int(x) < 50257])
-    else:
-        fw_ds = load_dataset("HuggingFaceFW/fineweb-edu", name="sample-10BT", split="train", streaming=True)
-        buf = []
-        for idx_f, r_f in enumerate(fw_ds):
-            if idx_f % 17 == 0 and len(r_f.get("text", "")) > 120:
-                buf.append(r_f["text"])
-            if sum(len(s) for s in buf) > 120_000:
-                break
-        fw_txt = "\n\n".join(buf)
+    fw_bin = run_dir / "data" / "fineweb_val.bin"
+    fw_mm = np.memmap(fw_bin, dtype=np.uint16, mode="r")
+    gpt2_enc = tiktoken.get_encoding("gpt2")
+    fw_txt = gpt2_enc.decode([int(x) for x in fw_mm[:28000] if int(x) < 50257])
     fw_val_toks = tok(fw_txt, return_tensors="pt").input_ids[0]
     fineweb_eval_ids = [fw_val_toks[i * eval_len : (i + 1) * eval_len].unsqueeze(0) for i in range(min(16, len(fw_val_toks) // eval_len))]
 
@@ -522,7 +473,7 @@ def _run_hybrid_worker_impl(
             reset_all_wrappers_cache(active_wrappers, False)
         res = {"free_text": {}, "python_code": {}}
         for h in [1, 2, 3, 4]:
-            recs = _score_vt_pairs_batched(astra_vt_pairs(seed=731 + h, hops=h, n=160), max_valid=96)
+            recs = _score_vt_pairs_batched(vt_pairs(seed=731 + h, hops=h, n=160), max_valid=96)
             res["free_text"][f"h={h}"] = {
                 "n_pairs": len(recs),
                 "paired_both_ci": bootstrap_mean_ci([100.0 * r["both"] for r in recs], n_boot=1000),
@@ -657,7 +608,7 @@ def _run_hybrid_worker_impl(
                         if not hit_eos:
                             gen_lists[bi].append(tid)
                         txt = tok.decode(gen_lists[bi], skip_special_tokens=True)
-                        rsn, val = astra_termination(txt, finished=hit_eos)
+                        rsn, val = termination(txt, finished=hit_eos)
                         if rsn is not None:
                             done[bi] = True
                             stop_rsns[bi] = rsn
@@ -694,7 +645,7 @@ def _run_hybrid_worker_impl(
                         if not hit_eos:
                             gen_lists[bi].append(tid)
                         txt = tok.decode(gen_lists[bi], skip_special_tokens=True)
-                        rsn, val = astra_termination(txt, finished=hit_eos)
+                        rsn, val = termination(txt, finished=hit_eos)
                         if rsn is not None:
                             done[bi] = True
                             stop_rsns[bi] = rsn
@@ -711,7 +662,7 @@ def _run_hybrid_worker_impl(
             for bi, (orig_idx, _, gold_dec) in enumerate(batch):
                 if stop_rsns[bi] == "max_tokens":
                     txt = tok.decode(gen_lists[bi], skip_special_tokens=True)
-                    rsn, val = astra_termination(txt, finished=True)
+                    rsn, val = termination(txt, finished=True)
                     if rsn == "answer":
                         strict_vals[bi] = val
                 reasons[stop_rsns[bi]] = reasons.get(stop_rsns[bi], 0) + 1
@@ -739,7 +690,7 @@ def _run_hybrid_worker_impl(
         teacher_metrics = t_pack["metrics"]
         t_mask_4s = t_pack["mask_4s"]
         t_mask_0s = t_pack["mask_0s"]
-        print(f"[M2 Teacher Cached] {model_id}: Wiki={teacher_metrics['wikitext2_ppl']}, FW={teacher_metrics['fineweb_edu_ppl']}, GSM8K-4s={teacher_metrics['gsm8k_4shot']['strict_exact_match']['mean']}%", flush=True)
+        print(f"[Teacher Cached] {model_id}: Wiki={teacher_metrics['wikitext2_ppl']}, FW={teacher_metrics['fineweb_edu_ppl']}, GSM8K-4s={teacher_metrics['gsm8k_4shot']['strict_exact_match']['mean']}%", flush=True)
         if teacher_only:
             return json.dumps(t_pack, default=str)
     else:
@@ -760,8 +711,7 @@ def _run_hybrid_worker_impl(
         t_pack = {"metrics": teacher_metrics, "mask_4s": t_mask_4s, "mask_0s": t_mask_0s}
         teacher_cache_f.parent.mkdir(parents=True, exist_ok=True)
         teacher_cache_f.write_text(json.dumps(t_pack), encoding="utf-8")
-        vol_results.commit()
-        print(f"[M2 Teacher Computed] {model_id}: Wiki={w_ppl}, FW={fw_ppl}, GSM8K-4s={gsm_4s['strict_exact_match']['mean']}%", flush=True)
+        print(f"[Teacher Computed] {model_id}: Wiki={w_ppl}, FW={fw_ppl}, GSM8K-4s={gsm_4s['strict_exact_match']['mean']}%", flush=True)
         if teacher_only:
             return json.dumps(t_pack, default=str)
 
@@ -900,7 +850,7 @@ def _run_hybrid_worker_impl(
         if keep_in_both(li, n_layers):
             continue
         ldev = next(orig_attns[li].parameters()).device
-        wrap = IndustrialHybridWrapper(orig_attns[li], layer_idx=li, op_kind=kind, d_model=d_model, n_heads=n_heads, n_kv_heads=n_kv, d_head=d_head).to(ldev)
+        wrap = HybridWrapper(orig_attns[li], layer_idx=li, op_kind=kind, d_model=d_model, n_heads=n_heads, n_kv_heads=n_kv, d_head=d_head).to(ldev)
         wrap._returns_tuple = ret_tuple[0]
 
         h_all = torch.cat(layer_in_cache[li], dim=0).to(ldev)
@@ -972,7 +922,7 @@ def _run_hybrid_worker_impl(
                 layers[li].self_attn = orig_attns[li]
             else:
                 ldev = next(orig_attns[li].parameters()).device
-                w_mod = IndustrialHybridWrapper(orig_attns[li], layer_idx=li, op_kind=kind, d_model=d_model, n_heads=n_heads, n_kv_heads=n_kv, d_head=d_head).to(ldev)
+                w_mod = HybridWrapper(orig_attns[li], layer_idx=li, op_kind=kind, d_model=d_model, n_heads=n_heads, n_kv_heads=n_kv, d_head=d_head).to(ldev)
                 w_mod._returns_tuple = ret_tuple[0]
                 w_mod.load_state_dict(s1_state_dicts[li])
                 layers[li].self_attn = w_mod
@@ -1103,7 +1053,7 @@ def _run_hybrid_worker_impl(
                     wm.replay_mode = r_mode
                 mode_scores = {"free_text": {}, "python_code": {}}
                 for h in [1, 2, 3, 4]:
-                    rt_recs = _score_vt_pairs_batched(astra_vt_pairs(seed=731 + h, hops=h, n=96), max_valid=64)
+                    rt_recs = _score_vt_pairs_batched(vt_pairs(seed=731 + h, hops=h, n=96), max_valid=64)
                     rc_recs = _score_vt_pairs_batched(_build_eval_code_pairs(seed=9100 + h, hops=h, n_pairs=96), max_valid=64)
                     mode_scores["free_text"][f"h={h}"] = round(float(np.mean([100.0 * r["both"] for r in rt_recs])), 2) if rt_recs else 0.0
                     mode_scores["python_code"][f"h={h}"] = round(float(np.mean([100.0 * r["both"] for r in rc_recs])), 2) if rc_recs else 0.0
@@ -1131,6 +1081,8 @@ def _run_hybrid_worker_impl(
         "kind": kind,
         "calib_mode": calib_mode,
         "gpu": gpu_name,
+        "torch_version": str(torch.__version__),
+        "seed": 2026,
         "gpu_total_gib": total_gib,
         "stage1_steps": stage1_steps,
         "stage2_steps": stage2_steps,
@@ -1143,131 +1095,31 @@ def _run_hybrid_worker_impl(
     out_str = json.dumps(payload, indent=2, default=str)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(out_str, encoding="utf-8")
-    vol_results.commit()
     return out_str
 
 
-@app.function(
-    image=image,
-    gpu="H100",
-    max_containers=4,
-    timeout=10800,
-    retries=1,
-    volumes={"/vol/results": vol_results, "/root/.cache/huggingface": vol_hf},
-)
-def run_7b_8b_bf16_worker(model_id: str, kind: str, calib_mode: str, s1_steps: int, s2_steps: int, teacher_only: bool = False) -> str:
-    try:
-        return _run_hybrid_worker_impl(
-            model_id=model_id,
-            kind=kind,
-            calib_mode=calib_mode,
-            stage1_steps=s1_steps,
-            stage2_steps=s2_steps,
-            eval_full_gsm8k_1319=True,
-            teacher_only=teacher_only,
-        )
-    except Exception as exc:
-        raise RuntimeError(f"{type(exc).__name__}: {exc}") from None
-
-
-@app.function(
-    image=image,
-    gpu="H100:2",
-    max_containers=2,
-    timeout=10800,
-    retries=1,
-    volumes={"/vol/results": vol_results, "/root/.cache/huggingface": vol_hf},
-)
-def run_32b_bf16_worker(model_id: str, kind: str, calib_mode: str, s1_steps: int, s2_steps: int, teacher_only: bool = False) -> str:
-    try:
-        return _run_hybrid_worker_impl(
-            model_id=model_id,
-            kind=kind,
-            calib_mode=calib_mode,
-            stage1_steps=s1_steps,
-            stage2_steps=s2_steps,
-            eval_full_gsm8k_1319=False,
-            gsm8k_32b_count=300,
-            teacher_only=teacher_only,
-        )
-    except Exception as exc:
-        raise RuntimeError(f"{type(exc).__name__}: {exc}") from None
-
-
-@app.local_entrypoint()
 def main():
-    local_sync_dir = ROOT / "results" / "modal" / "vol_sync" / "m2_arms"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir", type=Path, default=Path("runs"))
+    parser.add_argument("--model", choices=["Qwen/Qwen2.5-7B", "Qwen/Qwen3-8B-Base", "Qwen/Qwen2.5-32B"],
+                        default="Qwen/Qwen2.5-7B")
+    parser.add_argument("--arch", choices=["cda", "cda_small", "cda_sel", "cda_mup", "gdn_psd", "gdn_refl", "kda", "gla"],
+                        default="cda_small")
+    parser.add_argument("--teacher-only", action="store_true", help="Evaluate and cache the original model")
+    parser.add_argument("--stage1-steps", type=int, help="Layer matching steps (150, or 120 at 32B)")
+    parser.add_argument("--stage2-steps", type=int, help="Distillation steps (400, or 240 at 32B)")
+    args = parser.parse_args()
+    if any(n is not None and n < 1 for n in (args.stage1_steps, args.stage2_steps)):
+        parser.error("Training steps must be positive")
+    large = args.model.endswith("32B")
+    require_cuda()
+    if not (args.run_dir / "data" / "fineweb_val.bin").is_file():
+        parser.error("Prepare the shared evaluation data first with python -m experiments.pretrain --prepare-only "
+                     "using the same --run-dir.")
+    run_hybrid(args.run_dir, args.model, args.arch, "stateful_disjoint",
+               args.stage1_steps or (120 if large else 150), args.stage2_steps or (240 if large else 400),
+               eval_full_gsm8k_1319=not large, teacher_only=args.teacher_only)
 
-    def _is_done_locally(mid: str, k_op: str, cm: str, s1: int, s2: int) -> bool:
-        fn = f"{mid.replace('/', '__')}__{k_op}__{cm}__s1_{s1}_s2_{s2}.json"
-        fp = local_sync_dir / fn
-        if fp.is_file():
-            try:
-                return json.loads(fp.read_text(encoding="utf-8")).get("status") == "completed"
-            except Exception:
-                return False
-        return False
 
-    # Ensure all 3 BF16 Teachers are cached once on Volume (skip spawning if already synced locally!)
-    t_specs = [
-        ("7b", "Qwen/Qwen2.5-7B", 1319),
-        ("8b", "Qwen/Qwen3-8B-Base", 1319),
-        ("32b", "Qwen/Qwen2.5-32B", 300),
-    ]
-    t_handles = []
-    for tag, mid, n_g in t_specs:
-        tf = local_sync_dir / f"TEACHER__{mid.replace('/', '__')}__n{n_g}.json"
-        if tf.is_file():
-            print(f"[M2 Skip Local Teacher] {tf.name} already cached.")
-        else:
-            fn_w = run_32b_bf16_worker if tag == "32b" else run_7b_8b_bf16_worker
-            t_handles.append(fn_w.spawn(mid, "cda", "stateful_disjoint", 10, 10, True))
-    for th in t_handles:
-        _ = th.get()
-
-    all_jobs_32b = [
-        ("Qwen/Qwen2.5-32B", "cda_mup", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "cda_small", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "kda", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "cda_sel", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "gla", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "gdn_psd", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "gdn_refl", "stateful_disjoint", 120, 240, False),
-        ("Qwen/Qwen2.5-32B", "cda", "stateful_disjoint", 120, 240, False),
-    ]
-    jobs_32b = [jb for jb in all_jobs_32b if not _is_done_locally(*jb[:5])]
-
-    all_jobs_7b_8b = []
-    for k_op in ["cda_mup", "cda_small", "cda_sel", "kda", "cda", "gla", "gdn_psd", "gdn_refl"]:
-        for mid in ["Qwen/Qwen2.5-7B", "Qwen/Qwen3-8B-Base"]:
-            all_jobs_7b_8b.append((mid, k_op, "stateful_disjoint", 150, 400, False))
-    jobs_7b_8b = [jb for jb in all_jobs_7b_8b if not _is_done_locally(*jb[:5])]
-
-    print(f"[M2 Entrypoint] Spawning {len(jobs_32b)} uncached 32B-BF16 jobs and {len(jobs_7b_8b)} uncached 7B/8B-BF16 jobs...")
-    handles_32b = [(jb, run_32b_bf16_worker.spawn(*jb)) for jb in jobs_32b]
-    handles_7b8b = [(jb, run_7b_8b_bf16_worker.spawn(*jb)) for jb in jobs_7b_8b]
-
-    res_7b8b = []
-    for jb, h in handles_7b8b:
-        try:
-            res_7b8b.append(json.loads(h.get()))
-        except Exception as exc:
-            print(f"[M2 Warning] 7B/8B job {jb} raised exception: {exc}")
-
-    res_32b = []
-    for jb, h in handles_32b:
-        try:
-            res_32b.append(json.loads(h.get()))
-        except Exception as exc:
-            print(f"[M2 Warning] 32B job {jb} raised exception: {exc}")
-
-    summary = {
-        "suite": "M2_H100_Matched_BF16_7B_8B_32B_Foundation_Hybrid_Full_GSM8K1319_and_Surgical_Replay",
-        "num_7b_8b_runs": len(res_7b8b),
-        "num_32b_bf16_runs": len(res_32b),
-        "runs_7b_8b": res_7b8b,
-        "runs_32b_bf16": res_32b,
-    }
-    LOCAL_OUT.parent.mkdir(parents=True, exist_ok=True)
-    LOCAL_OUT.write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
-    print(f"[M2 Entrypoint] Saved all {len(res_7b8b) + len(res_32b)} Matched-BF16 Foundation runs -> {LOCAL_OUT}")
+if __name__ == "__main__":
+    main()

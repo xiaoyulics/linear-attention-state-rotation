@@ -40,8 +40,10 @@ def complete_scale_l_baselines(
     print("\n" + "=" * 76)
     print(" [Round-2A] Completing Scale-L (20.45M) for KDA & DeltaProduct (R=2)")
     print("=" * 76)
-    t2_path = PROJ_ROOT / "results" / "tier2_lm_scaling.json"
-    t2_data = json.loads(t2_path.read_text(encoding="utf-8"))
+    t2_path = PROJ_ROOT / "runs" / "tier2_lm_scaling.json"
+    t2_path.parent.mkdir(parents=True, exist_ok=True)
+    source = t2_path if t2_path.is_file() else PROJ_ROOT / "results" / t2_path.name
+    t2_data = json.loads(source.read_text(encoding="utf-8"))
 
     vocab_size = 16384
     seq_len = 256
@@ -350,7 +352,7 @@ def main() -> int:
 
     scale_l_added = complete_scale_l_baselines(train_tokens, val_tokens, dev)
     ms_and_mono = run_multiseed_ruler_and_monodromy_spectrum(dev)
-    out_path = PROJ_ROOT / "results" / "round2_upgrades.json"
+    out_path = PROJ_ROOT / "runs" / "round2_upgrades.json"
     existing = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
     prod_8b_32b = existing.get("production_8b_32b_benchmarks") or benchmark_production_8b_32b_geometries(dev)
 
@@ -360,7 +362,7 @@ def main() -> int:
         **ms_and_mono,
         "production_8b_32b_benchmarks": prod_8b_32b,
     }
-    out_path = PROJ_ROOT / "results" / "round2_upgrades.json"
+    out_path = PROJ_ROOT / "runs" / "round2_upgrades.json"
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print("\nSaved Round-2 upgrades to:", out_path)
     return 0

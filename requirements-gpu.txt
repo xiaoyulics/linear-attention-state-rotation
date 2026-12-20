@@ -1,0 +1,12 @@
+# Use a CUDA-enabled PyTorch build compatible with your GPU.
+-r requirements.txt
+torch>=2.4
+triton>=3.0
+tiktoken
+datasets>=2.21
+pyarrow
+huggingface_hub
+transformers>=4.55
+accelerate>=0.34
+safetensors
+sentencepiece

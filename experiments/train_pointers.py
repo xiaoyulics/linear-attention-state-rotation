@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""ASTRA Wave-3 Suite A1: Zero-Bypass Paired Counterfactual Multi-Hop Pointer Transport,
+"""A1: Zero-Bypass Paired Counterfactual Multi-Hop Pointer Transport,
 Two-Value Oriented Plane Swap ((X, Y) -> (-Y, X)), and Surgical Polar Rotation Replay (`R_t -> I`).
 
-Implements Codex 6.3 ASTRA's complete mechanistic verification suite (`theory.md` & `experiments.md`):
+Paired evaluation protocol
   1. Part 1 (Two-Value Oriented Plane Transport — Separates SO(d_k) Rotation from beta=2 Reflection):
      Two orthogonal addresses (a, b) hold independent unit-energy values (X, Y); one local update must
      map (X, Y) -> (-Y, X) read at fixed coordinates (a, b). Verifies ||M - J||_F^2 / 2 >= 1.0 for EVERY
@@ -21,7 +21,7 @@ Implements Codex 6.3 ASTRA's complete mechanistic verification suite (`theory.md
          * `kda`            : Kimi Delta Attention + causal 2-key Conv1d(k=2), channel decay + beta in (0, 1]
          * `deltaprod2_refl`: DeltaProduct (R=2 reflections per step, beta in (0, 2), +Conv1d(k=2) positive control)
          * `cda`            : Cayley Delta Attention (NO Conv1d, 3 scalars: gamma_t, beta_t in (0, 1.6], m_t)
-     - Saves reloadable `.pt` checkpoints (verifying bitwise reload) and runs ASTRA's `rotation_replay.py`
+     - Saves reloadable `.pt` checkpoints (verifying bitwise reload) and runs `rotation_replay.py`
        surgical polar-factorization interventions (`full`, `no_R_old`, `no_R_write`, `no_R`, `zero_m`,
        `no_R_old` on pointer-destination steps vs. matched random non-pointer steps)!
 """
@@ -43,11 +43,11 @@ import torch.nn.functional as F
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-for p in (str(HERE), str(ROOT), str(ROOT / "docs" / "cda_redteam_20261216")):
+for p in (str(HERE), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from katana_k1_fineweb_pretrain import (
+from fineweb_baselines import (
     DEFAULT_TAU,
     three_pass_deltaproduct2,
     three_pass_fcm,
@@ -55,7 +55,7 @@ from katana_k1_fineweb_pretrain import (
     three_pass_gla,
     three_pass_kda,
 )
-from rotation_replay import replay as astra_rotation_replay
+from rotation_replay import replay as replay_rotation
 
 
 # ==============================================================================
@@ -359,7 +359,7 @@ class ZeroBypassPointerOperator(nn.Module):
             mh = 2.5 * torch.tanh(self.wm(x_gate)).squeeze(-1)
             qn = F.normalize(q, dim=-1, eps=1e-6)
             if replay_mode is not None:
-                oh = astra_rotation_replay(qn, k, v, gh, bh, mh, mode=replay_mode, mask=replay_mask, tau=DEFAULT_TAU)[0]
+                oh = replay_rotation(qn, k, v, gh, bh, mh, mode=replay_mode, mask=replay_mask, tau=DEFAULT_TAU)[0]
             else:
                 oh = three_pass_fcm(qn, k, v, gh, bh, mh, chunk_size=16, tau=DEFAULT_TAU)
         else:
@@ -435,8 +435,8 @@ def main() -> int:
     ap.add_argument("--d-head", type=int, default=24)
     ap.add_argument("--seeds", default="2026,2027,2028")
     ap.add_argument("--arms", default="gla,gdn_psd,gdn_refl,kda,deltaprod2_refl,cda")
-    ap.add_argument("--ckpt-dir", default="./scratch_fcm_arch/checkpoints/astra_w3_a1")
-    ap.add_argument("--out", default="./scratch_fcm_arch/runs/astra_w3_mechanistic_paired_vt.json")
+    ap.add_argument("--ckpt-dir", default="./runs/checkpoints/pointers")
+    ap.add_argument("--out", default="./runs/train_pointers.json")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -549,7 +549,7 @@ def main() -> int:
 
     report["status"] = "completed"
     Path(args.out).write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f" [ASTRA Wave-3 A1] ALL DONE -> {args.out}", flush=True)
+    print(f" [A1] ALL DONE -> {args.out}", flush=True)
     return 0
 
 
