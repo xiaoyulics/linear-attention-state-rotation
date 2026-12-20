@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 352" width="1200" height="352" role="img" aria-labelledby="title desc">
+  <title id="title">Linear Attention Needs State Rotation</title>
+  <desc id="desc">Cayley Delta Attention. A counterclockwise quarter-turn takes the point (X, Y) to (−Y, X) in the plane of two memory addresses.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".35">
+      <stop stop-color="#091927"/><stop offset=".64" stop-color="#0d2336"/><stop offset="1" stop-color="#0a1d2d"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#179a9b" stop-opacity=".25"/><stop offset="1" stop-color="#2369b4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mesh" x1="0" y1=".4" x2="1" y2=".6">
+      <stop stop-color="#4275bf"/><stop offset=".5" stop-color="#5bbaf8"/><stop offset="1" stop-color="#72f5d2"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="1" y1="1" x2="0" y2="0">
+      <stop stop-color="#ffd095"/><stop offset="1" stop-color="#74f2d0"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.05" fill="#aacaff" opacity=".24"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>
+    <mask id="grid"><rect width="600" x="600" height="352" fill="url(#fade)"/></mask>
+    <clipPath id="frame"><rect width="1200" height="352" rx="19"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="352" fill="url(#paper)"/>
+    <ellipse cx="941" cy="153" rx="325" ry="340" fill="url(#light)"/>
+    <path d="M600 0h600v352H600Z" fill="url(#dots)" mask="url(#grid)"/>
+    <g font-family="Georgia, 'Times New Roman', serif" fill="#f7f6ed">
+      <g transform="translate(60 74)" fill="#79e5ca">
+        <path d="M0 0A17 17 0 0 1 17 -17V0Z M17 0H34A17 17 0 0 1 17 17Z"/>
+        <text x="52" y="7" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" letter-spacing="3.5">CAYLEY DELTA ATTENTION</text>
+      </g>
+      <g font-size="76" letter-spacing="-2.1">
+        <text x="57" y="179" textLength="522" lengthAdjust="spacingAndGlyphs">Linear Attention</text>
+        <text x="57" y="265" textLength="675" lengthAdjust="spacingAndGlyphs">Needs <tspan font-style="italic" fill="#86eed2">State Rotation</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(944 179)" fill="none">
+      <g stroke="#90c4d4" stroke-opacity=".32" stroke-width="1">
+        <circle r="153"/><circle r="123" stroke-dasharray="3 6"/>
+        <path d="M-203 0H201 M0 -177V174"/>
+      </g>
+      <g stroke="#a6cdcf" opacity=".62">
+        <path d="M141 0H153" transform="rotate(0)"/>
+        <path d="M150 0H153" transform="rotate(5)"/>
+        <path d="M150 0H153" transform="rotate(10)"/>
+        <path d="M146 0H153" transform="rotate(15)"/>
+        <path d="M150 0H153" transform="rotate(20)"/>
+        <path d="M150 0H153" transform="rotate(25)"/>
+        <path d="M146 0H153" transform="rotate(30)"/>
+        <path d="M150 0H153" transform="rotate(35)"/>
+        <path d="M150 0H153" transform="rotate(40)"/>
+        <path d="M141 0H153" transform="rotate(45)"/>
+        <path d="M150 0H153" transform="rotate(50)"/>
+        <path d="M150 0H153" transform="rotate(55)"/>
+        <path d="M146 0H153" transform="rotate(60)"/>
+        <path d="M150 0H153" transform="rotate(65)"/>
+        <path d="M150 0H153" transform="rotate(70)"/>
+        <path d="M146 0H153" transform="rotate(75)"/>
+        <path d="M150 0H153" transform="rotate(80)"/>
+        <path d="M150 0H153" transform="rotate(85)"/>
+        <path d="M141 0H153" transform="rotate(90)"/>
+        <path d="M150 0H153" transform="rotate(95)"/>
+        <path d="M150 0H153" transform="rotate(100)"/>
+        <path d="M146 0H153" transform="rotate(105)"/>
+        <path d="M150 0H153" transform="rotate(110)"/>
+        <path d="M150 0H153" transform="rotate(115)"/>
+        <path d="M146 0H153" transform="rotate(120)"/>
+        <path d="M150 0H153" transform="rotate(125)"/>
+        <path d="M150 0H153" transform="rotate(130)"/>
+        <path d="M141 0H153" transform="rotate(135)"/>
+        <path d="M150 0H153" transform="rotate(140)"/>
+        <path d="M150 0H153" transform="rotate(145)"/>
+        <path d="M146 0H153" transform="rotate(150)"/>
+        <path d="M150 0H153" transform="rotate(155)"/>
+        <path d="M150 0H153" transform="rotate(160)"/>
+        <path d="M146 0H153" transform="rotate(165)"/>
+        <path d="M150 0H153" transform="rotate(170)"/>
+        <path d="M150 0H153" transform="rotate(175)"/>
+        <path d="M141 0H153" transform="rotate(180)"/>
+        <path d="M150 0H153" transform="rotate(185)"/>
+        <path d="M150 0H153" transform="rotate(190)"/>
+        <path d="M146 0H153" transform="rotate(195)"/>
+        <path d="M150 0H153" transform="rotate(200)"/>
+        <path d="M150 0H153" transform="rotate(205)"/>
+        <path d="M146 0H153" transform="rotate(210)"/>
+        <path d="M150 0H153" transform="rotate(215)"/>
+        <path d="M150 0H153" transform="rotate(220)"/>
+        <path d="M141 0H153" transform="rotate(225)"/>
+        <path d="M150 0H153" transform="rotate(230)"/>
+        <path d="M150 0H153" transform="rotate(235)"/>
+        <path d="M146 0H153" transform="rotate(240)"/>
+        <path d="M150 0H153" transform="rotate(245)"/>
+        <path d="M150 0H153" transform="rotate(250)"/>
+        <path d="M146 0H153" transform="rotate(255)"/>
+        <path d="M150 0H153" transform="rotate(260)"/>
+        <path d="M150 0H153" transform="rotate(265)"/>
+        <path d="M141 0H153" transform="rotate(270)"/>
+        <path d="M150 0H153" transform="rotate(275)"/>
+        <path d="M150 0H153" transform="rotate(280)"/>
+        <path d="M146 0H153" transform="rotate(285)"/>
+        <path d="M150 0H153" transform="rotate(290)"/>
+        <path d="M150 0H153" transform="rotate(295)"/>
+        <path d="M146 0H153" transform="rotate(300)"/>
+        <path d="M150 0H153" transform="rotate(305)"/>
+        <path d="M150 0H153" transform="rotate(310)"/>
+        <path d="M141 0H153" transform="rotate(315)"/>
+        <path d="M150 0H153" transform="rotate(320)"/>
+        <path d="M150 0H153" transform="rotate(325)"/>
+        <path d="M146 0H153" transform="rotate(330)"/>
+        <path d="M150 0H153" transform="rotate(335)"/>
+        <path d="M150 0H153" transform="rotate(340)"/>
+        <path d="M146 0H153" transform="rotate(345)"/>
+        <path d="M150 0H153" transform="rotate(350)"/>
+        <path d="M150 0H153" transform="rotate(355)"/>
+      </g>
+      <!-- A family of ellipses swept through a quarter-turn. -->
+      <g stroke="url(#mesh)" stroke-width="1.45">
+        <ellipse rx="136" ry="67" transform="rotate(-18)" opacity="0.76"/>
+        <ellipse rx="136" ry="67" transform="rotate(-20.25)" opacity="0.71"/>
+        <ellipse rx="136" ry="67" transform="rotate(-22.5)" opacity="0.66"/>
+        <ellipse rx="136" ry="67" transform="rotate(-24.75)" opacity="0.62"/>
+        <ellipse rx="136" ry="67" transform="rotate(-27)" opacity="0.57"/>
+        <ellipse rx="136" ry="67" transform="rotate(-29.25)" opacity="0.53"/>
+        <ellipse rx="136" ry="67" transform="rotate(-31.5)" opacity="0.49"/>
+        <ellipse rx="136" ry="67" transform="rotate(-33.75)" opacity="0.46"/>
+        <ellipse rx="136" ry="67" transform="rotate(-36)" opacity="0.43"/>
+        <ellipse rx="136" ry="67" transform="rotate(-38.25)" opacity="0.40"/>
+        <ellipse rx="136" ry="67" transform="rotate(-40.5)" opacity="0.37"/>
+        <ellipse rx="136" ry="67" transform="rotate(-42.75)" opacity="0.35"/>
+        <ellipse rx="136" ry="67" transform="rotate(-45)" opacity="0.32"/>
+        <ellipse rx="136" ry="67" transform="rotate(-47.25)" opacity="0.30"/>
+        <ellipse rx="136" ry="67" transform="rotate(-49.5)" opacity="0.29"/>
+        <ellipse rx="136" ry="67" transform="rotate(-51.75)" opacity="0.27"/>
+        <ellipse rx="136" ry="67" transform="rotate(-54)" opacity="0.26"/>
+        <ellipse rx="136" ry="67" transform="rotate(-56.25)" opacity="0.25"/>
+        <ellipse rx="136" ry="67" transform="rotate(-58.5)" opacity="0.25"/>
+        <ellipse rx="136" ry="67" transform="rotate(-60.75)" opacity="0.24"/>
+        <ellipse rx="136" ry="67" transform="rotate(-63)" opacity="0.24"/>
+        <ellipse rx="136" ry="67" transform="rotate(-65.25)" opacity="0.24"/>
+        <ellipse rx="136" ry="67" transform="rotate(-67.5)" opacity="0.25"/>
+        <ellipse rx="136" ry="67" transform="rotate(-69.75)" opacity="0.25"/>
+        <ellipse rx="136" ry="67" transform="rotate(-72)" opacity="0.26"/>
+        <ellipse rx="136" ry="67" transform="rotate(-74.25)" opacity="0.27"/>
+        <ellipse rx="136" ry="67" transform="rotate(-76.5)" opacity="0.29"/>
+        <ellipse rx="136" ry="67" transform="rotate(-78.75)" opacity="0.30"/>
+        <ellipse rx="136" ry="67" transform="rotate(-81)" opacity="0.32"/>
+        <ellipse rx="136" ry="67" transform="rotate(-83.25)" opacity="0.35"/>
+        <ellipse rx="136" ry="67" transform="rotate(-85.5)" opacity="0.37"/>
+        <ellipse rx="136" ry="67" transform="rotate(-87.75)" opacity="0.40"/>
+        <ellipse rx="136" ry="67" transform="rotate(-90)" opacity="0.43"/>
+        <ellipse rx="136" ry="67" transform="rotate(-92.25)" opacity="0.46"/>
+        <ellipse rx="136" ry="67" transform="rotate(-94.5)" opacity="0.49"/>
+        <ellipse rx="136" ry="67" transform="rotate(-96.75)" opacity="0.53"/>
+        <ellipse rx="136" ry="67" transform="rotate(-99)" opacity="0.57"/>
+        <ellipse rx="136" ry="67" transform="rotate(-101.25)" opacity="0.62"/>
+        <ellipse rx="136" ry="67" transform="rotate(-103.5)" opacity="0.66"/>
+        <ellipse rx="136" ry="67" transform="rotate(-105.75)" opacity="0.71"/>
+        <ellipse rx="136" ry="67" transform="rotate(-108)" opacity="0.76"/>
+      </g>
+      <g transform="rotate(-18)">
+        <path d="M0 0H123A123 123 0 0 0 0 -123Z" fill="#0d2e40" opacity=".55"/>
+        <path d="M123 0H0V-123" stroke="url(#arc)" stroke-width="3"/>
+        <path d="M19 0V-19H0" stroke="#f6ede1" stroke-width="1.6"/>
+        <path d="M123 -6A123 123 0 0 0 10 -122.59" stroke="url(#arc)" stroke-width="3"/>
+        <path d="M54 -110.5l16 -1 -7 14" fill="#eefbe4"/>
+        <circle r="5" fill="#ffffff"/>
+        <circle cx="123" r="9" fill="#ffcb8d" stroke="#0f2e39" stroke-width="3"/>
+        <circle cy="-123" r="9" fill="#89ffda" stroke="#0f2e39" stroke-width="3"/>
+      </g>
+      <g font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="26">
+        <text x="157" y="-48" fill="#ffdaaa">(X, Y)</text>
+        <text x="-116" y="-119" text-anchor="end" fill="#96ffdf">(−Y, X)</text>
+        <text x="15" y="-49" fill="#f3fffa" font-style="normal" font-size="23">90°</text>
+      </g>
+    </g>
+  </g>
+</svg>

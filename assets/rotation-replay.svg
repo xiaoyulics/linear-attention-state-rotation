@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 224" width="960" height="224" role="img" aria-labelledby="title desc">
+  <title id="title">Paired four-hop accuracy on frozen CDA checkpoints</title>
+  <desc id="desc">Disabling old-state rotation on the queried chain cuts accuracy from 79.30% to 8.21%. Disabling it on the three other chains raises accuracy to 99.87%. Each point in the experiment uses 256 pairs per seed and three seeds.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #162f43; font-size: 23px }
+    .header { font-size: 18px; font-weight: 600; fill: #486377; letter-spacing: 1.45px }
+    .score { font-weight: 650; font-variant-numeric: tabular-nums; text-anchor: end; font-size: 26px }
+    .paper { fill: #f3f7fa } .track { fill: #dfe9ef } .rule { stroke: #b1c5d2 }
+    .full { fill: #2265a2 } .query { fill: #cb652c } .other { fill: #088477 }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #ecf3fa } .header { fill: #abc4d5 }
+      .paper { fill: #101f2d } .track { fill: #253847 } .rule { stroke: #436071 }
+      .full { fill: #72b9f7 } .query { fill: #ffba83 } .other { fill: #63dbc3 }
+    }
+  </style>
+  <rect class="paper" width="960" height="224" rx="16"/>
+  <text class="header" x="29" y="39">FROZEN CDA   /   4 HOPS</text>
+  <text class="header" x="930" y="39" text-anchor="end">PAIRED ACCURACY</text>
+  <path class="rule" d="M29 56H931"/>
+  <!-- The full track represents 100%. Values are seed means from the h4 replay log. -->
+  <g transform="translate(0 90)">
+    <text x="29" y="7">All rotations on</text>
+    <rect class="track" x="276" y="-9" width="532" height="18" rx="4"/>
+    <rect class="full" x="276" y="-9" width="421.876" height="18" rx="4"/>
+    <text class="score" x="930" y="8">79.30%</text>
+  </g>
+  <g transform="translate(0 139)">
+    <text x="29" y="7">Queried chain off</text>
+    <rect class="track" x="276" y="-9" width="532" height="18" rx="4"/>
+    <rect class="query" x="276" y="-9" width="43.677" height="18" rx="4"/>
+    <text class="score" x="930" y="8">8.21%</text>
+  </g>
+  <g transform="translate(0 188)">
+    <text x="29" y="7">Other three chains off</text>
+    <rect class="track" x="276" y="-9" width="532" height="18" rx="4"/>
+    <rect class="other" x="276" y="-9" width="531.308" height="18" rx="4"/>
+    <text class="score" x="930" y="8">99.87%</text>
+  </g>
+</svg>
