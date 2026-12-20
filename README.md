@@ -6,8 +6,7 @@
   <a href="mailto:xiaoyu.li2@unsw.edu.au"><strong>Xiaoyu Li</strong></a> &nbsp;·&nbsp; University of New South Wales
 </p>
 <p align="center">
-  <a href="arxiv_paper/main.pdf" title="Full paper · 50 pages"><strong>Paper PDF</strong></a> ·
-  <a href="paper/main.pdf" title="Conference version · 45 pages">Conference PDF</a> ·
+  <a href="arxiv_paper/main.pdf"><strong>Paper PDF</strong></a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#method">Method</a> ·
   <a href="#results">Results</a> ·
@@ -333,21 +332,19 @@ The default output directory is `runs/`. Use the same `--run-dir` for data prepa
 </details>
 
 <details>
-<summary><strong>Regenerate figures and build both papers</strong></summary>
+<summary><strong>Build the paper and regenerate figures</strong></summary>
 
-The PDFs build with the included figures and a LaTeX installation with `latexmk` and BibTeX. To regenerate figures first, use the following commands with the project dependencies installed. The overview uses Chalkboard SE when available and falls back to DejaVu Sans.
+The figures are included. From the repository root, build the paper with `latexmk` and BibTeX.
+
+```bash
+latexmk -cd -pdf arxiv_paper/main.tex
+```
+
+To regenerate the figures, install the project dependencies and run the commands below before building. The overview uses Chalkboard SE when available and falls back to DejaVu Sans.
 
 ```bash
 python experiments/draw_overview.py
 python experiments/plot_results.py --install
-```
-
-To build both papers, run the following from the repository root. The synchronization script rewrites the conference sources from the long version.
-
-```bash
-latexmk -cd -pdf arxiv_paper/main.tex
-python experiments/sync_conference_paper.py
-latexmk -cd -pdf paper/main.tex
 ```
 
 </details>
