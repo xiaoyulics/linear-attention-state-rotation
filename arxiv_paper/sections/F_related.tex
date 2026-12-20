@@ -1,7 +1,7 @@
 \section{Extended Related Work}
 \label{app:related}
 
-Section~\ref{sec:atg-bridge} and Table~\ref{tab:atg-bridge} detail the four structural analogies connecting OpenAI's arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} to Cayley Delta Attention. Below we situate CDA relative to orthogonal recurrent networks, multi-reflection sequence layers, rank-one asymmetric modifications of diagonal decay, hybrid foundation-model conversion recipes, and low-precision query-key normalization, summarized in Table~\ref{tab:related-axes}.
+A comparison of rotational mechanisms depends on what may change during one token. We distinguish a single action on old memory, a composition of several actions and a change of the query used to read memory. Table~\ref{tab:related-axes} summarizes their implications for signed exchange. Section~\ref{sec:atg-bridge} explains the separate mathematical motivation for CDA.
 
 \subsection{Structured State Spaces, Orthogonal RNNs, and Rotational Linear Attention}
 Orthogonal recurrent networks use norm-preserving transforms on vector states \citep{arjovsky2016unitary,lezcano2019cheap}. State-space models exploit structured transitions \citep{gu2021s4,orvieto2023lru,gu2023mamba,dao2024transformers}. Complexity results for restricted recurrent architectures depend on the depth, precision and computational model \citep{merrill2024illusion,sarrof2024expressive}. The single-step inequalities here use real arithmetic and fixed addresses.

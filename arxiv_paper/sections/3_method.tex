@@ -4,42 +4,48 @@
 \subsection{Conceptual Bridge from Arithmetic Tensor Geometry to Recurrent Fast Weights}
 \label{sec:atg-bridge}
 
-Before writing down the recurrence, we make explicit how four structural ideas from OpenAI's December 2026 arithmetic tensor geometry trilogy \citep{openai2026atg1,openai2026atg2,openai2026atg3} motivate the questions in Section~\ref{sec:pathology} and each component of our operator in Sections~\ref{sec:variational}--\ref{sec:hardware}. That trilogy investigates multilinear tensor invariants, oriented energy functionals across binary digit bands, and period monodromy around degenerating fibers. Rather than importing algebraic-geometry machinery as black-box assumptions, we translate four structural phenomena from that program into self-contained real-matrix constructions and elementary linear-algebra theorems for recurrent sequence heads (Table~\ref{tab:atg-bridge}):
+The following four analogies explain the design choices in Table~\ref{tab:atg-bridge}. The arithmetic problems and the recurrent problem have different hypotheses. We state the question each analogy suggests and give the matrix argument that applies to a head.
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2.5pt]
-  \item \textbf{Pairwise Cut-Rank Blindness vs.\ Multi-Hop Shared Bindings \citep{openai2026atg1}:} In \emph{Arithmetic Tensor Geometry}, two $k$-terminal tensors---for instance, a pairwise wire tensor built from $2\times 2$ matrix blocks and a three-terminal shared-index diagonal tensor $D_S(d) = \sum_{i=1}^d e_i^{\otimes 3}$---can share maximal bipartite matrix flattening rank $d$ across every two-way cut while differing substantially in multi-terminal shared-binding capacity. An analogous gap separates matrix rank from multi-hop transport in fast-weight memory: storing a full-rank state $S_t \in \mathbb{R}^{d_k \times d_v}$ gives maximal two-way flattening rank $d_k$ across any single past-write/future-query boundary, yet Theorem~\ref{thm:multihop}(1) and~(3) show that every chain of local symmetric $\mathrm{PSD}$ contractions (\texttt{DeltaNet}, \texttt{Longhorn}, \texttt{GDN}) loses at least three quarters of squared target energy per orthogonal hop ($\eta_h \le 4^{-h}$ and dual-noise readout $\mathrm{SNR} = \Theta(4^{-h})$) because symmetric projections dissipate half the amplitude at each $90^\circ$ address turn.
-  \item \textbf{Oriented Functional ($J = \mathcal{E} + \beta$) and Fiber Parallel-Transport Monodromy \citep{openai2026atg2,openai2026atg3}:} \emph{Adelic Comparison for Tensors and Hodge Filtrations} augments a symmetric energy functional $\mathcal{E}$ with an orientation-odd skew term $\beta$, while \emph{Monodromy and Algebraic Relations Among Periods} studies directional parallel transport around changing fibers. Theorem~\ref{thm:multihop}(2) and Appendix~\ref{app:related} prove that every symmetric projection, single Householder reflection, or rank-$1$ perturbation of positive diagonal decay incurs nonzero error on the two-value oriented exchange ($\mathcal{L}_{\mathrm{swap}} \ge (3-\sqrt{5})/4$ or $\ge 1$), and that $\mathcal{L}_{\mathrm{swap}} = 0$ under $\|T\|_{\mathrm{op}}\le 1$ forces an exact quarter-turn $J$ on the address plane. Motivated by pairing $\mathcal{E}$ with $\beta$, we couple symmetric key-value regression $\frac{1}{2}\|\bar{S}_t^\top \hat{k}_t - v_t\|_2^2$ with the skew-symmetric two-key plane generator $\Omega_t := \hat{k}_t u_t^\top - u_t \hat{k}_t^\top \in \mathfrak{so}(d_k)$ at the Crank--Nicolson midpoint $\bar{S}_t := \frac{1}{2}(S_t + \gamma_t S_{t-1})$, yielding a three-scalar Cayley transition that factors into one tilted rank-$1$ delta step followed by an exact $\mathrm{SO}(d_k)$ rotation $R_t$ (Theorem~\ref{thm:fcm}(2)).
-  \item \textbf{Two-Error Dyadic Grid Bounds and Fitting Active/Dormant Scale Splitting \citep{openai2026atg1,openai2026atg2,openai2026atg3}:} Over a $b$-bit dyadic grid $2^{-b}\mathbb{Z}$, \citet[Theorem~2.1]{openai2026atg1} proves a rank lower bound for two-error decompositions $Y = Z + G + E$, while \citet[Section~9]{openai2026atg3} and \citet[Section~E]{openai2026atg2} separate active and dormant Fitting scales across binary digit bands so sub-threshold modes do not destabilize coarse invariants. In two-key recurrent heads, Theorem~\ref{thm:collinear} shows that undamped Gram--Schmidt plane normalization has transverse derivative norm $(\sin\theta_t)^{-1}$, exceeding $2^b = 128$ in $\mathrm{BF16}$ ($b=7$) whenever $0 < \sin\theta_t < 2^{-7}$. Placing a positive scale $\tau_{\mathrm{def}}(b) = 2^{-b/2}$ inside the residual denominator~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau} smoothly tapers near-collinear key pairs into the dormant pure-delta regime ($u_t \to 0$) while capping single- and two-key normalized tangent Jacobians at $\tau^{-1} \approx 11.31$ and $\sqrt{2}/\tau = 16.00$ across the product of unit spheres (Theorem~\ref{thm:fcm}(4)).
-  \item \textbf{Overlapping Window Generators and Shared-Basis $C\times C$ Schur Elimination \citep{openai2026atg3}:} Just as overlapping window generators share boundary modes across adjacent intervals \citep[Section~12]{openai2026atg3}, consecutive causal two-key steps $(\hat{k}_{t-1}, \hat{k}_t)$ and $(\hat{k}_t, \hat{k}_{t+1})$ share the unit key $\hat{k}_t$. Across a chunk of $C$ tokens, all $C$ rank-$2$ updates ($2C$ rank-$1$ factors) therefore lie inside a shared $(C+1)$-key basis $\widetilde{K}_c$. Exploiting this overlap keeps cross-chunk state products at $(6 + 4/C)d_k d_v$ FLOPs/token and eliminates current-key rows via a parallel scalar affine scan before triangular inversion, reducing triangular-inversion GEMM FLOPs by $8\times$ from $(2C)\times(2C)$ to $C\times C$ (Theorem~\ref{thm:complexity}).
+  \item \textbf{What can rank miss?} Arithmetic tensor geometry studies the cost of reproducing indices shared across several points and the ranks visible across cuts \citep{openai2026atg1}. Our question concerns the accessibility of an already stored index. Both $I$ and a quarter-turn have full rank and singular values identically one. Yet a read at $B$ after a write at an orthogonal $A$ sees zero under $I$ and the entire value under the correctly oriented turn. The transfer coefficient $B^\top T A$ and the two cross-coefficients in~\eqref{eq:oriented_swap} retain the missing directional information.
+
+  \item \textbf{What changes under reversal?} The functional $J=\mathcal E+\beta$ in the adelic comparison manuscript contains a term odd under reversal of orientation \citep{openai2026atg2}. In our setting, the outer product $\hat k_t\hat k_t^\top$ describes symmetric regression. The skew term $\Omega_t=\hat k_tu_t^\top-u_t\hat k_t^\top$ distinguishes the two directions around a plane. In particular, $w^\top\Omega_t w=0$ for every $w$. Evaluating this term at the midpoint makes its contribution to the energy balance vanish even for a finite step. Theorem~\ref{thm:fcm} gives the resulting rotation.
+
+  \item \textbf{When is a direction reliable?} The two-error approximation problem on dyadic grids \citep{openai2026atg1} and the Fitting decomposition for dilations \citep{openai2026atg3} motivate separating scales. Here the observable scale is the length of the previous key's perpendicular residual. Unit normalization amplifies transverse uncertainty by $1/\sin\theta_t$. Keeping a positive scale $\tau$ in the denominator allows a poorly determined direction to have a small effect. The choice of $\tau$ below comes from an explicit sensitivity trade-off.
+
+  \item \textbf{What can neighboring windows share?} The comparison of adjacent windows in the monodromy manuscript \citep{openai2026atg3} suggests tracking which data persist across a boundary. In CDA the key at step $t$ is also the lagged key at step $t+1$. This overlap reduces the number of state projections. The stronger fact needed for elimination is causal. Once a key has served as the lagged key, no later update introduces another coefficient for that occurrence. Section~\ref{sec:hardware} uses this order to separate completed coefficients from those still subject to a correction.
 \end{enumerate}
 
 \begin{table}[!htbp]
   \centering
-  \caption{\textbf{Conceptual bridge from Arithmetic Tensor Geometry \citep{openai2026atg1,openai2026atg2,openai2026atg3} to Cayley Delta Attention.} Every statement in the right column is proved directly in Appendix~\ref{app:proofs} using elementary real linear algebra.}
+  \caption{\textbf{From arithmetic tensor geometry to recurrent memory.} The left column lists the mathematical motivation. The last column gives the independently derived statements used in CDA.}
   \label{tab:atg-bridge}
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
   \renewcommand{\arraystretch}{1.18}
   \begin{tabular}{>{\raggedright\arraybackslash}p{3.55cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{5.50cm}}
     \toprule
-    Arithmetic tensor geometry concept & Fast-weight failure mode in prior linear attention & Self-contained $\mathrm{CDA}$ mechanism \& matrix theorem \\
+    Mathematical motivation & Question for one head & Result for the recurrent update \\
     \midrule
-    Pairwise flattening cut-rank blindness vs.\ multi-terminal shared diagonal bindings \citep{openai2026atg1} & Full-rank $d_k\times d_v$ state updated by local symmetric $\mathrm{PSD}$ contractions loses pointer energy at $4^{-h}$ ($\mathrm{SNR}=\Theta(4^{-h})$) & Local $\mathrm{PSD}$ product bound, closed-form dual-noise $\tanh^2$ $\mathrm{SNR}$, and quarter-turn necessity $\le 4\sqrt{\mathcal{L}_{\mathrm{swap}}}$ (Theorem~\ref{thm:multihop}) \\
+    Shared indices and cut ranks \citep{openai2026atg1} & Can a later address read a value stored elsewhere? & Local PSD transfer $\eta_h\le4^{-h}$ and a sharp quarter-turn criterion for signed exchange (Theorem~\ref{thm:multihop}) \\
     \addlinespace[2.5pt]
-    Oriented functional $J = \mathcal{E} + \beta$ and fiber parallel-transport monodromy \citep{openai2026atg2,openai2026atg3} & Symmetric projections, single Householder reflections, and rank-$1$ perturbations fail two-slot oriented swaps ($\mathcal{L}_{\mathrm{swap}} \ge \frac{3-\sqrt{5}}{4}$ or $\ge 1$) & Three-scalar midpoint Cayley update~\eqref{eq:midpoint_law} and Exact Rotation--Delta Factorization $Q_t = R_t(I - b_t n_{-,t}n_{-,t}^\top)$ with $R_t \in \mathrm{SO}(d_k)$ (Theorem~\ref{thm:fcm}(1)--(3)) \\
+    Orientation-odd energy term \citep{openai2026atg2} & Can transport preserve energy while the write erases stale data? & Midpoint law~\eqref{eq:midpoint_law}, exact factorization~\eqref{eq:polar_factorization} and energy balance~\eqref{eq:energy_identity} (Theorem~\ref{thm:fcm}) \\
     \addlinespace[2.5pt]
-    Two-error finite-grid rank bounds on $2^{-b}\mathbb{Z}$ and Fitting active/dormant scale split \citep{openai2026atg1,openai2026atg2,openai2026atg3} & Undamped two-key Gram--Schmidt plane has $(\sin\theta_t)^{-1}$ transverse Jacobian pole under near-collinear bursts ($\theta_t \to 0$) & Pole theorem (Theorem~\ref{thm:collinear}), CDA damped residual $u_t$ at $\tau_{\mathrm{def}}(b)=2^{-b/2}$~\eqref{eq:fitting_u}--\eqref{eq:minimax_tau}, and $\tau^{-1},\sqrt{2}/\tau$ sphere Jacobian caps (Theorem~\ref{thm:fcm}(4)) \\
+    Dyadic approximation and Fitting decomposition \citep{openai2026atg1,openai2026atg3} & How sensitive is the plane to perturbations of nearly collinear keys? & Damping replaces the $1/\sin\theta_t$ pole by bounds $1/\tau$ and $\sqrt{2}/\tau$ for single and joint perturbations (Theorems~\ref{thm:collinear},~\ref{thm:fcm}) \\
     \addlinespace[2.5pt]
-    Overlapping window generators across adjacent intervals \citep{openai2026atg3} & Naive rank-$2$ chunkwise WY requires $2C$ independent basis vectors and $(2C)\times(2C)$ triangular inversion & CDA shared $(C+1)$-key basis $\widetilde{K}_c$ ($(6+4/C)d_k d_v$ state FLOPs) and scalar-scan $C\times C$ Schur elimination~\eqref{eq:schur_1c} (Theorem~\ref{thm:complexity}) \\
+    Window comparisons \citep{openai2026atg3} & Which of the $2C$ coefficients can be eliminated by a scan? & Project onto $C+1$ keys and solve for $C$ lagged rows by~\eqref{eq:schur_1c} (Theorem~\ref{thm:complexity}) \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\paragraph{A design constraint.}
+A dense orthogonal matrix would allow an arbitrary change of basis at each token. The examples in Section~\ref{sec:thm1} require a much smaller action. At a given step we want to choose one plane, turn it and leave orthogonal directions subject only to the common decay. This constraint lets the same two key vectors specify the geometry of the update and the low-rank factors of its implementation.
 
 \subsection{Damped Plane Construction and Three-Scalar Midpoint Cayley Update}
 \label{sec:variational}
 
 \paragraph{Damping the two-key residual.}
-Guided by principles~2 and~3 in Table~\ref{tab:atg-bridge}, we place a positive floor $\tau > 0$ inside the perpendicular-residual denominator so that an unreliable near-collinear residual contributes proportionally less to plane rotation, and the active subspace $\operatorname{span}(\hat k_t,u_t)$ has dimension at most two:
+Project the previous key onto the orthogonal complement of the current one. Adding $\tau^2$ to the squared length before division retains the direction of a nonzero residual $p_t$ and gives a continuous limit $u_t=0$ as the two keys become collinear.
 \begin{equation}
   \rho_t := \hat{k}_t^\top \hat{k}_{t-1}, \quad
   p_t := \hat{k}_{t-1} - \rho_t \hat{k}_t, \quad
@@ -64,11 +70,11 @@ where $\lambda_t > 0, \alpha_t \ge 0, \omega_t \in \mathbb{R}$, and $G_t := r_t 
 \end{itemize}
 Because $w^\top(I + G_t)w = \|w\|_2^2 + r_t(\hat{k}_t^\top w)^2 \ge \|w\|_2^2$ for all $w \in \mathbb{R}^{d_k}$, $I + G_t$ is invertible everywhere. We call~\eqref{eq:fitting_u}--\eqref{eq:midpoint_law} \textbf{Cayley Delta Attention} ($\mathrm{CDA}$).
 
-\paragraph{Choosing the Damping Scale $\tau$.}
-A larger $\tau$ limits normalized-key Jacobian sensitivity ($\le \tau^{-1}$), whereas a smaller $\tau$ keeps $\|u_t\|_2 = \delta_\perp / \sqrt{\tau^2 + \delta_\perp^2}$ closer to $1$ on informative key pairs of residual length $\delta_\perp := \|p_t\|_2$. Minimizing the analytical proxy $\mathcal{R}_b(\tau) := 2^{-b}/\tau + \tau$ yields our default scale
+\paragraph{Choosing the damping scale $\tau$.}
+A larger $\tau$ limits normalized-key Jacobian sensitivity ($\le \tau^{-1}$), whereas a smaller $\tau$ keeps $\|u_t\|_2 = \delta_\perp / \sqrt{\tau^2 + \delta_\perp^2}$ closer to $1$ on informative key pairs of residual length $\delta_\perp := \|p_t\|_2$. The proxy below balances an input perturbation of scale $2^{-b}$ amplified by $1/\tau$ against the width $\tau$ of the damped region. Its minimizer is a default for testing. Actual rounding also depends on the residual implementation.
 \begin{equation}
   \tau_{\mathrm{def}}(b) := \arg\min_{\tau > 0}\left(\frac{2^{-b}}{\tau} + \tau\right) = 2^{-b/2}
-  \quad\bigl(\mathrm{BF16}: 2^{-3.5} \approx 0.0884,\ \mathrm{FP8}: 2^{-1.5} \approx 0.3536\bigr).
+  \quad\bigl(\mathrm{BF16}: 2^{-3.5} \approx 0.0884,\ \mathrm{E4M3}: 2^{-1.5} \approx 0.3536\bigr).
   \label{eq:minimax_tau}
 \end{equation}
 For $d_k\ge2$, fix $L>0$, $\delta\in(0,1)$ and $0<\delta_0\le1$. Require both single-key tangent Jacobians to have norm at most $L$ over \emph{all} unit pairs, and $1-\|u_t\|_2\le\delta$ only for $\delta_\perp\ge\delta_0$. The exact feasibility window is $1/L\le\tau\le\delta_0\sqrt{(1-\delta)^{-2}-1}$. The derivative reaches $1/\tau$ at coincidence and the largest allowed length loss occurs at $\delta_\perp=\delta_0$. At $\tau=2^{-3.5}$ and $\delta_0=0.28$, that loss is below $5\%$.
@@ -100,6 +106,9 @@ Use \eqref{eq:fitting_u}--\eqref{eq:midpoint_law} with $d_k\ge2$, $\tau>0$, $0<\
 \textup{(4)} On the product of unit spheres the single and joint tangent derivatives of $u_t$ have operator norms at most $1/\tau$ and $\sqrt{2}/\tau$, respectively.
 \end{theorem}
 \end{minipage}\par\smallskip
+
+\paragraph{Why a tilted delta step?}
+Setting $m_t=0$ gives the familiar erase fraction $\beta_t=2r_t/(1+r_t)$. Holding $r_t$ fixed and increasing $|m_t|s_t$ tilts the erased direction \emph{and} reduces the effective fraction $b_t=2r_t/(1+r_t+x_t^2)$. Simply setting the rotation gate to zero therefore changes the write as well. The factorization lets us ask a more specific question.
 
 \begin{remark}[Rotation-Factor Replay and Single-Step Quarter-Turn Gate Threshold]
   \label{rem:fcm}
@@ -145,6 +154,9 @@ The $C$-row system is unit lower triangular. Dense block doubling from analytic 
   In the \texttt{A100} sweep, \texttt{Schur-1C} improved operator-level forward-plus-backward throughput over \texttt{WY-2C} by $2.5\%$--$3.2\%$ at $C=32$ and $13.7\%$--$17.8\%$ at $C=64$ across three geometries with fixed gates (Section~\ref{sec:tier3}). The $8\times$ arithmetic ratio applies only to triangular inversion. The timed implementations also differ in residual evaluation and Gram dimensions.
 \end{remark}
 
+\paragraph{A check at $C=64$.}
+The two triangular systems have orders $128$ and $64$. Their inversion costs are $21{,}824$ and $2{,}728$ FLOPs per token. For $d_k=d_v=128$, the three state products alone cost $99{,}328$ FLOPs per token in either representation. The ratio of these two partial totals is only $121{,}152/102{,}056\approx1.19$. This example excludes the Gram matrices, scans and memory traffic. It explains why timing the whole operator in Section~\ref{sec:tier3} is necessary.
+
 \begin{algorithm}[!htbp]
 \caption{$(C+1)$-Key Shared-Basis Chunkwise $\mathrm{CDA}$ Prefill ($(2C)$-WY and $1C$-Schur Branches) and~Fused~Decode}
 \label{alg:fcm}
@@ -187,7 +199,8 @@ The $C$-row system is unit lower triangular. Dense block doubling from analytic 
 \end{algorithmic}
 \end{algorithm}
 
-Algorithm~\ref{alg:fcm} separates the \texttt{WY-2C} and \texttt{Schur-1C} branches while sharing Pass~B identically (analytical \texttt{WY-2C} backward VJP and Schur transpose solve are given in Appendix~\ref{app:algorithms}). Table~\ref{tab:hardware_ledger} reports exact dense-GEMM arithmetic for both analytical sparse-$F_c$ and executed dense PyTorch paths ($1$ MAC $= 2$ FLOPs), persistent state bytes, logical single-step decode I/O per head (both under full-$\mathrm{FP32}$ scalar gates and under our executed K2 mixed-dtype gates where $\log\gamma_t$ is $\mathrm{FP32}$ and $\beta_t, m_t$ are $\mathrm{BF16}$), and $\mathrm{FP32}$ state-tile accumulator bytes ($128\times 64\times 4 = 32\text{ KiB}$).
+\FloatBarrier
+Both branches of Algorithm~\ref{alg:fcm} use the same second pass. Appendix~\ref{app:algorithms} gives the WY adjoint and the transposed Schur solve. Table~\ref{tab:hardware_ledger} separates arithmetic from decode traffic. The latter depends on gate precision. In the mixed implementation $\log\gamma_t$ is FP32, while $\beta_t$ and $m_t$ are BF16. A $128\times64$ FP32 accumulator occupies $32$ KiB.
 
 \begin{table}[!htbp]
   \centering
@@ -216,3 +229,5 @@ Algorithm~\ref{alg:fcm} separates the \texttt{WY-2C} and \texttt{Schur-1C} branc
   The CDA key adds 256 persistent BF16 bytes per head and 512 bytes when held in FP32.
   The Schur count includes the dense Gram products.\par}
 \end{table}
+
+\FloatBarrier

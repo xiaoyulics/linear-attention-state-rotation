@@ -33,7 +33,7 @@ Hop 6 & 1.064/0.989/0.063 & 1.0000 & 0.0447 & 0.8961 & 0.0592 & 0.9184 & 89.6 & 
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Head-level angle and gate-capacity diagnostics across $125\text{M}$ ($144$ heads), $350\text{M}$ ($192$ heads), and $760\text{M}$ ($288$ heads; $2{,}044$ adjacent pairs/head).} Top block: matched-$\mathrm{H100}$ gate-regime comparison (\texttt{SHA256} \texttt{ffd95572588fcd1bbdcc}) evaluated on FineWeb-Edu validation prose and held-out Python code, reporting median head mean $|\phi_t|$, maximum head $95$th percentile, global token $99$th percentile, percentage of steps with $|\phi_t|\ge 45^\circ$, percentage of steps exceeding the quarter-turn threshold $|m_t|\ge\sqrt{1+\tau^2}\approx 1.004$, and maximum effective gate cap $\max_{l,i}|c_{\max}g_{l,i}|$. Bottom block: per-head complex-monodromy ($2|m_t|s_t > r_t$) summary from the earlier \mbox{$g_0=0.05$~archive.}}
+\caption{\textbf{Head-level angle and gate-capacity diagnostics across $125\text{M}$ ($144$ heads), $350\text{M}$ ($192$ heads), and $760\text{M}$ ($288$ heads; $2{,}044$ adjacent pairs/head).} Top block: matched-$\mathrm{H100}$ gate-regime comparison (\texttt{SHA256} \texttt{ffd95572588fcd1bbdcc}) evaluated on FineWeb-Edu validation prose and held-out Python code, reporting median head mean $|\phi_t|$, maximum head $95$th percentile, global token $99$th percentile, percentage of steps with $|\phi_t|\ge 45^\circ$, percentage of steps meeting the orthogonal-key gate threshold $|m_t|\ge\sqrt{1+\tau^2}\approx 1.004$, and maximum effective gate cap $\max_{l,i}|c_{\max}g_{l,i}|$. Bottom block: per-head complex-monodromy ($2|m_t|s_t > r_t$) summary from the earlier \mbox{$g_0=0.05$~archive.}}
 \label{tab:app-heads}
 \scriptsize\setlength{\tabcolsep}{1.8pt}\renewcommand{\arraystretch}{1.15}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
@@ -48,12 +48,12 @@ Gate regime ($\mathrm{H100}$) & Domain & Med.\ $|\phi_t|$ & Max p95 & Tok.\ p99 
 \textbf{760M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Python code & $111.05^\circ$ & $137.95^\circ$ & $136.17^\circ$ & 90.75 & 80.59 & 2.6171 \\
 \midrule
 \rowcolor{blue!6}
-\textbf{350M CDA-muP} ($d_{\mathrm{model}}^{-1/2}$, $b_0{=}0$) & Web / Py & $5.68^\circ$ / $5.13^\circ$ & $83.27^\circ$ & $53.99^\circ$ / $60.23^\circ$ & 1.04 & 0.14 & 2.9961 \\
+\textbf{350M CDA-muP} ($d_{\mathrm{model}}^{-1/2}$, $b_0{=}0$) & Web / Py & $5.68^\circ$ / $5.13^\circ$ & $120.65^\circ$ / $125.32^\circ$ & $53.99^\circ$ / $60.23^\circ$ & 1.04 / 1.06 & 0.49 / 0.96 & 2.9961 \\
 \rowcolor{blue!6}
 \textbf{350M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Web prose & $107.61^\circ$ & $138.80^\circ$ & $135.86^\circ$ & 88.05 & 72.27 & 2.6724 \\
 \rowcolor{blue!6}
 \textbf{350M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Python code & $102.11^\circ$ & $138.79^\circ$ & $135.71^\circ$ & 85.92 & 69.24 & 2.6724 \\
-350M CDA-Small ($g_0{=}0.05, c_{\max}{=}2.0$) & Web / Py & $3.23^\circ$ / $2.56^\circ$ & $18.25^\circ$ & $12.75^\circ$ / $11.53^\circ$ & 0.00 & 0.00 & 0.1777 \\
+350M CDA-Small ($g_0{=}0.05, c_{\max}{=}2.0$) & Web / Py & $3.23^\circ$ / $3.18^\circ$ & $19.72^\circ$ / $19.96^\circ$ & $12.75^\circ$ / $13.34^\circ$ & 0.00 / 0.00 & 0.00 / 0.00 & 0.1777 \\
 \midrule
 \rowcolor{blue!6}
 \textbf{125M CDA-Sel} ($b_0{=}0, c_{\max}{=}2.5$) & Web prose & $76.90^\circ$ & $134.75^\circ$ & $132.80^\circ$ & 74.69 & 42.53 & 2.4336 \\

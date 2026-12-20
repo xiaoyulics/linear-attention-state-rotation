@@ -68,20 +68,21 @@ In our GPU benchmarks, \texttt{Schur-1C} gradients are differentiated via PyTorc
 \label{alg:lolcats-fcm}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Pretrained $L$-layer $\mathrm{GQA}$ Transformer $\mathcal{M}_{\mathrm{ref}}$ ($\mathrm{BF16}$ frozen base on $40$--$96\text{ GiB}$ GPUs for $7\text{B}$/$8\text{B}$ and \texttt{Blackwell} $32.8\text{B}$ \texttt{GDN}; $4$-bit $\mathrm{NF4}$ base on $44.4\text{ GiB}$ \texttt{L40S} for $32.8\text{B}$ $\mathrm{CDA}$/\,\texttt{GLA}); retained full-attention anchor set $\mathcal{L}_{\mathrm{attn}}$ (stride-$4$: $\ell \bmod 4 = 3$; stride-$16$: $\ell \bmod 16 = 15$, forcing $\ell = L-1$ if empty); layerwise fit budget $N_{\mathrm{fit}}$, Stage-1 calibration set $\mathcal{D}_{\mathrm{S1}}$ and Stage-2 set $\mathcal{D}_{\mathrm{S2}}$.
+\Require Frozen $L$-layer GQA teacher (BF16, or NF4 for the quantized runs), layerwise and stack calibration data, update budgets and operator variant. Keep full attention at $\ell\bmod s=s-1$ for zero-based indices and stride $s\in\{4,16\}$. If this selects no layer, retain layer $L-1$. Denote the retained set by $\mathcal L_{\rm attn}$.
 \Ensure Converted hybrid model $\mathcal{M}_{\mathrm{CDA}}$ with evaluation summaries and, when saved, adapter weights.
 \For{each linearized layer $\ell \notin \mathcal{L}_{\mathrm{attn}}$ (\textbf{Stage 1: Layerwise Pre-$\mathrm{O\_proj}$ Attention Transfer})}
   \State Cache teacher hidden inputs $X_\ell$, post-$\mathrm{RoPE}$ $(Q_\ell^{\mathrm{RoPE}}, K_\ell^{\mathrm{RoPE}}, V_\ell)$, token weights $w$, and pre-$\mathrm{O\_proj}$ targets $T_\ell^\star$ on $\mathcal{D}_{\mathrm{S1}}$.
-  \State Initialize $\mathrm{CDA}$ wrapper (per-head linear Q/K maps with unit-normalized query, depthwise causal \texttt{Conv1d(k=4)}, value residual gate, and $g_{\mathrm{rot},\ell} = 0.12$; \texttt{GLA} baseline uses $\mathrm{ELU}{+}1$ feature map).
-  \For{step $= 1$ \textbf{to} $N_{\mathrm{fit}}$ (AdamW $\mathrm{lr} = 4\times 10^{-3}$ with cosine decay)}
+  \State Initialize per-head query and key maps, four-tap depthwise convolution, value residual and gates for the specified variant. Protocol~M2 uses $g_0=0.12$ for CDA-Small and $1$ for CDA-Sel and CDA-muP.
+  \For{step $= 1$ \textbf{to} $N_{\mathrm{fit}}$ (AdamW, initial rate $0.004$, cosine decay)}
+    \State For M2 CDA-muP use rate $0.0004$ for the rotation readout and gain.
     \State Minimize token-weighted normalized MSE $+ 0.25\cdot(1 - \cos)$ between $\widehat{T}_\ell$ and $T_\ell^\star$.
   \EndFor
   \State Apply closed-form weighted ridge scale $\operatorname{clamp}\,\bigl(\frac{\sum w \widehat{T}_\ell T_\ell^\star}{\sum w \widehat{T}_\ell^2 + 10^{-5}},\, 0,\, 4\bigr)$ per head/channel.
 \EndFor
 \State \textbf{Stage 2 (End-to-End Cross-Layer $\mathrm{LoRA}$/\,$\mathrm{QLoRA}$ Alignment):}
 \State Attach rank-$16$ $\mathrm{LoRA}$ ($\alpha = 32$) to $(W_Q, W_K, W_V, W_O, W_{\mathrm{down}})$ across all $L$ layers and unfreeze wrapper parameters (excluding \texttt{out\_scale}) under AdamW with cosine decay and gradient clip $1.0$:
-\State \quad$\bullet$ \textbf{Protocol~A} (Table~\ref{tab:hybrid_8b_32b}): $L_{\mathrm{S1}}{=}256$, $L_{\mathrm{S2}}{=}384$, cached Top-$64$ renormalized $\mathrm{KL}$ ($0.65\,\mathrm{KL} + 0.35\,\mathrm{CE}$), evaluate in-memory and archive run metadata JSON.
-\State \quad$\bullet$ \textbf{Protocol~B} (Table~\ref{tab:app-benchmarks}C): pure \texttt{WikiText-2} $L_{\mathrm{S1}}{=}512$, Wiki-only vs.\ multi-shot math+prose $L_{\mathrm{S2}}{=}768$, $65$-class tail-preserving $\mathrm{KL}$ ($0.75\,\mathrm{KL} + 0.25\,\mathrm{CE}$), save wrapper + $\mathrm{LoRA}$ checkpoint dictionary with $8$-logit forward checksum.
+\State \quad$\bullet$ \textbf{Protocol~A} (Table~\ref{tab:hybrid_8b_32b}, excluding BF16 $32$B). $L_{\mathrm{S1}}{=}256$, $L_{\mathrm{S2}}{=}384$, cached Top-$64$ renormalized $\mathrm{KL}$ ($0.65\,\mathrm{KL} + 0.35\,\mathrm{CE}$), evaluate in-memory and archive run metadata JSON.
+\State \quad$\bullet$ \textbf{Protocol~M2} (Table~\ref{tab:app-benchmarks}C). Use $256/512$ tokens for Stages~1/2 and $150/400$ updates at $7$B and $8$B, $120/240$ at $32$B. Minimize weighted teacher KL over the top $64$ tokens plus one class for the remaining mass. Initial rates are $0.00025$ for LoRA and $0.0005$ for wrapper parameters, except $0.0001$ for the CDA-muP rotation readout and gain.
 \end{algorithmic}
 \end{algorithm}
 

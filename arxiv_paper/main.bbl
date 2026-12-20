@@ -1,4 +1,4 @@
-\begin{thebibliography}{60}
+\begin{thebibliography}{65}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -135,19 +135,25 @@ Julien Siems, Riccardo Grazzi, Korbinian P{\"o}ppel, Jaisidh Singh, Arber Zela,
 {OpenAI}.
 \newblock Arithmetic tensor geometry.
 \newblock Technical report, OpenAI, December 2026{\natexlab{a}}.
-\newblock Released December 9, 2026.
+\newblock
+  \href{https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf}{December
+  11 edition}.
 
 \bibitem[{OpenAI}(2026{\natexlab{b}})]{openai2026atg2}
 {OpenAI}.
 \newblock Adelic comparison for tensors and {Hodge} filtrations.
 \newblock Technical report, OpenAI, December 2026{\natexlab{b}}.
-\newblock Released December 9, 2026.
+\newblock
+  \href{https://github.com/openai/math/blob/main/preprints/Adelic-comparison-for-tensors-and-Hodge-filtrations-December-11-2026/paper.pdf}{December
+  11 edition}.
 
 \bibitem[{OpenAI}(2026{\natexlab{c}})]{openai2026atg3}
 {OpenAI}.
 \newblock Monodromy and algebraic relations among periods.
 \newblock Technical report, OpenAI, December 2026{\natexlab{c}}.
-\newblock Released December 9, 2026.
+\newblock
+  \href{https://github.com/openai/math/blob/main/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/paper.pdf}{December
+  11 edition}.
 
 \bibitem[Lieber et~al.(2024)Lieber, Lenz, Bata, Cohen, Osin, Dalmedigos,
   Safahi, Meirom, Belinkov, Shalev-Shwartz, et~al.]{lieber2024jamba}
@@ -416,5 +422,37 @@ Team OLMo, Pete Walsh, Luca Soldaini, Dirk Groeneveld, Kyle Lo, Shane Arora,
   Akshita Bhagia, Yuling Gu, Shengyi Huang, Matt Jordan, et~al.
 \newblock 2 {OLMo} 2 furious.
 \newblock \emph{arXiv preprint arXiv:2501.00656}, 2024.
+
+\bibitem[Xia et~al.(2026)Xia, Zhang, Zhong, Sun, and
+  Oishi]{xia2026distillreplace}
+Xiaojie Xia, Huigang Zhang, Chaoliang Zhong, Jun Sun, and Yusuke Oishi.
+\newblock {Distill-then-Replace}: Efficient task-specific hybrid attention
+  model construction.
+\newblock \emph{arXiv preprint arXiv:2601.11667}, 2026.
+
+\bibitem[Lan et~al.(2026)Lan, Zheng, Ren, Xia, Wang, Xiao, Qiu, and
+  Cheng]{lan2026morphing}
+Disen Lan, Jianbin Zheng, Yuxi Ren, Xin Xia, Xuanda Wang, Xuefeng Xiao, Xipeng
+  Qiu, and Yu~Cheng.
+\newblock Morphing into hybrid attention models.
+\newblock \emph{arXiv preprint arXiv:2606.30562}, 2026.
+
+\bibitem[Ghantasala(2026)]{ghantasala2026treewy}
+Sneha~Murthy Ghantasala.
+\newblock {TreeWY}: Speculative verification for {Gated DeltaNet} hybrids.
+\newblock \emph{arXiv preprint arXiv:2608.20961}, 2026.
+
+\bibitem[Liou et~al.(2026)Liou, Nover, Naik, Skliar, Shovkun, Shahaf, and
+  Dao]{liou2026replayssm}
+Ze-Wei Liou, Harris Nover, Amey Naik, Andrii Skliar, Igor Shovkun, Ido Shahaf,
+  and Tri Dao.
+\newblock {ReplaySSM}: Cache {SSM} inputs, not state.
+\newblock \emph{arXiv preprint arXiv:2610.13778}, 2026.
+
+\bibitem[Zhang et~al.(2026)Zhang, Wu, and Lin]{zhang2026delta}
+Kaiyi Zhang, Wei Wu, and Yankai Lin.
+\newblock {DelTA}: Discriminative token credit assignment for reinforcement
+  learning from verifiable rewards.
+\newblock \emph{arXiv preprint arXiv:2605.21467}, 2026.
 
 \end{thebibliography}

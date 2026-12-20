@@ -1,7 +1,7 @@
 \section{Supplementary Geometric and Low-Precision Theory}
 \label{app:extra-theory}
 
-This appendix establishes three supplementary results referenced in Figure~\ref{fig:proof-dag} and Remark~\ref{rem:multihop}: worst-case post-$\mathrm{RoPE}$ orthogonality and the tight $4^{-h}$ inf--sup pointer bound under fixed deterministic orthogonal query-key pre-rotations for $d_k \ge 2h + 1$, the $\mathrm{PSD}$ angle-sum separation between local two-key planes and a non-local projection staircase, and non-expansive propagation of recurrent state rounding errors.
+Three changes to the model probe the scope of the main results. Fixed positional rotations can change the difficulty of a particular chain. Nonlocal projections can change the optimal rate of transfer. Rounding perturbs the stored state even if the transport is exact. We treat these changes separately.
 
 \subsection{Fixed Positional Orthogonal Maps (\texorpdfstring{$\mathrm{RoPE}$}{RoPE}) and Tight \texorpdfstring{$4^{-h}$}{4\^{}\{-h\}} Inf--Sup Bound}
 
@@ -21,7 +21,13 @@ Applying a fixed sequence of position-dependent orthogonal query-key pre-rotatio
 \end{proposition}
 
 \begin{proof}
-Part~(1) follows directly from Theorem~\ref{thm:multihop}(1) on $(u^{(0)}, \dots, u^{(h)})$. For Part~(2), assume $d_k \ge 2h + 1$. Choosing $\hat{c}^{(0)} \in \mathbb{S}^{d_k-1}$ and inductively selecting $\hat{c}^{(j)} \in \mathbb{S}^{d_k-1}$ orthogonal to $\{\hat{c}^{(i)},\, R_{t_j}^\top R_{t_i}\hat{c}^{(i)} : 0 \le i < j\}$ ($2j \le 2h < d_k$) makes both $\{\hat{c}^{(j)}\}_{j=0}^h$ and $\{R_{t_j}\hat{c}^{(j)}\}_{j=0}^h$ orthonormal, so Part~(1) yields $\le 4^{-h}$. Conversely, for any unit sequence $u^{(0)}, \dots, u^{(h)} \in \mathbb{S}^{d_k-1}$, suppose inductively that $z_{j-1} = T_{j-1:1} u^{(0)}$ satisfies $a_{j-1} := |\langle u^{(j-1)}, z_{j-1}\rangle| \ge 2^{-(j-1)} > 0$. Let $y_{j-1}$ be the orthogonal projection of $z_{j-1}$ onto $P_j := \operatorname{span}(u^{(j-1)}, u^{(j)})$, so $\|y_{j-1}\|_2 \ge a_{j-1} > 0$. If $y_{j-1}$ is parallel to $u^{(j)}$, set $T_j = I$ ($\beta_j = 0$), giving $|\langle u^{(j)}, z_j\rangle| = \|y_{j-1}\|_2 \ge a_{j-1} > \frac{1}{2}a_{j-1}$. Otherwise set $\hat{y} := y_{j-1}/\|y_{j-1}\|_2$, choose $s \in \{\pm 1\}$ with $s\,\langle u^{(j)}, \hat{y}\rangle \ge 0$, and project onto the unit bisector $w_j := (\hat{y} + s\,u^{(j)}) / \|\hat{y} + s\,u^{(j)}\|_2$ inside $P_j$ via $T_j = I - n_j n_j^\top$ for unit $n_j \in P_j \cap w_j^\perp \cap \mathbb{S}^{d_k-1}$. Since $z_{j-1} - y_{j-1} \perp P_j$, $|\langle u^{(j)}, T_j z_{j-1}\rangle| = \frac{\|y_{j-1}\|_2 + |\langle u^{(j)}, y_{j-1}\rangle|}{2} \ge \frac{1}{2}\|y_{j-1}\|_2 \ge 2^{-j}$, establishing $\ge 4^{-h}$.
+Part~(1) is Theorem~\ref{thm:multihop}(1) applied to the transformed sequence. For the upper bound in part~(2), choose each content vector $\hat c^{(j)}$ orthogonal to $\hat c^{(i)}$ and $R_{t_j}^\top R_{t_i}\hat c^{(i)}$ for every $i<j$. There are at most $2j<d_k$ constraints. Both the original and transformed sequences are then orthonormal, so part~(1) applies.
+
+For the reverse inequality, take any transformed unit vectors $u^{(j)}$. Start at $z_0=u^{(0)}$ and let $z_j=T_jz_{j-1}$. Suppose $|\langle u^{(j-1)},z_{j-1}\rangle|\ge2^{1-j}$. The projection $y$ of $z_{j-1}$ onto $P_j=\operatorname{span}(u^{(j-1)},u^{(j)})$ has norm at least $2^{1-j}$. If $y$ is parallel to $u^{(j)}$, take $T_j=I$. Otherwise choose the sign of $u^{(j)}$ making an acute or right angle with $y$. Project within $P_j$ onto the bisector of $y/\|y\|$ and this signed unit vector, leaving $P_j^\perp$ unchanged. This is an admissible rank-one erasure and gives
+\[
+ |\langle u^{(j)},z_j\rangle|=\tfrac12\bigl(\|y\|+|\langle u^{(j)},y\rangle|\bigr)\ge2^{-j}.
+\]
+Induction and squaring give the matching lower bound.
 \end{proof}
 
 \subsection{Local Plane Restriction vs.\ Non-Local Multi-Angle Staircase}

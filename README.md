@@ -269,7 +269,7 @@ Four-shot strict exact match (%). The 7B and 8B evaluations use all 1,319 questi
 | KDA | 18.88 | 21.15 | — |
 | GLA | 5.08 | 4.47 | 3.67 |
 
-The synthetic pointer gains have limited transfer after short distillation. On paired text and code tracking, the paper reports 0–2.08% accuracy beyond one hop for the 3:1 hybrids.
+After short distillation, the 3:1 hybrids solved at most **3 of 96 pairs** per condition on two- to four-hop text and Python tracking. The [conversion records](results/h100/m2_h100_foundation.json) separate these scores from the smaller frozen replay.
 
 [Hybrid logs and confidence intervals](results/h100/m2_h100_foundation.json) · [Conversion code](experiments/convert_hybrid.py) · [Experimental protocol](arxiv_paper/sections/4_experiments.tex)
 

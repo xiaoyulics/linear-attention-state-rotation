@@ -1,12 +1,12 @@
 \section{Formal Restatements and Main Mathematical Proofs}
 \label{app:proofs}
 
-This appendix gives \textsf{(Full Formal Version)} statements and proofs of every main-text proposition and theorem in exact main-text order. We state boundary cases separately from the main argument.
+We separate the one-step matrix bound from the locality needed to iterate it, then derive the two-key recurrence and its parallel implementation. Each proof restates its hypotheses.
 
 \subsection{Formal Statement and Proof of Proposition~\ref{prop:profiler} (Incremental Subspace Fit)}
 \label{app:proof_profiler}
 
-Subtract the least-squares fit before each new prediction is added; the projection increment is orthogonal to every earlier subspace, and eliminating terminal noise $g = z_h$ from $d$ leaves noise variance factor $1 + \sum_{j=1}^{h-1} 4^{j-1} = (4^{h-1} + 2)/3$ on the remaining addresses.
+Each increment is orthogonal to the earlier predictions. Removing $z_h$ from the delta output leaves a geometric sum of intermediate noise energies.
 
 \begin{lemrestatementbox}
 \textbf{Proposition~\ref{prop:profiler}} {\sffamily\color{ImpMuted}(Full Formal Version --- Incremental Subspace Fit and Closed-Form Population Gains)}\textbf{.}\enspace
@@ -167,7 +167,7 @@ while $\frac{2r_t}{\Delta_t}(\hat{k}_t + m_t u_t) = b_t \ell_t n_{+,t} = R_t(b_t
   = -4 r_t \|\bar{S}_t^\top \hat{k}_t\|_2^2 + 4 r_t \langle \bar{S}_t^\top \hat{k}_t, v_t\rangle
   = r_t \|v_t\|_2^2 - 4 r_t \bigl\|\bar{S}_t^\top \hat{k}_t - \tfrac{1}{2}v_t\bigr\|_2^2 \le r_t \|v_t\|_2^2,
 \]
-unrolling from $S_0 = 0$ to~\eqref{eq:energy_identity}.
+which proves~\eqref{eq:energy_identity}. Iterating the inequality gives $\|S_T\|_F^2\le(\prod_{j=1}^T\gamma_j^2)\|S_0\|_F^2+\sum_{i=1}^T(\prod_{j=i+1}^T\gamma_j^2)r_i\|v_i\|_2^2$.
 
 \emph{Part (3):} If $\rho_t = 1$, then $a = b$, $p_t = 0$, $R_t = I$, and $R_t a = b$ holds directly. Now assume $\rho_t \in (-1, 1)$, so $\|p_t\|_2 = \sqrt{1 - \rho_t^2} > 0$, $\hat{u}_t := p_t / \|p_t\|_2$ is a well-defined unit vector with $a = \rho_t b + \sqrt{1 - \rho_t^2}\,\hat{u}_t$, and $s_t = \sqrt{(1 - \rho_t^2)/(\tau^2 + 1 - \rho_t^2)}$. Choosing $m_t = -\frac{\sqrt{\tau^2 + 1 - \rho_t^2}}{1 + \rho_t}$ gives $x_t = m_t s_t = -\sqrt{\frac{1 - \rho_t}{1 + \rho_t}}$, $\frac{1 - x_t^2}{1 + x_t^2} = \rho_t$, and $\frac{-2x_t}{1 + x_t^2} = \sqrt{1 - \rho_t^2}$, so $R_{2,t}\binom{\rho_t}{\sqrt{1-\rho_t^2}} = \binom{1}{0}$ and $Q_t a = R_t a = b$. On $a \perp b$ with $r_t > 0$, $|\langle b, \gamma_t Q_t a\rangle| = \frac{2\gamma_t |x_t|}{1 + r_t + x_t^2}$ attains maximum $\frac{\gamma_t}{\sqrt{1+r_t}}$ at $|x_t| = \sqrt{1+r_t}$; at fixed $b_t = \frac{2r_t}{\Delta_t} \in [0, 2)$, substituting $r_t = \frac{b_t(1+x_t^2)}{2 - b_t}$ gives $\frac{2\gamma_t |x_t|}{\Delta_t} = \gamma_t(1 - b_t/2)\frac{2|x_t|}{1 + x_t^2} \le \gamma_t(1 - b_t/2)$, attained at $|x_t| = 1$.
 

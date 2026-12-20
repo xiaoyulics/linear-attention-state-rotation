@@ -8,6 +8,7 @@
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{placeins}
+\usepackage{needspace}
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
@@ -44,16 +45,16 @@
 \coverhighlights{%
   \vspace{-5pt}%
   \begin{tcolorbox}[enhanced, frame hidden, colback=ImpThmBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=4.5pt]
-    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpPetrol}1.\enspace Quarter-turn necessity \& Arithmetic Tensor Geometry motivation.}\enspace
-    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}Local symmetric $\mathrm{PSD}$ updates lose $\ge 75\%$ of squared pointer energy per orthogonal hop ($4^{-h}$), while zero error on $(X,Y)\mapsto(-Y,X)$ under $\|T\|_{\mathrm{op}}\le 1$ forces a $90^\circ$ turn ($\le 4\sqrt{\mathcal{L}_{\mathrm{swap}}}$). Pairing symmetric regression with an orientation-odd two-key generator damped at $\tau=2^{-b/2}$ factors each step into a tilted delta update plus an $\mathrm{SO}(d_k)$ rotation.\par}
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpPetrol}1.\enspace When a quarter-turn is necessary.}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}On a local chain of $h$ orthogonal hops, symmetric PSD contractions retain at most $4^{-h}$ of the target energy. A single reflection can transport one value, but its two cross-coefficients have the same sign. Exact signed exchange forces a $90^\circ$ rotation under the assumptions above.\par}
   \end{tcolorbox}%
   \begin{tcolorbox}[enhanced, frame hidden, colback=ImpLemBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=4.5pt]
-    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpTeal}2.\enspace One cached key (+0.78\% state), $8\times$ smaller chunk inversion \& 128K H100 memory.}\enspace
-    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}Reusing $\hat{k}_t$ across adjacent steps confines $C$ rank-$2$ updates to $C{+}1$ keys and halves triangular inversion via a $C\times C$ Schur scan. Checkpointing macro-chunk boundaries runs $32\text{B}$-width operator F+B at $128\text{K}$ tokens in $19.47\text{ GiB}$ peak HBM on $\mathrm{H100}$, while $1{,}024$-step Triton decode sustains $87.3$--$94.3\%$ of Gated DeltaNet throughput.\par}
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpTeal}2.\enspace One cached key per head.}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}The extra key costs $0.78\%$ of matrix storage at $d_v=128$. Reducing the solve from $2C$ rows to $C$ divides inversion GEMM work by eight. On H100, a checkpointed forward and backward pass at $32\text{B}$ layer width uses $19.47$ GiB at $128$K tokens. Stateful Triton decode reaches $87.3$--$94.3\%$ of Gated DeltaNet throughput over $1{,}024$ steps.\par}
   \end{tcolorbox}%
   \begin{tcolorbox}[enhanced, frame hidden, colback=ImpRemBg, boxrule=0pt, arc=4.5pt, left=11pt, right=11pt, top=5.5pt, bottom=5.5pt, before skip=0pt, after skip=0pt]
-    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpAmber}3.\enspace Causal transport proof, 125M--760M H100 pretraining \& 7B--32.8B BF16 hybrids.}\enspace
-    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}CDA reaches $79.3\%$ $4$-hop paired pointer accuracy ($8.2\%$ query-off vs.\ $99.9\%$ off-path-off); \texttt{CDA-muP} leads sub-quadratic $350\text{M}$ FineWeb-Edu ($57.32$, $58.88$ at $16\text{K}$) while \texttt{CDA-Sel} ($76.9^\circ$--$114.1^\circ$ angles) leads sub-quadratic zero-shot Python at $350\text{M}$ ($75.75$) and $760\text{M}$ ($230.82$ vs.\ $230.47$ Transformer++, $301.17$ GDN); and $7\text{B}$--$32.8\text{B}$ $\mathrm{BF16}$ hybrids reach $20.0$--$21.8\%$ $4$-shot GSM8K ($3.9$--$5.5\times$ GLA).\par}
+    {\noindent\sffamily\fontsize{8.5}{10.6}\selectfont\bfseries\color{ImpAmber}3.\enspace What transfers beyond the pointer task?}\enspace
+    {\fontsize{8.5}{11.1}\selectfont\color{ImpInk}At $350\text{M}$, width-scaled gates reach $57.32$ perplexity on FineWeb-Edu. Unscaled, zero-centered gates reach $75.75$ on held-out Python and $230.82$ at $760\text{M}$. Across $7\text{B}$--$32.8\text{B}$ hybrids, the best CDA variants reach $20.0$--$21.8\%$ on four-shot GSM8K, yet solve at most three of $96$ pairs per multi-hop tracking condition.\par}
   \end{tcolorbox}%
 }
 
@@ -87,46 +88,43 @@
 \maketitle
 \input{sections/0_abstract}
 
-% Page 2: Full-Width (1.0\textwidth, Unshrunk!) Figure 1 at Top + Compact Two-Column Contents Below
+% A full contents page, including the appendix subsections.
 \clearpage
 \thispagestyle{plain}
-{\noindent\begin{minipage}{\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_whiteboard_sketchnote.pdf}
-  \captionof{figure}{\textbf{Moving a value without rewriting it.} A bisector projection sends $(1,0)$ to $(1/2,1/2)$, leaving one quarter of the initial squared signal at $B$. The bars show the sharp bound on local orthonormal chains. A quarter-turn reaches $(0,1)$ and also sends $B$ to $-A$. The middle plot shows transverse sensitivity to the previous unit key for $d_k\ge3$. At right, chunk $c$ reads $S_{[c]}$ and emits $S_{[c+1]}$. Pass~C shows the WY readout with $\Lambda_c=\operatorname{Diag}(e^{\psi_c})$. Schur uses equivalent regrouped coefficients. Single-token decode bypasses the chunk passes. The state comparison assumes equal precision.}
-  \label{fig:architecture}
-  \label{fig:overview}
-\end{minipage}\par}
-\vspace{10pt}
-\noindent{\color{ImpDisplay}\rule{\textwidth}{0.75pt}}\par
-\vspace{6pt}
-\noindent{\sffamily\large\bfseries\color{ImpDisplay}Contents}\par
-\vspace{-1pt}
-{\begingroup
-  \fontsize{8.35}{10.15}\selectfont
-  \setlength{\columnsep}{20pt}%
-  \cftsetrmarg{2.55em plus 5em}%
+\pdfbookmark[1]{Contents}{contents}
+\noindent{\color{ImpDisplay}\rule{\textwidth}{0.85pt}}\par
+\vspace{9pt}
+\noindent{\sffamily\LARGE\bfseries\color{ImpDisplay}Contents}\par
+\begingroup
   \hyphenpenalty=10000\relax
   \exhyphenpenalty=10000\relax
-  \setlength{\cftbeforesecskip}{3.2pt}%
-  \setlength{\cftbeforesubsecskip}{0.9pt}%
-  \renewcommand{\cftsecfont}{\sffamily\fontsize{8.55}{10.3}\selectfont\bfseries\color{ImpDisplay}}%
-  \renewcommand{\cftsecpagefont}{\sffamily\fontsize{8.55}{10.3}\selectfont\bfseries\color{ImpPetrol}}%
-  \renewcommand{\cftsubsecfont}{\fontsize{8.1}{9.8}\selectfont\color{ImpInk}}%
-  \renewcommand{\cftsubsecpagefont}{\sffamily\fontsize{8.0}{9.8}\selectfont\color{ImpMuted}}%
-  \renewcommand{\cftsecleader}{\color{ImpRule}\cftdotfill{3.2}}%
-  \renewcommand{\cftsubsecleader}{\color{ImpRule}\cftdotfill{3.2}}%
+  \let\ContentsRef\ref
+  \renewcommand{\ref}[1]{\ContentsRef*{#1}}%
+  \setlength{\columnsep}{21pt}%
+  \setlength{\multicolsep}{10pt}%
+  \fontsize{9.0}{10.9}\selectfont
+  \cftsetrmarg{1.95em plus 7em}%
+  \setlength{\cftbeforesecskip}{9pt plus 2pt}%
+  \setlength{\cftbeforesubsecskip}{3.25pt plus .8pt}%
   \setlength{\cftsecnumwidth}{1.5em}%
-  \setlength{\cftsubsecindent}{1.2em}%
-  \setlength{\cftsubsecnumwidth}{2.05em}%
-  \begin{multicols}{2}%
-  \makeatletter\@starttoc{toc}\makeatother
-  \end{multicols}%
-\endgroup}
+  \setlength{\cftsubsecindent}{1.40em}%
+  \setlength{\cftsubsecnumwidth}{2.0em}%
+  \renewcommand{\cftsecfont}{\sffamily\fontsize{9.45}{11.25}\selectfont\bfseries\color{ImpDisplay}}%
+  \renewcommand{\cftsecpagefont}{\sffamily\fontsize{9.45}{11.25}\selectfont\bfseries\color{ImpPetrol}}%
+  \renewcommand{\cftsubsecfont}{\fontsize{8.95}{10.85}\selectfont\color{ImpInk}}%
+  \renewcommand{\cftsubsecpagefont}{\sffamily\fontsize{8.8}{10.85}\selectfont\color{ImpMuted}}%
+  \begin{multicols}{2}
+    \makeatletter\@starttoc{toc}\makeatother
+  \end{multicols}
+\endgroup
 \clearpage
 
 % Pages 3+: Main Monograph
+% Keep the opening figure full width. Adjust the leading only in the introduction.
+\begingroup
+\linespread{0.96}\selectfont
 \input{sections/1_introduction}
+\endgroup
 \input{sections/2_pathology}
 \input{sections/3_method}
 \input{sections/4_experiments}
@@ -134,15 +132,18 @@
 \input{sections/6_conclusion}
 \label{end-of-main}
 
-\vspace{1.2em}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
 \bibliography{refs}
 
 \clearpage
 \appendix
-\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\phantomsection
 \section*{Appendix}
+\addcontentsline{toc}{section}{Appendix guide and reproducibility}
 \vspace{-4pt}
-For the proof of necessity start with Appendix~\ref{app:proof_thm1}. For an implementation, start with Algorithm~\ref{alg:fcm}, then use Appendix~\ref{app:proof_thm4} to assemble the two systems.
+Appendix~\ref{app:proof_thm1} proves the quarter-turn criterion. Algorithm~\ref{alg:fcm} and Appendix~\ref{app:proof_thm4} give the two chunk implementations. Appendix~\ref{app:open-problems} develops six open questions, each with a concrete test.
 
 \begin{table}[!htbp]
 \caption{Reader's guide to the appendix.}

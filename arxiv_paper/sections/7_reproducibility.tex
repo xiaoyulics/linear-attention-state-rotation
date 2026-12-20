@@ -1,5 +1,19 @@
 \paragraph{Reproducibility and compute provenance.}
-The scripts \texttt{verify\_theorems.py} and \texttt{verify\_harness2\_theorems.py} in \texttt{operators/} test algebraic identities. Under \texttt{experiments/}, \texttt{run\_additive\_bottleneck\_profiler.py} evaluates the incremental fits, \texttt{pointer\_chains.py} trains all eight pointer arms from scratch with verified identical per-seed minibatch SHA256 digests and runs frozen rotation-factor interventions (\texttt{results/pointer\_chains.json}), and \texttt{check\_schur.py} compares automatic derivatives and A100 operator timings. Matched $\mathrm{NVIDIA}$ $\mathrm{H100}$-$80\mathrm{GB}$ and $2\times\mathrm{H100}/\mathrm{H200}$ experiments use \texttt{operators/cda.py} and three scripts under \texttt{experiments/}: \texttt{pretrain.py}, \texttt{convert\_hybrid.py}, and \texttt{benchmark\_kernels.py}, with verified outputs archived in \texttt{results/h100/m1\_h100\_pretrain.json}, \texttt{m2\_h100\_foundation.json}, and \texttt{m3\_h100\_roofline.json}; earlier multi-device records remain in \texttt{results/baselines/}. The 64K hybrid cache estimates follow the formula in Table~\ref{tab:preset-ledger}.
+The following checks use the code and saved results accompanying the paper. Run scripts from the repository root. The hardware sweeps and training runs are separate from the algebraic checks.
+
+\paragraph{Algebra and gradients.}
+The scripts \texttt{operators/verify\_theorems.py} and \texttt{operators/verify\_harness2\_theorems.py} test algebraic identities. In \texttt{experiments/}, \texttt{run\_additive\_bottleneck\_profiler.py} evaluates incremental gains and \texttt{check\_schur.py} compares derivatives and operator timings. For the all-input comparison, differentiate $(Q,K,V,\gamma,\beta,m)$ at identical inputs with a common output cotangent. A partial final chunk tests both the output mask and the saved boundary key.
+
+\paragraph{Pointer pairs and interventions.}
+Use \texttt{experiments/pointer\_chains.py} and \texttt{results/pointer\_chains.json}. The three seeds are $2026$, $2027$ and $2028$. Each held-out depth uses $256$ pairs with seed $90000+h$. The reported spread is the population standard deviation across the three runs. Compare \texttt{full}, \texttt{no\_R\_old\_query\_path} and \texttt{no\_R\_old\_other\_chain\_matched} within the same seed and depth. The intervention on \emph{all} other chains removes three times as many rotations.
+
+\paragraph{Language models and hardware.}
+The three records below are in \texttt{results/h100/}. Their drivers are in \texttt{experiments/} and use \texttt{operators/cda.py}. Earlier multi-device runs are kept separately in \texttt{results/baselines/}.
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt,topsep=2pt]
+\item \texttt{pretrain.py} produces the runs summarized in \texttt{m1\_h100\_pretrain.json}. Match the corpus, size, architecture and step before comparing perplexities. The sampler digest covers the starting offsets of the first $16$ minibatches. Domain angle statistics are computed separately for prose and Python.
+\item \texttt{convert\_hybrid.py} corresponds to \texttt{m2\_h100\_foundation.json}. Select the $3{:}1$ schedule under \texttt{stage2\_distilled} for Table~\ref{tab:app-benchmarks}C. GSM8K intervals resample problems, whereas tracking counts a pair only if both members are correct. Frozen replay uses its own evaluation loop with a smaller cap.
+\item \texttt{benchmark\_kernels.py} corresponds to \texttt{m3\_h100\_roofline.json}. Distinguish the $4$K geometry sweep from the length sweep. In the latter, compare \texttt{schur\_1c\_c64} and \texttt{schur\_1c\_ckpt8\_c64} to isolate checkpointing. The cache estimates of Table~\ref{tab:preset-ledger} exclude temporary allocations included in measured operator peaks.
+\end{enumerate}
 
 \paragraph{AI assistance.}
 The author used AI tools for mathematical checks, code review, figure preparation, editing and bibliography checks. The author takes responsibility for all derivations, implementations and reported results.

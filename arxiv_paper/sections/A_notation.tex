@@ -222,14 +222,14 @@ We summarize the homogeneous transition $\mathcal{A}_t(S)$, auxiliary state, and
 \subsection{Worked Two- and Three-Dimensional Numerical Walkthrough}
 \label{app:worked-2d}
 
-Fix $\mathrm{BF16}$ default damping $\tau = 2^{-3.5} \approx 0.088388$ ($\tau^2 = 2^{-7} = 1/128$).
+Fix $\tau=2^{-3.5}$, so $\tau^2=1/128$. We first track a value, then perturb the key that selects its plane.
 \begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2pt]
-  \item \textbf{Two-Hop Orthogonal Transport in $d_k = 3$ ($e_1 \to e_2 \to e_3$):} Take $e_1 = (1,0,0)^\top$, $e_2 = (0,1,0)^\top$, $e_3 = (0,0,1)^\top$, and initialize $S_0 = e_1 v_\star^\top$ with $\hat{k}_0 = e_1$. At hop $1$ ($\hat{k}_1 = e_2$), $\rho_1 = 0$, $p_1 = e_1$, $u_1 = \sqrt{128/129}\,e_1$, and $s_1^2 = 128/129$. Choosing $(\gamma_1, r_1, m_1) = (1, 0, -\sqrt{129/128})$ gives $x_1 = m_1 s_1 = -1$ and $\Delta_1 = 2$. Restricted to $(e_1, e_2)$, Theorem~\ref{thm:fcm}(1) gives $w_{1,1} = e_2 - e_1$ and $w_{1,2} = \sqrt{129/128}(e_2 + e_1)$, so
+  \item \textbf{Two orthogonal hops in three dimensions.} Let $e_1,e_2,e_3$ be the coordinate vectors, $S_0=e_1v_\star^\top$ and $\hat k_0=e_1$. At key $\hat k_1=e_2$ we have $p_1=e_1$, $u_1=\sqrt{128/129}\,e_1$. Taking $(\gamma_1,r_1,m_1)=(1,0,-\sqrt{129/128})$ gives $x_1=-1$, $\Delta_1=2$. In Theorem~\ref{thm:fcm}(1), $w_{1,1}=e_2-e_1$ and $w_{1,2}=\sqrt{129/128}(e_2+e_1)$. Hence
   \[
     Q_{1\mid\operatorname{span}(e_1,e_2)} = I_2 - \begin{pmatrix} 1 & 1 \\ -1 & 1 \end{pmatrix} = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix} \in \mathrm{SO}(2)
     \;\implies\; Q_1 e_1 = e_2,\quad Q_1^\top e_1 = -e_2.
   \]
-  Repeating at hop $2$ ($\hat{k}_2 = e_3, \hat{k}_1 = e_2$) with $(\gamma_2, r_2, m_2) = (1, 0, -\sqrt{129/128})$ maps $Q_2 e_2 = e_3$, delivering $S_2^\top e_3 = v_\star$ ($\eta_2^{\mathrm{CDA}} = 1$, while reversing $Q_j \to Q_j^\top$ flips sign by $(-1)^h$ per hop, explaining Figure~\ref{fig:pointer_replay}b). By contrast, optimal $\mathrm{PSD}$ rank-$1$ projection uses difference bisectors $n_1 = \frac{e_1 - e_2}{\sqrt{2}}$ and $n_2 = \frac{e_2 - e_3}{\sqrt{2}}$ at $\beta_1 = \beta_2 = 1$:
+  With the same gates at $\hat k_2=e_3$, $Q_2e_2=e_3$ and $S_2^\top e_3=v_\star$. Transposing every turn changes the sign at each hop, giving $(-1)^h$ after $h$ hops. Two local PSD projections with $n_1=(e_1-e_2)/\sqrt2$ and $n_2=(e_2-e_3)/\sqrt2$ instead give
   \[
     (I_3 - n_1 n_1^\top)e_1 = \tfrac{1}{2}e_1 + \tfrac{1}{2}e_2, \qquad
     (I_3 - n_2 n_2^\top)\bigl(\tfrac{1}{2}e_1 + \tfrac{1}{2}e_2\bigr) = \tfrac{1}{2}e_1 + \tfrac{1}{4}e_2 + \tfrac{1}{4}e_3,

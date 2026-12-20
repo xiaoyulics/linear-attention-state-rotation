@@ -1,50 +1,173 @@
 \section{Future Work and Open Problems}
 \label{app:open-problems}
 
-Our theoretical bounds and $0.5\text{B}$--$32.8\text{B}$ evaluations characterize single-plane consecutive-key state rotation with one state matrix and one previous key per head, motivating six concrete open problems across multi-plane transport, native $\mathrm{FP8}$ Tensor Core solvers, non-adjacent clause bridging, optimal hybrid anchor placement, well-conditioned speculative rollback, and long-horizon RLVR credit assignment.
+Which four rotations should a head keep? In the frozen pointer model, removing those on the queried chain lowers paired accuracy from $79.30\%$ to $8.21\%$. Removing four on a different chain raises it to $89.19\%$ (Table~\ref{tab:mechanistic_paired_vt}). An experimenter can identify the relevant chain from the generator. A recurrent head reading a program must discover which assignment matters, keep its source available, and decide when to move the stored value.
 
+This distinction connects the six questions below. A failed exchange may reflect too few active directions (G.1), a lost source address (G.3), or a need to revisit earlier tokens (G.4). Even a correct exchange can be expensive to train at low precision (G.2) or to verify across competing continuations (G.5). G.6 asks whether learning can identify consequential decisions when feedback arrives much later. We give small cases that isolate these difficulties and propose experiments to distinguish them. The proposed extensions have yet to be evaluated.
+
+\clearpage
 \subsection{Multi-Plane State Rotation Over Disjoint Two-Dimensional Planes}
 
-\begin{openproblem}[Rank-$2p$ Multi-Plane Cayley Rotation Over Causal Key Windows]
+Consider a parallel assignment that exchanges two pairs of registers at once. The two signed exchanges commute, so a head with two steps could perform them in either order. Can it do both in one step? A single CDA head can implement one signed exchange in the plane of two consecutive keys. It can also move a vector containing many features at once. Those features all follow the same address transformation, however. Doubling the value width therefore leaves open the question of how to send two independent pairs of addresses in different directions.
+
+\paragraph{A one-step limit for two simultaneous exchanges.}
+Take $2p$ orthonormal addresses in the columns of $U$, with $2p\le d_k$, and request the same quarter-turn $J$ on each pair. Write $J_p=\operatorname{Diag}(J,\dots,J)$ in block notation. As in Theorem~\ref{thm:multihop}(2), let $P$ have independent, centered payload rows of unit expected squared norm. Set $\mathcal L_p=\mathbb E\|U^\top(TUP+B)-J_pP\|_F^2/(2p)$ for a write $B$ independent of $P$. A fixed single-plane update $T$ has $M=U^\top T U=\gamma I_{2p}+D$ with $\operatorname{rank}D\le2$ by~\eqref{eq:fcm_closed}. Independence removes the cross term, giving
+\[
+ \mathcal L_p \ \ge\ \frac{\|M-J_p\|_F^2}{2p}
+ \ \ge\ \frac{2p-2}{2p}(1+\gamma^2).
+\]
+Indeed, at least $2p-2$ orthonormal directions lie in $\ker D$. On each, $\gamma I_{2p}-J_p$ has squared gain $1+\gamma^2$ since $J_p$ is skew and orthogonal. For $p=2$ and $\gamma=1$ the bound is one. Turning one pair perfectly and leaving the other untouched attains it. This isolates a one-step limitation with fixed reads. A second step or another head gives the model another opportunity to act.
+
+\begin{openproblem}[Simultaneous rotations with a shared key window]
 \label{prob:multiquery-grassmann}
-Rotating $p \ge 2$ mutually orthogonal $2\text{D}$ planes simultaneously in one step requires an active subspace of dimension $2p$ drawn from a causal window $\{\hat{k}_{t-2p+1}, \dots, \hat{k}_t\}$ (retaining $(C + 2p - 1)$ shared keys across a chunk of length $C$):
-\begin{enumerate}[label=(\roman*), leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
-\item Construct a pole-free damped frame $U_t \in \mathbb{R}^{d_k \times (2p)}$ that enforces cross-plane orthogonality ($G_{t,s} G_{t,s'} = 0$ for $s \neq s'$, so $(I + \sum_{s=1}^p G_{t,s})^{-1}$ decouples into $p$ independent $2\times 2$ blocks) while keeping all key Jacobians uniformly bounded by $c_p \tau^{-1}$ across arbitrary rank degeneracies $\operatorname{rank}(U_t) < 2p$.
-\item Determine whether the resulting rank-$2p$ intra-chunk coupling admits a $(pC)\times(pC)$ Schur-eliminated solver keeping cross-chunk state GEMMs at $(6 + O(p/C))d_k d_v$ FLOPs/token.
-\end{enumerate}
+Can a head use the last $2p$ normalized keys to turn $p$ mutually orthogonal planes independently, recover exact signed exchanges on orthonormal windows, and keep the generator's key Jacobian bounded by $c_p/\tau$ for bounded gates as the window loses rank? Can the chunk solve retain at most $pC$ rows after elimination?
 \end{openproblem}
 
+\paragraph{What should happen when two planes meet?}
+If two pairs choose the same plane, their joint span cannot supply two mutually orthogonal frames. One option is to let the weaker generator vanish. A useful test takes one pair gradually into the span of another and then separates them in reverse order. Track the action on the surviving pair, the largest tangent derivative and the effect of permuting the pairs. A hard priority rule can change abruptly when two residual norms cross. Exact orthogonality would give $G_{t,i}G_{t,j}=0$ for distinct plane-supported generators, making the local inverse blockwise. Smooth selection of these blocks is the difficulty.
+
+\paragraph{When would the extra keys pay for themselves?}
+A sliding window uses at most $C+2p-1$ keys per chunk. Projecting and reconstructing through this basis and reading the incoming state would cost $(6+4(2p-1)/C)d_kd_v$ state GEMM FLOPs per token. This count excludes frame construction and the triangular solve. Compare two planes against two sequential turns and two narrower heads at matched state bytes, reporting latency and the fraction of examples where \emph{both} pairs are correct. A gain confined to simultaneous assignments would justify spending the extra registers selectively. If a second sequential turn works just as well at lower cost, the relevant resource is the number of updates available per token.
+
+\clearpage
 \subsection{Native \texorpdfstring{$\mathrm{FP8}$}{FP8}-E4M3 Tensor Core Block-Doubling and Schur Solvers}
 
-\begin{openproblem}[Backward-Error Stability of $\mathrm{FP8}$ Intra-Chunk Triangular Inversion]
+The chunk solver replaces many sequential state updates with a few dense products. This makes the precision of the products consequential. A small error in one rounded state affects subsequent tokens through the recurrence. A small error in a Gram entry can affect many updates within a single chunk. Proposition~\ref{prop:state-perturbation} controls propagation once the perturbations are known. It leaves their size inside the solver to be determined.
+
+The distinction matters for the measurements in Section~\ref{sec:tier3}. The reported BF16 runs invert in FP32. Figure~\ref{fig:tier1}d perturbs state precision in a separate probe. With three explicit fraction bits in E4M3~\citep{micikevicius2022fp8}, the proxy in~\eqref{eq:minimax_tau} gives $\tau=2^{-3/2}$ and a single normalized-key derivative cap of $2^{3/2}$. This controls the damped residual. It gives no bound on how accurately an inverse tile can be stored and reused.
+
+\begin{openproblem}[A precision budget for forward and backward solves]
 \label{prob:fp8-wy}
-Our analytical proxy~\eqref{eq:minimax_tau} and fixed-point state-rounding probe (Figure~\ref{fig:tier1}d) suggest testing damping $\tau_{\mathrm{def}}(3) = 2^{-1.5} \approx 0.3536$ (single-key Jacobian cap $2.83$) for $3$-bit-mantissa arithmetic, but the timed BF16 chunk solvers use inversion in $\mathrm{FP32}$ over $\mathrm{BF16}$ activations. Derive tight forward- and VJP-error bounds when both Gram construction and the $(\log_2 C - 1)$ block-doubling stages of \texttt{Schur-1C} execute directly on Hopper/Blackwell $\mathrm{FP8}$ Tensor Cores (\texttt{wgmma.mma\_async} with $\mathrm{FP32}$ accumulation \citep{micikevicius2022fp8}), characterizing the maximum chunk size $C_{\max}(b)$ before accumulated rounding exceeds $2^{-b}$.
+For a specified scaling and rounding rule, which Gram products and which of the $\log_2 C-1$ doubling stages in \texttt{Schur-1C} can use E4M3 operands with FP32 accumulation? Bound the output, outgoing-state and vector--Jacobian product errors, and determine the largest chunk length that admits a uniform error guarantee on a stated input class.
 \end{openproblem}
 
+\paragraph{Where to look for amplification.}
+Write the exact system in~\eqref{eq:schur_1c} as $MX=F$ and take an upstream derivative $Z$ with respect to $X$. Its adjoint solves $M^\top Y=Z$. For candidate solutions $\widehat X,\widehat Y$, compute both residuals against the original, high-precision coefficients.
+\[
+ \widehat X-X=M^{-1}(M\widehat X-F),\qquad
+ \widehat Y-Y=M^{-\top}(M^\top\widehat Y-Z).
+\]
+A residual computed only against a quantized $M$ can miss Gram error entirely. Even with exact coefficients, the unit diagonal alone gives no useful uniform guarantee. For example, the inverse of $\left(\begin{smallmatrix}1&0\\a&1\end{smallmatrix}\right)$ contains $-a$. A large $|a|$ would amplify a first-row residual. A CDA-specific bound has to exploit the attainable gates and key correlations. The coefficient gradient also involves $-YX^\top$ before projection onto the free entries, so both solution errors matter.
+
+\paragraph{A testable error budget.}
+For each nonzero reference array $W$, use $\|\widehat W-W\|_F/\|W\|_F$ and specify an absolute tolerance near zero. A threshold such as $2^{-b}$ should apply to the worst required output or gradient, since a small error in one large tensor can hide a failed gate gradient in a pooled norm. Report the largest tested $C$ meeting this criterion separately for each scaling rule.
+
+
+Start with $C=16,32,64,128$ and fixed inputs. Quantize the Gram products alone, then one doubling stage at a time, then their combination. Vary the angle between successive keys independently of the dynamic range within each tile. Include nearly parallel runs, alternating signs and isolated outliers. Record clipping, scale changes and residuals at each stage. Compare all six input gradients with the sequential FP64 recurrence using the same upstream cotangent and an explicit convention for differentiating through casts.
+
+A useful outcome is a rule for switching selected tiles back to FP32. Report the error tail and fallback rate alongside end-to-end time, including scaling and recomputation. If only the last doubling stage dominates the error, retaining that stage in higher precision could preserve most of the speed benefit. Frequent fallback on real sequences would weaken the case for a native FP8 solve.
+
+\clearpage
 \subsection{Content-Latched Key Registers for Non-Adjacent Aliasing}
 
-\begin{openproblem}[Syntactic Key Latching Within a $(C+1)$-Dimensional Chunk Basis]
+In a program, a value can be computed, held through several unrelated statements, and finally bound to a new name. Suppose the head sees a marker identifying the source when the value is computed. By the time the destination appears, the previous key may describe the end of an unrelated statement. Does the head still have access to the source if the value itself has survived perfectly?
+
+\paragraph{A missed transfer with no forgetting.}
+Let $a,b,d$ be orthonormal. Store $S=aX^\top$ and set $\gamma=1$, $r=m=0$ throughout a gap whose final key is $d$. At destination $b$, disable new writes by setting $r=0$. The adjacent-key generator acts in $\operatorname{span}(d,b)$, so $Q a=a$ for every rotation gate. The read at $b$ is zero even though the read at $a$ is still $X$. This construction fixes the keys. A convolution or an earlier layer could encode $a$ again, as discussed in Section~\ref{sec:boundaries}.
+
+Consider using a register $a_{t-1}$ in place of $\hat k_{t-1}$ in~\eqref{eq:fitting_u}. Start at $a_0=0$ and read before updating. A scalar $\zeta_t\in[0,1]$ controls replacement.
+\[
+ \widetilde a_t=(1-\zeta_t)a_{t-1}+\zeta_t\hat k_t,\qquad
+ a_t=\frac{\widetilde a_t}{\sqrt{\tau^2+\|\widetilde a_t\|_2^2}}.
+\]
+During a pure hold ($\zeta_t=0$), a nonzero register keeps its direction. Its inverse squared norm obeys $q_t=1+\tau^2q_{t-1}$, so for $0<\tau<1$ the squared norm tends to $1-\tau^2$. If $a_{t-1}=\alpha a$ with $\alpha>0$ at the destination, then $u_t=s a$ with $s=\alpha/\sqrt{\tau^2+\alpha^2}$. With an unrestricted gate, $m_t=-1/s$, $r_t=0$ and $\gamma_t=1$ send $a$ exactly to $b$. This calculation assumes the head already knows when to hold.
+
+\begin{openproblem}[Learning which source to keep]
 \label{prob:clause-bridging}
-As noted in Section~\ref{sec:boundaries}, $u_t \in \operatorname{span}(\hat{k}_t, \hat{k}_{t-1})$ couples adjacent keys. Suppose we replace $\hat{k}_{t-1}$ by a scalar-gated latch register $\tilde{a}_t = (1 - \zeta_t) a_{t-1} + \zeta_t \hat{k}_t \in \mathbb{R}^{d_k}$ ($\zeta_t \in [0,1]$) followed by $\tau$-damped scalar rescaling $a_t = \tilde{a}_t / \sqrt{\tau^2 + \|\tilde{a}_t\|_2^2}$. Because scalar rescaling preserves linear spans, every $a_{c,t}$ inside chunk $c$ still lies in $\operatorname{span}\{a_{c,0}, \hat{k}_{c,1}, \dots, \hat{k}_{c,t}\}$, so the entire chunk's active subspace dimension remains at most $\min(d_k, C + 1)$ for \emph{arbitrary} scalar schedules $\zeta_t$. Characterize: (i) how to generalize \texttt{Schur-1C}~\eqref{eq:schur_1c} when $a_{c,t}$ persists across multiple tokens ($A_{\mathrm{sub}}$ becomes lower-triangular semiseparable rather than strictly first-subdiagonal), and (ii) whether learned latching ($\zeta_t \in [0,1]$) enables single-layer pointer transport across $L_{\mathrm{gap}} \gg 1$ intervening distractor tokens without short convolutions.
+Can a single layer learn to retain and release the right source across gaps much longer than those seen in training, without a short convolution? Can it do so while preserving the parallelism of the $C\times C$ solve in~\eqref{eq:schur_1c}?
 \end{openproblem}
 
+\paragraph{What survives chunking?}
+Write $a_t=\lambda_t a_{t-1}+\mu_t\hat k_t$ by absorbing the common denominator into both scalars. Within a chunk the coefficient of key $i$ at time $t\ge i$ is $\mu_i\prod_{j=i+1}^t\lambda_j$. The incoming register and $C$ local keys still span all updates. For any cut $i\le k<t$, the coefficient factors as $(\mu_i\prod_{j=i+1}^{k}\lambda_j)(\prod_{j=k+1}^t\lambda_j)$. Thus every block across a time cut has rank at most one, even when some $\lambda_j$ vanish. The denominator, however, depends on the preceding register. Computing these scalars in parallel is a separate obstacle. For binary gates supplied in parallel, a prefix scan can locate the last replacement and count subsequent holds. The scalar recurrence for $q_t$ then supplies the norm. A soft gate adds an inner product with the new key, so this shortcut no longer suffices.
+
+\paragraph{Does the head release an obsolete binding?}
+Pair examples that differ only in whether a second assignment supersedes the first. Compare adjacent keys, a short convolution, a learned register and an oracle replacement schedule across gaps straddling chunk boundaries. Measure source alignment, the value remaining at the source and paired destination accuracy separately. Forcing one premature replacement tests whether the register matters. If alignment survives while the source read decays, extra address storage alone will not repair the failure.
+
+\clearpage
 \subsection{Data-Driven Placement of Sparse Full-Attention Anchor Layers}
 
-\begin{openproblem}[Layer-Selective Allocation of $A$ Full-Attention Anchors]
+A full-attention layer can revisit the token where a variable was defined. Its position determines which computations can use the recovered value. An early lookup leaves many layers to propagate the result, but the model may only learn which definition matters after processing a later condition. A late lookup has access to a more developed query and leaves fewer layers to act on the answer. Two lookups can therefore serve different purposes even when they attend to the same token.
+
+\paragraph{A choice hidden by the cache budget.}
+For Qwen3-8B in Table~\ref{tab:hybrid_8b_32b}, the nine-anchor CDA conversion reaches WikiText-2 perplexity $11.45$ at a projected $2.277$ GiB. With two anchors the corresponding figures are $17.02$ and $0.533$ GiB. Both the number and the positions change. In the $36$-layer model, all $\binom{36}{2}=630$ two-anchor masks cost the same under the batch-one BF16 accounting at $65{,}536$ tokens in Table~\ref{tab:preset-ledger}. How much of the observed perplexity gap could we recover by moving the two anchors alone?
+
+Task-guided greedy replacement in Distill-then-Replace~\citep{xia2026distillreplace} and learned mixing followed by discrete selection in FlashMorph~\citep{lan2026morphing} supply two starting points. For CDA, a layer that transfers poorly in isolation could still become dispensable if an earlier anchor helps the recurrent layers preserve the right binding. Conversely, two large local conversion errors could reflect the same missing lookup.
+
+\begin{openproblem}[Which two layers should retain token access?]
 \label{prob:hybrid-placement}
-Our hybrid conversions place $A$ full-attention layers on a uniform stride ($\ell \bmod 4 = 3$ or $\ell \bmod 16 = 15$), yet Protocol~B reveals a sharp gap between $0$-shot ($26.3\%$--$30.0\%$) and $4$-shot ($11.3\%$--$23.8\%$) \texttt{GSM8K} recovery under low-budget conversion. Given an $L$-layer pretrained checkpoint with measured per-layer attention-transfer residuals and key-collinearity profiles (Table~\ref{tab:app-fleet-audit}), formulate and solve the subset-selection problem choosing $A$ anchor layers $\mathcal{L}_{\mathrm{attn}} \subset \{0,\dots,L-1\}$ to maximize multi-shot mathematical reasoning retention at a fixed static $64\text{K}$ cache budget.
+At fixed cache and conversion budgets, can calibration examples predict which anchor pairs preserve few-shot reasoning after conversion? How much does the choice depend on the recurrent operator, the task and the distance to the evidence?
 \end{openproblem}
 
+\paragraph{Testing whether the anchors interact.}
+Let $V_{ij}$ be the negative validation loss after the same short conversion with anchors $i,j$. For four distinct layers consider the difference
+\[
+  (V_{ij}-V_{i\ell})-(V_{kj}-V_{k\ell}).
+\]
+It vanishes whenever $V_{ij}=c+s_i+s_j$. A reproducible change of sign in the preference for $j$ over $\ell$ when $i$ is replaced by $k$ would directly contradict a single ranking of layers. Each term uses two anchors. Paired calibration batches and repeated seeds help separate this interaction from optimization noise.
+
+\paragraph{A counterfactual retrieval test.}
+Give the model two nearly identical demonstrations and change which one contains a required constant. Keep the question, distractors and token counts fixed. For each mask, measure the change in log odds between the two candidate constants when the demonstration changes. A mask can improve average language loss by predicting common tokens while remaining insensitive to the one edit that changes the answer. This paired test gives the search a way to detect that failure.
+
+\paragraph{How to spend a limited search budget.}
+Screen the pairs on a calibration split using divergence from teacher predictions and per-layer transfer residuals. Include key collinearity as a candidate predictor and test its incremental value. Give the shortlisted masks, uniform spacing, early and late pairs, and random controls equal conversion updates. Report search cost separately. Freeze the choice before evaluating zero- and four-shot GSM8K with varied demonstration order, code perplexity and paired variable tracking. Test long contexts directly by moving the relevant definition farther from the query. A mask that transfers across tasks would give a reusable conversion rule at unchanged cache size. If rankings reverse across tasks, the deployment workload belongs in the selection objective.
+
+\clearpage
 \subsection{Well-Conditioned State Rollback Under Tree Speculative Decoding}
 
-\begin{openproblem}[Low-Rank Rollback Near Singular Erasure]
+Suppose a draft model proposes two continuations of the same prefix. The first overwrites an address that the second immediately reads. Verifying the second branch from the first branch's state gives it information from a token that never occurred in its history. Even restoring the entire matrix can leave a silent error. If the cached key still belongs to the rejected child, the next token rotates in the wrong plane.
+
+\paragraph{Why reversing a rejected step can fail.}
+After subtracting the known write, reversing~\eqref{eq:fcm_closed} requires the inverse of $\gamma_t Q_t$. By~\eqref{eq:polar_factorization}, for $b_t\ne1$ its operator norm is $1/(\gamma_t|1-b_t|)$. At $r_t=1+x_t^2$ we have $b_t=1$. Two parent states differing by $n_{-,t}z^\top$ for any $z$ then have identical children for the same inputs. A gate that is useful for replacing stale information can therefore destroy exactly the information needed to reject that replacement.
+
+TreeWY~\citep{ghantasala2026treewy} verifies Gated DeltaNet trees using a WY representation and reconstructs the accepted state. ReplaySSM~\citep{liou2026replayssm} instead stores recent inputs for replay from a checkpoint. CDA couples a rank-two correction to a parent-dependent key. This makes the cost of storing corrections relative to recomputing them a concrete design choice.
+
+\begin{openproblem}[Verification from a common root]
 \label{prob:speculative-fcm}
-In tree-structured speculative decoding, rolling back rejected draft tokens without storing $B_{\mathrm{tree}}$ full $d_k\times d_v$ state copies requires either inverting $\gamma_t Q_t$ via its rank-$2$ Cayley inverse $(\gamma_t Q_t)^{-1} = \gamma_t^{-1}(I + G_t)(I - G_t)^{-1}$ or checkpointing rank-$2$ token increments. A uniformly bounded inverse for each step requires $\gamma_t \sigma_{\min}(Q_t) = \gamma_t |1 + x_t^2 - r_t|/\Delta_t \ge \kappa_{\min} > 0$ (bounded away from the singular locus $r_t = 1 + x_t^2$, i.e., $b_t = 1$). Reconstruction also needs the pre-draft previous-key register $\hat{k}_{t_0}$. Design an $\mathrm{SRAM}$-resident rank-$2$ tree-verification kernel that reconstructs accepted branch states directly from one root state $(S_{t_0}, \hat{k}_{t_0})$ plus $O(k_{\mathrm{draft}} d_h)$ rank-$2$ factors without inverting near-singular steps.
+Can a kernel compute every draft read and commit the accepted prefix from one root $(S_0,\hat k_0)$ and $O(B_{\rm tree}(d_k+d_v))$ additional scalars per head for $B_{\rm tree}$ draft nodes, including exact erasures? For which tree shapes can the working set stay in on-chip memory?
 \end{openproblem}
 
+\paragraph{An identity for a forward construction.}
+For node $j$ with parent $p$, form $E_j,A_j$ as in Theorem~\ref{thm:fcm}(1) using $\hat k_p$ as the previous key. Then
+\[
+ D_j=b_j\begin{pmatrix}1\\m_j\end{pmatrix}v_j^\top-\gamma_j A_j E_j^\top S_p,\qquad
+ S_j=\gamma_j S_p+E_jD_j.
+\]
+Number the nodes along one path locally from $1$ to $h$. Repeated substitution gives
+\[
+ S_h=\Bigl(\prod_{i=1}^h\gamma_i\Bigr)S_0+
+ \sum_{i=1}^h\Bigl(\prod_{\ell=i+1}^h\gamma_\ell\Bigr) E_iD_i .
+\]
+Left multiplication by a child's $E_j^\top$ needs a root projection and $2\times2$ products $E_j^\top E_i$ only for its ancestors. The factors fit the storage target. Materializing all ancestor products can still take quadratic space on a long chain. One can stream these products into the two rows of the projection, discard the products, then store only $D_j$ and the data defining $E_j$. This exchanges storage for repeated work. A chain of $B$ draft tokens has $B(B-1)/2$ strict draft-ancestor pairs. A fork directly from the root has none.
+
+\paragraph{What must a fast implementation preserve?}
+Compare tiled evaluation, checkpoint replay and full state copies on chains, wide forks and uneven trees. Match every node's logits to independent sequential verification, then check the next token after committing each possible prefix, including the empty one. Restore the corresponding key and any convolution history. Sweep erasures through $b_t=1$ in mixed precision. Report peak memory, spills and accepted tokens per second at equal draft quality. The useful regime is where avoiding state copies saves more time than the extra ancestor projections cost.
+
+\clearpage
 \subsection{Long-Horizon RLVR Credit Assignment Under Rotational Fast Weights}
 
-\begin{openproblem}[Testing Policy-Gradient Conditioning Over $64\text{K}$--$128\text{K}$ Reasoning Rollouts]
+A program can fail its final unit test because of a choice made thousands of tokens earlier. In reinforcement learning with verifiable rewards (RLVR), two completions may differ at that choice and receive opposite rewards. They may also make the same choice and differ because one contains an unrelated error near the end. A recurrent policy has to use the early decision when generating later code. The optimizer then has to infer from noisy terminal outcomes which early decisions to reinforce.
+
+\paragraph{What the singular values tell us.}
+With keys, gates and writes fixed, a perturbation to $S_s$ reaches $S_T$ through
+\[
+ P_{T:s}=(\gamma_TQ_T)\cdots(\gamma_{s+1}Q_{s+1}),\qquad
+ \|P_{T:s}\|_{\rm op}\le\prod_{t=s+1}^T\gamma_t .
+\]
+Even setting every $\gamma_t=1$ leaves no positive uniform lower bound on the signal. In two dimensions take $m_t=0$, $b_t=1-\eta$ with $0<\eta<1$, and alternate the two coordinate keys. Each step preserves one axis exactly. Their product is $\operatorname{diag}(1,\eta)\operatorname{diag}(\eta,1)=\eta I$. For a perturbation $az^\top$ and fixed final query $q_T$, the change in the read is $(q_T^\top P_{T:s}a)z$. This scalar transfer measures whether the decision reaches the address actually queried.
+
+\paragraph{Where learning enters.}
+For an on-policy sequence with terminal reward $R$, the contribution at token $y_t$ with history $h_t$ and action-independent baseline $c(h_t)$ is
+\[
+ g_t=(R-c(h_t))\nabla_\theta\log\pi_\theta(y_t\mid h_t).
+\]
+The score estimator uses the sampled reward directly. It does not differentiate through the intervening discrete actions. A large state response need not imply low variance of $g_t$. Methods such as DelTA~\citep{zhang2026delta} change how token gradients are weighted. Holding that choice fixed helps isolate what the state transition contributes.
+
+\begin{openproblem}[Does better transport improve delayed credit assignment?]
 \label{prob:rlvr-rollouts}
-Static cache budgets suggest that sparse $15{:}1$ $\mathrm{CDA}$ hybrids ($0.53$--$1.07\text{ GiB}$ at $64\text{K}$, Table~\ref{tab:hybrid_8b_32b}) could admit larger rollout batches within $80\text{--}140\text{ GiB}$ GPU memory than full $\mathrm{GQA}$ attention. Although $Q_t$ has at least $d_k-1$ unit singular values, $\gamma_t$ can shrink every direction and the contracted subspace can change with time. At matched rollout lengths and compute, compare gradient variance and delayed credit assignment for CDA and PSD hybrids under reinforcement learning with verifiable rewards. This hypothesis remains untested.
+At matched rollout lengths and sampled tokens, does CDA improve the signal-to-noise ratio of early policy gradients relative to a PSD hybrid with the same anchor positions? Does any gain persist on $64\text{K}$--$128\text{K}$ rollouts when the verifier supplies only a final reward?
 \end{openproblem}
+
+\paragraph{Separate the decision, the delay and the batch size.}
+Construct tasks with two legal early choices and vary the distance to the first use of the chosen value. Force each choice from a common prefix and resample continuations to estimate the difference in success probability. Keep these diagnostic samples separate from training. On independent on-policy samples, estimate $\|\mathbb E g_t\|_2^2/\operatorname{tr}\operatorname{Cov}(g_t)$ at the choice, using the same parameter block and baseline across models. Report the numerator and denominator separately, together with held-out pass rates across seeds. For the numerator, the squared norm of one sample mean is biased upward by gradient noise. With independent replicate batches drawn from the same distribution, the inner product of their mean gradients has expectation $\|\mathbb E g_t\|_2^2$. Keep negative estimates when reporting uncertainty.
+
+Repeat at equal wall time. The $0.533$ and $1.074$ GiB entries in Table~\ref{tab:preset-ledger} are projected single-sequence caches at $64\text{K}$. Training also needs weights, optimizer state, activations and workspace. A gain only with more sampled continuations would support a throughput explanation. A gain at fixed sample count concentrated on decisions with long delays would motivate testing how learned rotations protect those decisions. Neither effect has been established for long-horizon RLVR.
