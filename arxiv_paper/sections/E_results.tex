@@ -33,7 +33,7 @@ Hop 6 & 1.064/0.989/0.063 & 1.0000 & 0.0447 & 0.8961 & 0.0592 & 0.9184 & 89.6 & 
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Head-level angle and gate-capacity diagnostics across $125\text{M}$ ($144$ heads), $350\text{M}$ ($192$ heads), and $760\text{M}$ ($288$ heads; $2{,}044$ adjacent pairs/head).} Top block: matched-$\mathrm{H100}$ gate-regime comparison (\texttt{SHA256} \texttt{ffd95572588fcd1bbdcc}) evaluated on FineWeb-Edu validation prose and held-out Python code, reporting median head mean $|\phi_t|$, maximum head $95$th percentile, global token $99$th percentile, percentage of steps with $|\phi_t|\ge 45^\circ$, percentage of steps exceeding the quarter-turn threshold $|m_t|\ge\sqrt{1+\tau^2}\approx 1.004$, and maximum effective gate cap $\max_{l,i}|c_{\max}g_{l,i}|$. Bottom block: per-head complex-monodromy ($2|m_t|s_t > r_t$) summary from the earlier $g_0=0.05$ archive.}
+\caption{\textbf{Head-level angle and gate-capacity diagnostics across $125\text{M}$ ($144$ heads), $350\text{M}$ ($192$ heads), and $760\text{M}$ ($288$ heads; $2{,}044$ adjacent pairs/head).} Top block: matched-$\mathrm{H100}$ gate-regime comparison (\texttt{SHA256} \texttt{ffd95572588fcd1bbdcc}) evaluated on FineWeb-Edu validation prose and held-out Python code, reporting median head mean $|\phi_t|$, maximum head $95$th percentile, global token $99$th percentile, percentage of steps with $|\phi_t|\ge 45^\circ$, percentage of steps exceeding the quarter-turn threshold $|m_t|\ge\sqrt{1+\tau^2}\approx 1.004$, and maximum effective gate cap $\max_{l,i}|c_{\max}g_{l,i}|$. Bottom block: per-head complex-monodromy ($2|m_t|s_t > r_t$) summary from the earlier \mbox{$g_0=0.05$~archive.}}
 \label{tab:app-heads}
 \scriptsize\setlength{\tabcolsep}{1.8pt}\renewcommand{\arraystretch}{1.15}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
@@ -78,11 +78,17 @@ Largest complex / mean / p95 head & (10/3), (7/3), (0/9) & 53.33 / 15.02 / 19.28
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Extended training and conversion records.} A lists matched-$\mathrm{H100}$ $125\text{M}$--$760\text{M}$ pure-web (\texttt{ffd95572588fcd1bbdcc}) length extrapolation ($1\text{K}/4\text{K}/16\text{K}$), $125\text{M}$ and $350\text{M}$ mixed web+code+state (\texttt{baa341fb139914888afb}) FineWeb/Python perplexity (at $350\text{M}$, \texttt{GDN-Refl} reaches $69.13/6.75$; \texttt{CDA-Small} reports the verified $2{,}500$-step checkpoint), and earlier multi-device token-rank splits ($<1\text{k} / 1\text{k}\text{--}10\text{k} / >10\text{k}$, with $10{,}000$-step $\mathrm{BF16}$ stress runs in brackets). B gives Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu perplexity across Protocol~A and matched $32\text{B}$ $\mathrm{BF16}$ ($2\times\mathrm{H100}/\mathrm{H200}$, listing \texttt{CDA-muP} and \texttt{GDN-Refl}; \texttt{CDA-Small} reaches $11.73\to 6.87$ / $11.23$ at $48/16$ and $18.99\to 7.83$ / $11.86$ at $60/4$; earlier single-arm Blackwell \texttt{GDN} was $14.44\to 7.27$ and $31.19\to 9.21$). C reports full $1{,}319$-question ($7\text{B}/8\text{B}$) and $300$-question ($32\text{B}$) GSM8K exact match ($1{,}000$-resample $95\%$ bootstrap CIs) plus one-hop paired variable tracking under Protocol~M2 (decimal half-up rounding).}
+\captionsetup{justification=raggedright,skip=6pt}
+\caption{\textbf{Extended training and conversion records.} A lists matched-$\mathrm{H100}$ $125\text{M}$--$760\text{M}$ \mbox{pure-web} (\texttt{ffd95572588fcd1bbdcc}) length extrapolation ($1\text{K}/4\text{K}/16\text{K}$), $125\text{M}$ and $350\text{M}$ mixed web+code+state (\texttt{baa341fb139914888afb}) FineWeb/Python perplexity (at $350\text{M}$, \texttt{GDN-Refl} reaches $69.13/6.75$; \texttt{CDA-Small} reports the verified $2{,}500$-step checkpoint), and earlier multi-device token-rank splits ($<1\text{k} / 1\text{k}\text{--}10\text{k} / >10\text{k}$, with $10{,}000$-step $\mathrm{BF16}$ stress runs in brackets). B gives Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu perplexity across Protocol~A and matched $32\text{B}$ $\mathrm{BF16}$ ($2\times\mathrm{H100}/\mathrm{H200}$, listing \texttt{CDA-muP} and \texttt{GDN-Refl}; \texttt{CDA-Small} reaches $11.73\to 6.87$ / $11.23$ at $48/16$ and $18.99\to 7.83$ / $11.86$ at $60/4$; earlier single-arm Blackwell \texttt{GDN} was $14.44\to 7.27$ and $31.19\to 9.21$). C reports full $1{,}319$-question ($7\text{B}/8\text{B}$) and $300$-question ($32\text{B}$) GSM8K exact match ($1{,}000$-resample $95\%$ bootstrap CIs) plus one-hop paired variable tracking under Protocol~M2 (decimal half-up rounding).}
 \label{tab:app-benchmarks}
-\scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{1.14}
+% Keep the three panels together at the same type size as Tables 12 and 13.
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\setlength{\aboverulesep}{1.05pt}
+\setlength{\belowrulesep}{1.30pt}
+\renewcommand{\arraystretch}{1.045}
 \label{tab:app-8b-32b}
-\smallskip{\raggedright\bfseries\color{ImpPetrol}A. Matched-$\mathrm{H100}$ $125\text{M}/350\text{M}/760\text{M}$ pure-web $1\text{K}/4\text{K}/16\text{K}$ extrapolation, $125\text{M}$ \& $350\text{M}$ mixed web+code+state (Web/Py), and archive records.\par\vspace{1.5pt}}
+{\raggedright\hangindent=1.35em\bfseries\color{ImpPetrol}A. Matched-$\mathrm{H100}$ $125\text{M}/350\text{M}/760\text{M}$ pure-web $1\text{K}/4\text{K}/16\text{K}$ extrapolation,\newline $125\text{M}$ \& $350\text{M}$ mixed web+code+state (Web/Py), and archive records.\par\vspace{1.5pt}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Model & $125\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $350\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $760\text{M}$ $1\text{K}/4\text{K}/16\text{K}$ & $125\text{M}$ Mix & $350\text{M}$ Mix & Archive Rank [10k] \\
@@ -99,7 +105,7 @@ CDA-Small ($g_0{=}0.05$) & 65.14/77.14/68.39 & 58.11/68.23/60.37 & --- & 76.76/7
 GLA & 69.32/84.37/74.06 & 62.20/76.53/66.38 & 80.32/97.54/86.32 & 81.41/9.46 & 73.02/8.83 & 18.4/389.6/3327 [86.89] \\
 \bottomrule
 \end{tabular*}\par
-\smallskip{\raggedright\bfseries\color{ImpPetrol}B. Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu (Protocol~A for $7\text{B}/8\text{B}$ \& $32\text{B}$ $\mathrm{NF4}$; matched $2\times\mathrm{H100}/\mathrm{H200}$ for $32\text{B}$ $\mathrm{BF16}$).\par\vspace{1.5pt}}
+\vspace{4.5pt}{\raggedright\bfseries\color{ImpPetrol}B. Stage-1$\to$Stage-2 WikiText-2 and Stage-2 FineWeb-Edu (Protocol~A for $7\text{B}/8\text{B}$ \& $32\text{B}$ $\mathrm{NF4}$; matched $2\times\mathrm{H100}/\mathrm{H200}$ for $32\text{B}$ $\mathrm{BF16}$).\par\vspace{1.5pt}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 Backbone & Lin/Attn & CDA & GDN & GLA & FW (CDA/GDN/GLA) \\
@@ -120,7 +126,7 @@ Qwen2.5-32B BF16 & 48/16 & 12.70$\to$6.91 & 12.73$\to$6.82 & 39.41$\to$7.43 & 10
 Qwen2.5-32B BF16 & 60/4 & 21.44$\to$7.71 & 22.37$\to$7.70 & 133.35$\to$10.02 & 11.91/12.00/18.22 \\
 \bottomrule
 \end{tabular*}\par
-\smallskip{\raggedright\bfseries\color{ImpPetrol}C. Protocol~M2 matched-$\mathrm{BF16}$ ($3{:}1$ ratio): Official GSM8K ($1{,}319$ items for $7\text{B}/8\text{B}$, $300$ for $32\text{B}$) and $h{=}1$ paired variable tracking.\par\vspace{1.5pt}}
+\vspace{4.5pt}{\raggedright\bfseries\color{ImpPetrol}C. Protocol~M2 matched-$\mathrm{BF16}$ ($3{:}1$ ratio): Official GSM8K ($1{,}319$ items for $7\text{B}/8\text{B}$, $300$ for $32\text{B}$) and $h{=}1$ paired variable tracking.\par\vspace{1.5pt}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
 Backbone & Arm & S1$\to$S2 Wiki & S2 FW & 4-shot [95\% CI] & 0-shot [95\% CI] & Text/Code VT1 \\

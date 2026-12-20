@@ -8,7 +8,7 @@ Algorithm~\ref{alg:bwd-adjoint} gives the \texttt{WY-2C} adjoint. The independen
 \label{alg:bwd-adjoint}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Forward inputs, pair masks and gate intermediates from Algorithm~\ref{alg:fcm}, saved \texttt{WY-2C} chunk tiles $(\widetilde{K}_c, Q_c, S_{[c]}, P_c, W_c, B_c, F_c, T_c, J_c, Y_c, \Lambda_c{=}\operatorname{Diag}(e^{\psi_c}), a_c{=}e^{\psi_{c,C}})_{c=0}^{N_c-1}$ from Algorithm~\ref{alg:fcm}; upstream gradients $(\bar{O}_{0:N_c-1}, \bar{S}_{\mathrm{final}})$.
+\Require Forward inputs, pair masks and gate intermediates from Algorithm~\ref{alg:fcm}, saved \texttt{WY-2C} chunk tiles\newline $(\widetilde{K}_c, Q_c, S_{[c]}, P_c, W_c, B_c, F_c, T_c, J_c, Y_c, \Lambda_c{=}\operatorname{Diag}(e^{\psi_c}), a_c{=}e^{\psi_{c,C}})_{c=0}^{N_c-1}$ from Algorithm~\ref{alg:fcm}; upstream gradients $(\bar{O}_{0:N_c-1}, \bar{S}_{\mathrm{final}})$.
 \Ensure Input gradients away from normalization and clamp boundaries, for loss on $O,S_N$ only, $(\bar{Q}, \bar{K}, \bar{V}, \bar{\gamma}, \bar{\beta}, \bar{m}, \bar{S}_{\mathrm{in}}, \bar{k}_{\mathrm{in}})$ (overline denotes $\partial\mathcal{L}/\partial(\cdot)$).
 \State Initialize $\bar{S}_{[N_c]} \gets \bar{S}_{\mathrm{final}} \in \mathbb{R}^{d_k \times d_v}$ (zero when $\mathcal{L}$ depends only on $O$).
 \For{$c = N_c - 1$ \textbf{downto} $0$ (\textbf{Reverse Cross-Chunk State VJP})}

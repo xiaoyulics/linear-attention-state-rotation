@@ -146,7 +146,7 @@ The $C$-row system is unit lower triangular. Dense block doubling from analytic 
 \end{remark}
 
 \begin{algorithm}[!htbp]
-\caption{$(C+1)$-Key Shared-Basis Chunkwise $\mathrm{CDA}$ Prefill ($(2C)$-WY and $1C$-Schur Branches) and Fused Decode}
+\caption{$(C+1)$-Key Shared-Basis Chunkwise $\mathrm{CDA}$ Prefill ($(2C)$-WY and $1C$-Schur Branches) and~Fused~Decode}
 \label{alg:fcm}
 \footnotesize
 \begin{algorithmic}[1]
@@ -158,13 +158,13 @@ The $C$-row system is unit lower triangular. Dense block doubling from analytic 
     \State Form $\widetilde{K}_c \gets [\hat{k}_{cC}; \hat{k}_{cC+1}; \dots; \hat{k}_{(c+1)C}] \in \mathbb{R}^{(C+1)\times d_k}$ and $\psi_{c,t} \gets \sum_{s=1}^t \log\gamma_{cC+s}$ ($t \in \{1,\dots,C\}$).
     \State Explicit $\mathrm{FP32}$ residuals: $\rho_{c,t} \gets \hat{k}_{cC+t}^\top \hat{k}_{cC+t-1}$,\ $p_{c,t} \gets \hat{k}_{cC+t-1} - \rho_{c,t}\hat{k}_{cC+t}$,\ $\delta_{\perp,c,t}^2 \gets \|p_{c,t}\|_2^2$.
     \State $\xi_{c,t} \gets \mathbf{1}[\mathrm{ok}_{cC+t}\wedge\mathrm{ok}_{cC+t-1}] / \sqrt{\tau^2 + \delta_{\perp,c,t}^2}$;\quad $s_{c,t}^2 \gets \xi_{c,t}^2 \delta_{\perp,c,t}^2$;\quad $\Delta_{c,t} \gets 1 + r_{c,t} + m_{c,t}^2 s_{c,t}^2$.
-    \State Compute Gram tiles (omit the last column of $G_{c,\mathrm{kk}}$ for Schur) $G_{c,\mathrm{kk}} \gets \widetilde{K}_c \widetilde{K}_c^\top \in \mathbb{R}^{(C+1)\times(C+1)}$ and $G_{c,\mathrm{qk}} \gets Q_c \widetilde{K}_c^\top \in \mathbb{R}^{C \times (C+1)}$.
+    \State Compute Gram tiles (omit the last column of $G_{c,\mathrm{kk}}$ for Schur)\newline\hspace*{\dimexpr\algorithmicindent*2\relax}$G_{c,\mathrm{kk}} \gets \widetilde{K}_c \widetilde{K}_c^\top \in \mathbb{R}^{(C+1)\times(C+1)}$ and $G_{c,\mathrm{qk}} \gets Q_c \widetilde{K}_c^\top \in \mathbb{R}^{C \times (C+1)}$.
     \If{$\mathrm{mode} = \text{WY-2C}$}
       \State Assemble $(L_c, B_c, F_c, T_c, J_c)$ per Appendix~\ref{app:proof_thm4}; invert $W_c \gets (I_{2C} + L_c)^{-1}$ in $\ell - 1$ doubling stages.
       \State Store $U_{B,c} \gets W_c B_c$,\ $U_{F,c} \gets W_c F_c$,\ $Z_{0,c} \gets T_c U_{B,c} \in \mathbb{R}^{(C+1)\times d_v}$,\ $H_c \gets T_c U_{F,c} \in \mathbb{R}^{(C+1)\times(C+1)}$.
     \Else \textbf{ ($\mathrm{mode} = \text{Schur-1C}$)}
       \State Assemble $(L_f, L_g, A_{\mathrm{sub}}, B_{\mathrm{sub}}, [F_v, F_K], [G_v, G_K])$ per~\eqref{eq:schur_1c} and Appendix~\ref{app:proof_thm4}; scan $H_{\mathrm{scan}} \gets (I_C - A_{\mathrm{sub}})^{-1}$.
-      \State Invert $M_{\mathrm{inv}} \gets (I_C - L_f - B_{\mathrm{sub}} H_{\mathrm{scan}} L_g)^{-1}$ in $\ell - 1$ stages; compute $[c_v, c_K] \gets M_{\mathrm{inv}}([F_v, F_K] + B_{\mathrm{sub}} H_{\mathrm{scan}}[G_v, G_K])$ and $[a_v, a_K] \gets H_{\mathrm{scan}}([G_v, G_K] + L_g[c_v, c_K])$.
+      \State Invert $M_{\mathrm{inv}} \gets (I_C - L_f - B_{\mathrm{sub}} H_{\mathrm{scan}} L_g)^{-1}$ in $\ell - 1$ stages;\newline\hspace*{\dimexpr\algorithmicindent*3\relax}compute $[c_v, c_K] \gets M_{\mathrm{inv}}([F_v, F_K] + B_{\mathrm{sub}} H_{\mathrm{scan}}[G_v, G_K])$ and $[a_v, a_K] \gets H_{\mathrm{scan}}([G_v, G_K] + L_g[c_v, c_K])$.
       \State Pack $Z_{0,c} \gets [(d_{c,Ci} c_{v,i})_{i=1}^C;\, a_{v,C}] \in \mathbb{R}^{(C+1)\times d_v}$ and $H_c \gets -[(d_{c,Ci} c_{K,i})_{i=1}^C;\, a_{K,C}] \in \mathbb{R}^{(C+1)\times(C+1)}$.
     \EndIf
   \EndFor

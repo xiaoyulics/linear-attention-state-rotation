@@ -1,4 +1,4 @@
-\section{Proof Architecture, Master Notation, Operator Taxonomy, and Worked Walkthrough}
+\section{Proof Architecture, Master Notation, Operator Taxonomy, and~Worked~Walkthrough}
 \label{app:notation}
 
 \subsection[Proof-Dependency Graph, Master Notation, and Prior-Art Comparison]{Proof-Dependency Graph, Master Summary of Notation, and Prior-Art Comparison}
@@ -72,7 +72,7 @@ Figure~\ref{fig:proof-dag} maps our four-stage proof and systems dependency grap
 
 \node[thmbox, text width=3.55cm, line width=1.0pt] (thmfcm) at (6.35, 1.80) {%
   {\sffamily\bfseries\color{ImpPetrol}Theorem~\ref{thm:fcm}} {\color{ImpMuted}(App.~\ref{app:proof_thm3})}\\[1.5pt]
-  Rotation--delta form $R_t(I{-}b_t n_- n_-^\top)$, energy \& cap $\tau^{-1}$};
+  Rotation--delta form\\$R_t(I{-}b_t n_- n_-^\top)$, \\energy \& cap $\tau^{-1}$};
 
 % --- Column 3 (x = 10.85, planar zero-crossing layout) ---
 \node[lembox, text width=3.62cm] (proprope) at (10.85, 5.95) {%
@@ -182,17 +182,17 @@ $L_f,L_g,A_{\rm sub},B_{\rm sub}$ & $H_{\mathrm{scan}}=(I-A_{\mathrm{sub}})^{-1}
 \scriptsize
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{4.65cm}>{\raggedright\arraybackslash}p{5.8cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.30cm}>{\raggedright\arraybackslash}p{5.30cm}>{\raggedright\arraybackslash}p{5.8cm}}
 \toprule
 Question & Related construction & Result and scope \\
 \midrule
-One step & Negative eigenvalues \citep{grazzi2024unlocking} and DeltaProduct \citep{siems2025deltaproduct} & Theorem~\ref{thm:multihop}(1--2) separates one-way transfer from a signed exchange. Two reflections can realize the latter. \\
+One step & Negative eigenvalues \citep{grazzi2024unlocking} and DeltaProduct~\citep{siems2025deltaproduct} & Theorem~\ref{thm:multihop}(1--2) separates one-way transfer from a signed exchange. Two reflections can realize the latter. \\
 \addlinespace[3pt]
 Readout & Recall tests \citep{arora2023zoology,hsieh2024ruler} and RoPE \citep{su2024roformer} & Equation~\eqref{eq:dual_noise_snr} optimizes a specified delta family. Proposition~\ref{prop:rope-invariance} gives a worst-case construction for fixed pre-rotations. \\
 \addlinespace[3pt]
-Conditioning & Key normalization \citep{henry2020qknorm} and low precision \citep{wortsman2023instabilities,micikevicius2022fp8} & Theorem~\ref{thm:collinear} concerns a tangent derivative. The BF16 tests in Section~\ref{sec:tier2} concern finite computations. \\
+Conditioning & Key normalization \citep{henry2020qknorm} and low~precision~\citep{wortsman2023instabilities,micikevicius2022fp8} & Theorem~\ref{thm:collinear} concerns a tangent derivative. The BF16 tests in Section~\ref{sec:tier2} concern finite computations. \\
 \addlinespace[3pt]
-Intervention & GDN \citep{yang2024gateddeltanet}, orthogonal RNNs \citep{lezcano2019cheap} and Selective RoPE \citep{movahedi2025selectiverope} & Equation~\eqref{eq:polar_factorization} lets us transpose the rotation on old memory without changing the new write. \\
+Intervention & GDN \citep{yang2024gateddeltanet}, orthogonal RNNs \citep{lezcano2019cheap} and Selective~RoPE~\citep{movahedi2025selectiverope} & Equation~\eqref{eq:polar_factorization} lets us transpose the rotation on old memory without changing the new write. \\
 \addlinespace[3pt]
 Execution & Chunkwise WY \citep{yang2024parallelizing,yang2024fla} & Theorem~\ref{thm:complexity} counts inversion GEMMs. Table~\ref{tab:app-datacenter-roofline} measures throughput with specified gradients. \\
 
