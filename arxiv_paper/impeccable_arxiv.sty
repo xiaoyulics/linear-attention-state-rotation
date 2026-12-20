@@ -138,6 +138,8 @@
 }
 
 % ---------- Cover Page Masthead (Balanced Symmetric DeepMind / Llama Report Style) ----------
+\newcommand{\@titlemark}{}
+\newcommand{\titlemark}[1]{\renewcommand{\@titlemark}{#1}}
 \newcommand{\@affiliations}{}
 \newcommand{\affiliations}[1]{\renewcommand{\@affiliations}{#1}}
 \newcommand{\@coverhighlights}{}
@@ -150,7 +152,7 @@
   \noindent{\color{ImpDisplay}\rule{\textwidth}{0.95pt}}\par
   \vspace{11pt}%
   {\centering
-    {\sffamily\bfseries\fontsize{20.8}{25.4}\selectfont\color{ImpDisplay}\@title\par}%
+    {\sffamily\bfseries\fontsize{20.8}{25.4}\selectfont\color{ImpDisplay}\@titlemark\@title\par}%
     \vspace{10pt}%
     {\sffamily\fontsize{9.95}{13.4}\selectfont\color{ImpDisplay}\@author\par}%
     \ifx\@affiliations\@empty\else
